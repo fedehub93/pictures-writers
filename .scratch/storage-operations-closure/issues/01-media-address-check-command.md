@@ -35,3 +35,17 @@ Verification: `npm run lint` (0 errors, 250 pre-existing warnings), `npm run typ
 suite (`309` files, `2808` tests) and `npm run check:doc-citations` (`97` docs, 0 broken
 citations). The new tests are `src/modules/media/server/__tests__/address-check.test.ts` and the
 two range cases in `src/app/media/[...path]/route.test.ts`. No browser probe ran.
+
+**2026-11-30 - the restore drill found a trailing-slash false green; fixed in `08352c88`.**
+
+On a real Next server the canonical address of an extensionless original
+(`/media/<key>/original`) answers `308` to its slashed twin, and the delivery route answers only at
+the target. With `redirect: "manual"` the command counted the `308` as success, so an object that
+was missing under the slashed path still reported `failed: 0` - the purge gate could pass with the
+file gone. The in-memory route test could not see this because it calls the handler, not the
+router.
+
+`address-check.ts` now follows same-origin redirects (max 3) and still does not follow the provider
+hop. Two tests cover the followed redirect and the missing target; the drill moved one original out
+of the restored root and got `succeeded: 741`, `failed: 1`, `... status=404`, exit `1`, then
+742/742 after restoring it. `docs/media.md` and runbook §4bis.6bis say same-origin, not "never".
