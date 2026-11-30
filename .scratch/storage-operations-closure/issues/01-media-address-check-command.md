@@ -4,11 +4,34 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The command mutates nothing and produces the same output when run twice.
-- [ ] Every stored file is requested on its canonical address; the summary reports the number of files, successes and failures.
-- [ ] The first failure names the file, its address and the status it answered; the process exits non-zero when at least one failure exists.
-- [ ] A file whose object is missing is reported as a failure, not as a crash or a stack trace.
-- [ ] The delivery route answers an unsatisfiable range with 416 and a suffix range with the tail of the object, both covered at the route's own seam.
-- [ ] The command is documented where the other media commands are, including when to run it and what a non-zero exit means.
+- [x] The command mutates nothing and produces the same output when run twice.
+- [x] Every stored file is requested on its canonical address; the summary reports the number of files, successes and failures.
+- [x] The first failure names the file, its address and the status it answered; the process exits non-zero when at least one failure exists.
+- [x] A file whose object is missing is reported as a failure, not as a crash or a stack trace.
+- [x] The delivery route answers an unsatisfiable range with 416 and a suffix range with the tail of the object, both covered at the route's own seam.
+- [x] The command is documented where the other media commands are, including when to run it and what a non-zero exit means.
+
+## Comments
+
+**2026-11-30 - landed in `aff3e75a`.**
+
+`npm run media:check-addresses` walks every `StoredFile` in id order, requests its canonical
+`/media/<key>` or `/files/<key>` address with `HEAD` (status without transferring the object), and
+reports the origin, `files`, `succeeded`, `failed` plus the first failure's stored-file id, address
+and status. A status at or above 400, a request that never answered, or one that passed the
+ten-second timeout is a failure and exits `1`; a missing local object answers `404` and is
+reported, not thrown. The origin is `NEXT_PUBLIC_APP_URL`; the command refuses to run when it is
+unset rather than checking another server, and takes no arguments.
+
+The delivery-route seam gained the two missing range paths: an unsatisfiable range answers `416`
+with `Content-Range: bytes */<size>`, and a suffix range answers the tail of the object.
+
+Documented in `docs/media.md` ("Address check") and `docs/self-hosting/08-operations-runbook.md`
+(4bis.6bis, plus the restore sequence), including when to run it and what a non-zero exit means.
+
+Verification: `npm run lint` (0 errors, 250 pre-existing warnings), `npm run typecheck`, the full
+suite (`309` files, `2808` tests) and `npm run check:doc-citations` (`97` docs, 0 broken
+citations). The new tests are `src/modules/media/server/__tests__/address-check.test.ts` and the
+two range cases in `src/app/media/[...path]/route.test.ts`. No browser probe ran.
