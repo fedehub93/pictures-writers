@@ -103,10 +103,14 @@ seleziona.
    `/data/media`.
 3. **Frequency**: `daily` oppure un cron, per esempio `30 3 * * *`.
 4. **Create schedule**, poi apri la schedule per rifinirla:
-   - **Archive behavior**: `Stop containers during archive` è la scelta consigliata. Il driver
-     locale scrive il file direttamente nel percorso finale, quindi un upload in corso durante
-     l'archivio produrrebbe un file troncato in quell'archivio. Fermare i container costa qualche
-     decina di secondi alle 03:30 e rende l'archivio coerente.
+   - **Archive behavior**: due scelte, entrambe legittime.
+     - `Keep containers running` (la predefinita): nessun downtime. Il driver locale scrive il
+       file direttamente nel percorso finale, quindi un upload in corso durante l'archivio può
+       finire troncato in *quell'* archivio; quello della notte dopo lo contiene intero. Alle
+       03:30 gli upload sono rari e per un'immagine la finestra è di millisecondi.
+     - `Stop containers during archive`: archivio coerente, al prezzo di qualche decina di secondi
+       di sito non raggiungibile (cresce con la libreria). Sceglila se un archivio anche solo
+       parzialmente incoerente non è accettabile, o per un run manuale in finestra di manutenzione.
    - **Timeout**: il valore predefinito (3600 secondi) va bene.
    - **Timezone**: è quella del server, in sola lettura; non c'è niente da impostare.
 5. **S3** → seleziona `r2-media-backup` → **Enable S3** → **Save changes**.
