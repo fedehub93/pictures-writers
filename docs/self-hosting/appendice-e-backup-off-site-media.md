@@ -207,35 +207,143 @@ contro il numero di file che il volume riporta».
 
 ---
 
-## E.7 Restore
+## E.7 Restore drill
 
 Coolify crea, scarica e cancella gli archivi, ma **non li ripristina dalla dashboard**. Il restore
-è quindi: scarica, estrai in un volume nuovo, verifica. In uno scratch environment (ticket
-`.scratch/storage-operations-closure/issues/03-restore-drill.md`), non in produzione.
+è quindi: scarica, ripristina il dump in un database usa-e-getta, estrai l'archivio in una root
+vuota, avvia l'app contro quella coppia, verifica. Va eseguito in uno **scratch environment**
+separato dalla produzione (ticket `.scratch/storage-operations-closure/issues/03-restore-drill.md`),
+non in produzione. La sorgente sono l'archivio e il dump, mai il volume o il database live: se il
+restore copia dalla produzione, non prova niente.
+
+Se il purge non è ancora avvenuto, esegui il drill **prima**: se il restore fallisce, il provider
+è ancora un fallback. Il purge cancella solo le copie dal provider e non tocca archivio, dump né
+volume, quindi l'esito del drill vale identico anche dopo.
+
+### E.7.1 Cosa serve
+
+- l'ultima esecuzione **Success** della schedule (app → **Backups** → **Executions** →
+  **Download**): `media-<DATA>.tar.gz`;
+- il dump del database più recente (servizio database → **Backups** → **Executions**):
+  `pg-dump-pictures_writers-<TS>`;
+- un host con Docker e Node, separato dalla produzione. Nessuna variabile di produzione: il dump
+  contiene utenti e token di sessione, quindi vale la regola di §4.5 (sanitizzare subito e non
+  copiare `BETTER_AUTH_SECRET` o altre chiavi di produzione).
+
+Annota **t0** all'inizio di E.7.2 e **t1** quando il primo file risponde: la differenza è la
+durata del restore. Il download (E.7.1) è un tempo a parte, perché dipende dalla rete.
+
+### E.7.2 Database usa-e-getta
+
+Mai ripristinare sopra il database in uso. Crea un container nuovo, che sparisce a fine drill:
 
 ```bash
-# 1. Scarica l'archivio dalla schedule (Executions → Download).
+docker run -d --name pw-restore-db \
+  -e POSTGRES_USER=postgres \
+  -e POSTGRES_PASSWORD=restore \
+  -e POSTGRES_DB=pictures_writers_restore \
+  -p 127.0.0.1:5435:5432 \
+  -v pw-restore-db:/var/lib/postgresql \
+  postgres:18
+```
 
-# 2. Crea un volume nuovo e vuoto: mai estrarre sopra quello in uso.
-docker volume create media-storage-restore
+Ripristina il dump:
 
-# 3. Estrai.
+```bash
+docker cp pg-dump-pictures_writers-<TS> pw-restore-db:/tmp/restore.dump
+docker exec -i pw-restore-db pg_restore -U postgres -d pictures_writers_restore \
+  --no-owner --no-privileges --clean --if-exists --single-transaction --exit-on-error \
+  /tmp/restore.dump
+```
+
+Se il dump è in formato plain (non `-Fc`), `pg_restore` lo rifiuta: usa `psql -U postgres -d
+pictures_writers_restore -f /tmp/restore.dump`. Poi svuota le credenziali:
+
+```bash
+docker exec -i pw-restore-db psql -U postgres -d pictures_writers_restore \
+  < scripts/sanitize-dev-dump.sql
+```
+
+Su PowerShell il redirect `<` non esiste: `Get-Content scripts/sanitize-dev-dump.sql | docker exec
+-i pw-restore-db psql -U postgres -d pictures_writers_restore`.
+
+### E.7.3 Archivio in una root vuota
+
+Mai estrarre sopra la root in uso. Crea una cartella vuota e usa l'archivio come unica sorgente:
+
+```bash
+mkdir -p media-root
 docker run --rm \
-  -v media-storage-restore:/data \
+  -v "$PWD/media-root:/data" \
   -v "$PWD":/backup \
   alpine:3.21 \
   sh -c 'tar -xzf /backup/media-<DATA>.tar.gz -C /data'
-
-# 4. Conta gli oggetti estratti: deve essere lo stesso numero dell'archivio.
-docker run --rm -v media-storage-restore:/data alpine:3.21 \
-  sh -c 'find /data ! -type d | wc -l'
 ```
 
-Poi la parte applicativa è quella del runbook: §4bis.6 e §4bis.6bis per audit e controllo degli
-indirizzi, §4.2 per il dump del database che accompagna l'archivio, §4.4 per RPO e RTO. La prova
-che chiude il restore è `npm run media:audit` con `missing=0`, `orphaned=0`, `unresolved=0` e
-`npm run media:check-addresses` con `failed: 0`, su uno scratch environment separato dalla
-produzione.
+Confronta i conteggi: le voci di file nell'archivio e i file estratti devono coincidere.
+
+```bash
+tar -tzf media-<DATA>.tar.gz | awk '!/\/$/' | wc -l   # voci dell'archivio
+find media-root ! -type d | wc -l                     # file estratti
+```
+
+Al 24 novembre 2026 la libreria contava 12.026 oggetti per 387.748.620 byte: quello che deve
+tornare è l'**uguaglianza**, non la cifra.
+
+### E.7.4 Avvia l'app contro lo scratch
+
+Le variabili, tutte verso lo scratch. `NEXT_PUBLIC_APP_URL` è l'origine che il controllo degli
+indirizzi richiede: deve puntare a questa istanza, non alla produzione.
+
+> **`AUTOMATIONS_DEV_PUMP=off` non è facoltativo.** In sviluppo `next dev` avvia il pump delle
+> automazioni ogni 15 secondi; contro un dump di produzione eseguirebbe automazioni vere, con
+> email e webhook. Su uno scratch environment va spento prima di avviare l'app.
+
+```bash
+DATABASE_URL=postgresql://postgres:restore@127.0.0.1:5435/pictures_writers_restore \
+MEDIA_STORAGE_LOCAL_ROOT="$PWD/media-root" \
+NEXT_PUBLIC_APP_URL=http://127.0.0.1:3001 \
+AUTOMATIONS_DEV_PUMP=off \
+npx next dev -p 3001
+```
+
+In un secondo terminale, con le stesse variabili:
+
+```bash
+npm run media:audit            # §4bis.6
+npm run media:check-addresses  # §4bis.6bis
+```
+
+L'audit deve dire `missing=0`, `orphaned=0`, `unresolved=0`; il controllo degli indirizzi
+`files` uguale agli oggetti, `failed: 0`, `first failure: none`. Poi apri un file vero e confronta
+il `Content-Type` con quello che il record dichiara:
+
+```bash
+docker exec -i pw-restore-db psql -U postgres -d pictures_writers_restore -t -A -c \
+  'SELECT "key", "contentType" FROM "StoredFile" WHERE "contentType" IS NOT NULL ORDER BY "id" LIMIT 1'
+curl -sIL "http://127.0.0.1:3001/media/<KEY>" | grep -i '^content-type'
+```
+
+Un originale ha un indirizzo senza estensione: il router risponde `308` verso la variante con la
+barra finale, e solo quella serve i byte. `-L` segue il salto; il `Content-Type` va letto nella
+risposta finale, quella `200`. Se è quello del record, il file è stato servito davvero.
+
+Questo è **t1**: il primo file servito dall'indirizzo canonico. Se il `Content-Type` è quello del
+record, il drill è passato.
+
+### E.7.5 Registra e smonta
+
+Annota nel ticket che possiede il drill: data, durata (t0→t1), tempo di download, conteggi,
+esito delle due verifiche, e ogni punto in cui questa guida e la realtà hanno diverguto. Poi
+smonta, così lo scratch non resta a consumare disco o a rispondere:
+
+```bash
+docker rm -f pw-restore-db
+docker volume rm pw-restore-db
+rm -rf media-root media-<DATA>.tar.gz
+```
+
+Il drill completo va eseguito almeno una volta e poi ogni tre mesi, come il restore del database.
 
 ---
 
