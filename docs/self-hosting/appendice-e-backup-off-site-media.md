@@ -51,6 +51,24 @@ Regole che ne derivano:
 
 ## E.3 La destinazione S3 (una volta per istanza)
 
+**S3 è il nome del protocollo, non di un fornitore.** Coolify chiede endpoint, bucket e chiavi «S3»
+a qualunque servizio che parli quella API; il fornitore lo scegli tu. Qui il fornitore è
+**Cloudflare R2**, che parla S3. Per questo nel pannello leggi «S3» e nei passi leggi «R2»: sono lo
+stesso oggetto visto da due lati.
+
+| | AWS S3 | Cloudflare R2 (scelto) | Backblaze B2 |
+|---|---|---|---|
+| API | S3 nativa | S3-compatibile | S3-compatibile |
+| Uscita dei dati | a pagamento (≈ $0,09/GB) | gratuita | gratuita entro 3× lo storage |
+| Storage incluso | nessuno | 10 GB al mese | 10 GB |
+| Versioning degli oggetti | sì | **no** | sì |
+| Endpoint tipico | `s3.<region>.amazonaws.com` | `<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto` | `s3.<region>.backblazeb2.com` |
+
+R2 è la scelta dello spec perché la libreria sta nei 10 GB gratuiti e il restore non paga
+l'uscita. Se preferisci AWS o B2, cambia solo questa sezione: la schedule di E.4 e tutto il resto
+restano identici. L'unica differenza pratica è la versioning, che R2 non ha: la conservazione la fa
+la retention della schedule.
+
 ### E.3.1 Bucket e token su Cloudflare R2
 
 1. R2 → **Create bucket**: nome `pw-media-backup`, regione europea. **Non** attivare l'accesso
