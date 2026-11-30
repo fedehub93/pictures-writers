@@ -12,7 +12,7 @@ Tutto ciò che serve per gestire Pictures Writers sulla VPS dopo il cutover: dep
 
 - [ ] Coolify: app e DB **Healthy**.
 - [ ] Ultimo backup DB: **Success**.
-- [ ] Ultimo backup del volume media (se usi il driver `local`): **Success**.
+- [ ] Ultimo storage backup del volume media: **Success** con copia S3 presente (Coolify → Backups, appendice E).
 - [ ] Errori ripetuti nei log runtime.
 - [ ] Spazio disco < 80%.
 - [ ] Uptime esterno: tutto verde.
@@ -162,6 +162,7 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 ### 4.1 Backup
 
 - Coolify: database → Backups → schedule giornaliero + S3.
+- Volume media: storage backup di Coolify verso il bucket R2 (appendice E).
 - Hetzner: backup automatici dell'intera VPS (se attivi).
 - Coolify config: `/data/coolify/source/.env` nel password manager.
 
@@ -206,8 +207,8 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 |---|---|---|
 | Errore applicativo | 0 | minuti (rollback) |
 | DB corrotto | fino a 24 h (backup giornaliero) | 30–90 min |
-| Volume media perso | fino a 24 h (backup del volume, oggi locale alla VPS; off-site non ancora attivo) | 30–90 min |
-| VPS persa | fino a 24 h | 1–3 h (nuova VPS + restore) |
+| Volume media perso | fino a 24 h (archivio notturno su R2, appendice E) | 30–90 min |
+| VPS persa | fino a 24 h (dump del DB e archivio del volume, entrambi off-site) | 1–3 h (nuova VPS + restore) |
 | Errore umano su file | 0 (git) | minuti |
 
 Se ti serve un RPO più basso, aggiungi WAL archiving/PITR (pgBackRest/WAL-G) e testalo. Non improvvisare in emergenza.
@@ -403,35 +404,32 @@ Il container scrive come root. Se ricrei il volume, verifica che sia scrivibile 
 
 ### 4bis.5 Backup e restore del volume media
 
-Il backup del database **non** contiene i file su disco: il volume va incluso nella stessa pianificazione. Programma un backup giornaliero del volume (in Coolify, se la versione offre il backup dei volumi, altrimenti con un job sul server che esegue il comando sotto) e verifica che l'ultimo run sia `Success`, che l'archivio abbia dimensione > 0 e che sia scaricabile.
+Il backup del database **non** contiene i file su disco: il volume va incluso nella stessa pianificazione.
 
-> **Stato attuale (novembre 2026):** il backup schedulato del volume è locale alla VPS; non esiste ancora una copia off-site. Finché non la aggiungi, la perdita della VPS copre anche i file locali, a meno che gli snapshot Hetzner siano attivi.
+**Dove sta il punto di recupero.** Coolify archivia il volume su Cloudflare R2 ogni notte, con trenta giorni di conservazione: bucket, destinazione S3, schedule, notifiche e ispezione del primo archivio sono in [`appendice-e-backup-off-site-media.md`](./appendice-e-backup-off-site-media.md). Non c'è uno script sul host da mantenere: la schedule e la retention sono nella pagina **Backups** dell'applicazione. Il punto di recupero dei byte è quindi **off-site**, non più il disco della VPS. Dump del DB e archivio del volume si conservano insieme: uno senza l'altro non ricostruisce la libreria.
 
-Backup manuale equivalente (nome reale del volume da `docker volume ls`, app ferma o finestra di basso traffico):
+**Prova che su questa Installation sia attivo.** Se la schedule non esiste, il volume ha una sola copia sul disco della VPS e la perdita del server copre anche la libreria; gli snapshot Hetzner restano l'unica altra copia. Il controllo è la pagina **Backups** → **Executions**: l'ultima esecuzione deve essere **Success** con il badge della destinazione R2 in **Backup Availability**. `S3 warning` significa che l'archivio esiste solo in locale: non è una copia off-site.
 
-```bash
-docker run --rm -v <MEDIA_VOLUME>:/data -v "$PWD":/backup alpine \
-  sh -c 'tar -czf /backup/media-storage-$(date +%F).tar.gz -C /data .'
-```
-
-Conserva l'archivio fuori dalla VPS: la copia off-site è il passo successivo (scarica l'archivio o caricalo su R2/B2/S3). Tieni insieme dump del DB e archivio del volume: uno senza l'altro non ricostruisce la libreria.
+Backup manuale fuori pianificazione: **Back up now** nella stessa schedule. Un `tar` a mano resta possibile ma non serve più, e non ha senso caricarlo con `rclone`: la schedule scarica e conserva già l'archivio.
 
 Restore in produzione:
 
 1. Ferma l'app.
 2. Fai comunque un backup del volume attuale.
-3. Estrai l'archivio in un volume **vuoto** (non sopra quello vecchio):
+3. Scarica l'archivio da **Executions → Download** (usa la copia locale se c'è, altrimenti quella su S3).
+4. Estrai l'archivio in un volume **vuoto** (non sopra quello vecchio):
 
    ```bash
+   docker volume create <MEDIA_VOLUME_RESTORE>
    docker run --rm -v <MEDIA_VOLUME_RESTORE>:/data -v "$PWD":/backup alpine \
-     sh -c 'tar -xzf /backup/media-storage-YYYY-MM-DD.tar.gz -C /data'
+     sh -c 'tar -xzf /backup/media-<DATA>.tar.gz -C /data'
    ```
 
-4. Verifica il contenuto (`docker run --rm -v <MEDIA_VOLUME_RESTORE>:/data alpine find /data -type f | wc -l`) e sostituisci il volume montato dall'app, oppure svuota quello vecchio e ricopia.
-5. Avvia l'app ed esegui l'audit (4bis.6): `unresolved: 0`, `missing=0`, `orphaned=0`, poi il controllo degli indirizzi (4bis.6bis): `failed: 0`, `first failure: none`.
-6. Apri dal sito un Media locale e un Media storico e verifica che rispondano 200.
+5. Verifica il contenuto (`docker run --rm -v <MEDIA_VOLUME_RESTORE>:/data alpine find /data ! -type d | wc -l`) e sostituisci il volume montato dall'app, oppure svuota quello vecchio e ricopia.
+6. Avvia l'app ed esegui l'audit (4bis.6): `unresolved: 0`, `missing=0`, `orphaned=0`, poi il controllo degli indirizzi (4bis.6bis): `failed: 0`, `first failure: none`.
+7. Apri dal sito un Media locale e un Media storico e verifica che rispondano 200.
 
-Il drill completo — restore in uno scratch environment e file servito dal suo indirizzo — va eseguito almeno una volta e poi ogni 3 mesi, come il restore del DB.
+Il drill completo — restore in uno scratch environment e file servito dal suo indirizzo — va eseguito almeno una volta e poi ogni 3 mesi, come il restore del DB. I comandi del restore da archivio, passo per passo, sono in appendice E §E.7.
 
 ### 4bis.6 Audit della libreria
 
