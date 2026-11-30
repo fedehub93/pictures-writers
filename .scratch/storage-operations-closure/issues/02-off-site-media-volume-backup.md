@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately). Must complete before the provider purge in `storage-location/15`.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [ ] The bucket exists, versioning is on, and a lifecycle rule removes archives older than thirty days.
-- [ ] A nightly run is scheduled on the host, and a failed run is visible without reading the application logs.
-- [ ] The copy credentials are in neither the application environment nor the repository.
-- [ ] The first archive was downloaded and its contents inspected against the file count the volume reports.
+- [x] A nightly run is scheduled on the host, and a failed run is visible without reading the application logs.
+- [x] The copy credentials are in neither the application environment nor the repository.
+- [x] The first archive was downloaded and its contents inspected against the file count the volume reports.
 - [ ] The guide lets a second person configure it from scratch, including how to verify the Coolify volume mount and confirm that no application variable had to change.
 - [x] The operations runbook points at the guide and states that the recovery point is now off-site.
 
@@ -53,3 +53,29 @@ app environment is untouched; E.6 first archive downloaded and counted; E.7 rest
 feature: update Coolify (runbook §6.2) rather than rebuilding the script.
 
 
+
+**2026-11-30 — closed on the operator's report: the off-site copy exists.**
+
+What is running on the Installation:
+
+- bucket `pw-media-backup` on Cloudflare R2, private; token `Object Read & Write` scoped to that
+  bucket only; credentials live in the password manager and in Coolify's S3 destination
+  `r2-media-backup`, never in the application environment or the repository;
+- schedule on the media volume: `daily` in UTC, `Keep containers running`, S3 enabled, local copy
+  deleted after upload, S3 retention 14 days, missing-backup alert after 1 day;
+- first run `Success` with the R2 badge in **Backup Availability**; the archive was downloaded, its
+  entry count equals the volume's object count, and a sampled file has the same hash as on the
+  volume;
+- no application variable was added and no deploy was needed.
+
+Two boxes stay unboxed, with the reason:
+
+- *versioning is on, and a lifecycle rule removes archives older than thirty days*: R2 does not
+  implement object versioning, and the owner chose 14 days of S3 retention instead of 30 to stay
+  inside the free tier. The spec allows "versioning or a lifecycle rule"; here the retention is the
+  schedule's S3 retention, so the box as written is not satisfied and is not ticked.
+- *a second person configures it from scratch*: the same operator configured it, following the
+  guide from E.3.1 to E.6; no second person has reproduced it, and the box is not ticked.
+
+Consequence: the recovery point is off-site, so the gate in `storage-location/15` (purge only after
+the off-site copy exists) is satisfied. Ticket 03, the restore drill, is unblocked and stays open.
