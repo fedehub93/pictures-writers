@@ -46,6 +46,14 @@ file gone. The in-memory route test could not see this because it calls the hand
 router.
 
 `address-check.ts` now follows same-origin redirects (max 3) and still does not follow the provider
-hop. Two tests cover the followed redirect and the missing target; the drill moved one original out
-of the restored root and got `succeeded: 741`, `failed: 1`, `... status=404`, exit `1`, then
-742/742 after restoring it. `docs/media.md` and runbook §4bis.6bis say same-origin, not "never".
+hop. A redirect with no `Location`, or a chain longer than three hops, is a failure; the whole
+chain shares the ten-second budget, so the command's timeout promise still holds. Four tests cover
+the followed redirect, the missing target, a redirect without a target and a loop; the drill moved
+one original out of the restored root and got `succeeded: 741`, `failed: 1`, `... status=404`, exit
+`1`, then 742/742 after restoring it. `docs/media.md` and runbook §4bis.6bis say same-origin, not
+"never", and name the hop cap.
+
+Verification: `npm run typecheck` 0; `npm run lint` 0 errors (250 pre-existing warnings);
+`npm run test:run` 309 files / 2812 tests; `npm run check:doc-citations` 98 docs, 0 broken. The
+redirect tests inject the transport because the `308` belongs to the Next router, not the route
+handler; the route-level proof is the drill's real server.
