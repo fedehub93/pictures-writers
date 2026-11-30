@@ -475,7 +475,7 @@ Un `uploadthing` non configurato compare in `unresolved` anche se gli URL assolu
 
 ### 4bis.6bis Controllo degli indirizzi
 
-`npm run media:check-addresses` è la prova read-only che ogni file registrato risponde sul proprio indirizzo canonico. Itera gli `StoredFile` in ordine di id e richiede con `HEAD` l'indirizzo che chiede un browser (`/media/<key>` per una Media, `/files/<key>` per allegati e avatar): legge lo stato senza trasferire i byte. Uno stato sotto 400 è un successo (200 per un file locale, 302 per un record remoto); tutto il resto è un fallimento. Il redirect non viene seguito: il comando prova gli indirizzi di questa Installazione, non la disponibilità del provider. Non accetta argomenti e non scrive nulla, quindi si può eseguire mentre il sito serve.
+`npm run media:check-addresses` è la prova read-only che ogni file registrato risponde sul proprio indirizzo canonico. Itera gli `StoredFile` in ordine di id e richiede con `HEAD` l'indirizzo che chiede un browser (`/media/<key>` per una Media, `/files/<key>` per allegati e avatar): legge lo stato senza trasferire i byte. Uno stato sotto 400 è un successo (200 per un file locale, 302 per un record remoto); tutto il resto è un fallimento. Un redirect **same-origin** viene seguito: il router redirige l'indirizzo senza barra finale a quello con la barra (`308`), e fermarsi lì conterebbe come consegnato un file mancante. Un redirect verso il provider non viene seguito: il comando prova gli indirizzi di questa Installazione, non la disponibilità del provider. Non accetta argomenti e non scrive nulla, quindi si può eseguire mentre il sito serve.
 
 ```bash
 npm run media:check-addresses

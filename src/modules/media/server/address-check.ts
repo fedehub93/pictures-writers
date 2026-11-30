@@ -54,6 +54,9 @@ const addressCheckFileSelect = {
 /** One hung address must not hold a pre-purge gate open. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
+/** A canonical address may answer the router's redirect to its slashed twin. */
+const MAX_SAME_ORIGIN_REDIRECTS = 3;
+
 function originOf(value: string): string {
   // Compose immediately so a malformed origin fails the run before any file is
   // walked, rather than turning every file into the same failure.
@@ -72,13 +75,63 @@ function configuredOrigin(): string {
   return configured;
 }
 
+function isRedirect(status: number): boolean {
+  return status >= 300 && status < 400;
+}
+
+/**
+ * The status a delivery address finally answers. A same-origin redirect is
+ * followed, because this Installation's router may redirect the canonical
+ * address without a trailing slash to the slashed one, and only the target
+ * reaches the delivery route: counting the redirect would report a missing
+ * object as delivered. A redirect to another origin is the remote record's
+ * provider hop; it answers for this Installation and is not followed, so the
+ * command never reads the provider.
+ */
+async function answerStatus(
+  address: URL,
+  request: AddressCheckRequest,
+): Promise<number | null> {
+  let current = address;
+
+  for (let hop = 0; hop <= MAX_SAME_ORIGIN_REDIRECTS; hop += 1) {
+    const response = await request(current, {
+      method: "HEAD",
+      redirect: "manual",
+      headers: { "cache-control": "no-store" },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (!isRedirect(response.status)) {
+      return response.status;
+    }
+
+    const location = response.headers.get("location");
+    if (!location) {
+      return response.status;
+    }
+
+    const next = new URL(location, current);
+    if (next.origin !== address.origin) {
+      return response.status;
+    }
+
+    current = next;
+  }
+
+  // A same-origin redirect loop is not an answer from the delivery route.
+  return null;
+}
+
 /**
  * Walks every stored-file record and requests its canonical address, the one
  * a visitor's browser asks for. A success is any status below 400: a local file
  * answers 200 with its bytes and a remote record answers 302 to the address it
- * recorded, and both mean the delivery path knows the file. The hop is not
- * followed, because the command proves this Installation's addresses and a
- * provider read is the audit's job.
+ * recorded, and both mean the delivery path knows the file. A same-origin
+ * redirect is followed, because the router's trailing-slash hop would otherwise
+ * count a missing object as delivered; the provider hop is not followed,
+ * because the command proves this Installation's addresses and a provider read
+ * is the audit's job.
  *
  * The walk is read-only, one file at a time and in stored-file id order, so a
  * report is deterministic and the first failure is the first one an operator
@@ -106,13 +159,7 @@ export async function checkMediaAddresses({
     let status: number | null = null;
 
     try {
-      const response = await request(new URL(address, base), {
-        method: "HEAD",
-        redirect: "manual",
-        headers: { "cache-control": "no-store" },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
-      status = response.status;
+      status = await answerStatus(new URL(address, base), request);
     } catch {
       status = null;
     }

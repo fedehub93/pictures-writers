@@ -615,9 +615,10 @@ canonical address. It walks the Stored files in id order and requests each addre
 browser would ask for - `/media/<key>` for a Media, `/files/<key>` for an attachment or an
 avatar - with `HEAD`, so it learns the status without transferring the object. A status below
 400 is a success: a local file answers `200`, and a remote record answers `302` to the address it
-recorded. The hop is not followed: the command proves this Installation's addresses, and a
-provider read is not its question. It takes no arguments and writes nothing, so it can run while
-the site serves.
+recorded. A same-origin redirect is followed, because the router's trailing-slash hop would
+otherwise hide a missing object behind a `308`; the provider hop is not followed, because the
+command proves this Installation's addresses and a provider read is not its question. It takes no
+arguments and writes nothing, so it can run while the site serves.
 
 The report starts with the origin it asked, then gives the number of files, successes and
 failures, then the first failure in stored-file id order: the file, its canonical address and the

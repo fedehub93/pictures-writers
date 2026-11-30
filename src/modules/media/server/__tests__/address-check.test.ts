@@ -258,6 +258,70 @@ describe("checkMediaAddresses", () => {
     ]);
   });
 
+  it("follows a same-origin redirect to the address that answers", async () => {
+    const media = await createLocalMedia();
+    const seen: string[] = [];
+
+    const report = await checkMediaAddresses({
+      request: async (url) => {
+        const pathname = new URL(url).pathname;
+        seen.push(pathname);
+
+        if (!pathname.endsWith("/")) {
+          return new Response(null, {
+            status: 308,
+            headers: { location: `${pathname}/` },
+          });
+        }
+
+        return new Response(null, { status: 200 });
+      },
+      origin: "http://localhost",
+      storedFileIds: [media.storedFileId],
+    });
+
+    expect(report).toEqual({
+      origin: "http://localhost",
+      files: 1,
+      succeeded: 1,
+      failed: 0,
+      firstFailure: null,
+    });
+    expect(seen).toEqual([`/media/${media.key}`, `/media/${media.key}/`]);
+  });
+
+  it("counts a same-origin redirect whose target is missing as a failure", async () => {
+    const media = await createLocalMedia();
+
+    const report = await checkMediaAddresses({
+      request: async (url) => {
+        const pathname = new URL(url).pathname;
+
+        return new Response(null, {
+          status: pathname.endsWith("/") ? 404 : 308,
+          headers: pathname.endsWith("/")
+            ? undefined
+            : { location: `${pathname}/` },
+        });
+      },
+      origin: "http://localhost",
+      storedFileIds: [media.storedFileId],
+    });
+
+    expect(report).toEqual({
+      origin: "http://localhost",
+      files: 1,
+      succeeded: 0,
+      failed: 1,
+      firstFailure: {
+        id: media.storedFileId,
+        address: `/media/${media.key}`,
+        status: 404,
+      },
+    });
+    expect(addressCheckExitCode(report)).toBe(1);
+  });
+
   it("reports a missing object as a failure and names it first", async () => {
     const id = randomUUID();
     const key = `default/${id}/1/original`;
