@@ -111,16 +111,22 @@ seleziona.
      - `Stop containers during archive`: archivio coerente, al prezzo di qualche decina di secondi
        di sito non raggiungibile (cresce con la libreria). Sceglila se un archivio anche solo
        parzialmente incoerente non è accettabile, o per un run manuale in finestra di manutenzione.
-   - **Timeout**: il valore predefinito (3600 secondi) va bene.
-   - **Timezone**: è quella del server, in sola lettura; non c'è niente da impostare.
+   - **Timeout**: il valore predefinito (3600 secondi) va bene; alzalo solo se la libreria
+     cresce al punto da non finire in un'ora.
+   - **Timezone**: è quella del server, in sola lettura. Con `daily`, l'ora è quella di questa
+     timezone: se vuoi un orario preciso usa un cron (es. `30 3 * * *`).
 5. **S3** → seleziona `r2-media-backup` → **Enable S3** → **Save changes**.
 6. **Local copy**: `Delete after S3 upload`. La copia locale non protegge da niente e occupa il
    disco della VPS; Coolify la cancella solo dopo un upload riuscito.
 7. **Retention** (S3): `Days to keep` = **30**. `Backups to keep` e `Maximum storage (GB)` restano
-   a `0` (nessun limite ulteriore). La retention locale non serve con la copia locale disattivata.
+   a `0` (nessun limite ulteriore). Se vuoi restare dentro i 10 GB gratuiti di R2, usa
+   `Days to keep` = **14**. Si possono valorizzare entrambi i limiti: Coolify cancella quando
+   scatta il primo dei due. La retention locale non serve con la copia locale disattivata.
 8. **Notifiche**: la schedule notifica il team al primo fallimento e poi al massimo una volta al
-   giorno, con un messaggio quando torna a funzionare. Verifica che il canale del team (email,
-   Telegram, Discord) sia configurato: runbook §5.1.
+   giorno, con un messaggio quando torna a funzionare. Imposta anche **Missing backup alert after**
+   a `1` giorno: così Coolify avvisa pure quando una schedule smette di produrre archivi senza un
+   errore esplicito. Verifica che il canale del team (email, Telegram, Discord) sia configurato:
+   runbook §5.1.
 
 Se il server muore, la schedule muore con lui: nessun avviso arriva da Coolify. È il monitor
 uptime esterno del runbook (§5.2) che segnala la VPS assente, e sono gli archivi in R2 che si
@@ -242,7 +248,7 @@ Guarda **Executions**, poi il messaggio della singola esecuzione e dello storage
 | `Failed` | l'archivio non è stato creato: disco pieno, timeout, container fermato | `df -h /`, poi `docker system df`; alza `Timeout` se la libreria è cresciuta |
 | `S3 warning` | archivio creato, upload rifiutato; la copia locale resta | leggi il badge del destino: token scaduto o revocato, endpoint errato, bucket pieno o regola di lifecycle troppo aggressiva |
 | `Needs attention` | il recupero non è andato: l'archivio va guardato prima di fidarsi della schedule | leggi il motivo, correggi, usa **Retry**; i run nuovi non sono bloccati |
-| nessuna esecuzione da giorni | schedule disattivata, container sparito, istanza ferma | **Backups** → la schedule è `enabled`? `systemctl status coolify` e il monitor uptime |
+| nessuna esecuzione da giorni | schedule disattivata, container sparito, istanza ferma | **Backups** → la schedule è `enabled`? `systemctl status coolify` e il monitor uptime; con **Missing backup alert after** a 1 giorno dovrebbe essere arrivato un avviso: se non c'è, il canale notifiche non è configurato |
 | nessuna notifica arrivata | canale del team non configurato | runbook §5.1 |
 | archivio presente ma file troncato | upload in corso durante l'archivio | passa a `Stop containers during archive` (E.4) e rilancia |
 | archivi più vecchi di 31 giorni nel bucket | retention S3 a 0 oppure lifecycle del bucket assente | E.4 passo 7 e, se configurata, la regola di E.3.1 |
