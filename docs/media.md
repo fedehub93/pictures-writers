@@ -616,13 +616,15 @@ browser would ask for - `/media/<key>` for a Media, `/files/<key>` for an attach
 avatar - with `HEAD`, so it learns the status without transferring the object. A status below
 400 is a success: a local file answers `200`, and a remote record answers `302` to the address it
 recorded. A same-origin redirect is followed, because the router's trailing-slash hop would
-otherwise hide a missing object behind a `308`; the provider hop is not followed, because the
-command proves this Installation's addresses and a provider read is not its question. It takes no
-arguments and writes nothing, so it can run while the site serves.
+otherwise hide a missing object behind a `308`; a chain longer than three hops, or a redirect with
+no target, is a failure. The provider hop is not followed, because the command proves this
+Installation's addresses and a provider read is not its question. It takes no arguments and writes
+nothing, so it can run while the site serves.
 
 The report starts with the origin it asked, then gives the number of files, successes and
 failures, then the first failure in stored-file id order: the file, its canonical address and the
-status that answered (`no-response` when the request never completed). Unlike the health check's
+status that answered (`no-response` when the request never completed or the redirect chain never
+reached the route). Unlike the health check's
 report, it names the address, because that is what the operator must open. It exits `1` when at
 least one address failed; a missing object answers `404` and is a failure, not a crash. The origin
 is `NEXT_PUBLIC_APP_URL`, and the command refuses to run when it is unset rather than checking a

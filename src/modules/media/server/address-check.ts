@@ -28,7 +28,10 @@ export interface AddressCheckFailure {
   id: string;
   /** The canonical address that was requested. */
   address: string;
-  /** The status that answered, or `null` when no response arrived. */
+  /**
+   * The status that answered, or `null` when no response arrived or a
+   * same-origin redirect chain never reached the route.
+   */
   status: number | null;
 }
 
@@ -51,7 +54,7 @@ const addressCheckFileSelect = {
   kind: true,
 } satisfies Prisma.StoredFileSelect;
 
-/** One hung address must not hold a pre-purge gate open. */
+/** One hung address must not hold a pre-purge gate open; the chain shares the budget. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
 /** A canonical address may answer the router's redirect to its slashed twin. */
@@ -76,7 +79,7 @@ function configuredOrigin(): string {
 }
 
 function isRedirect(status: number): boolean {
-  return status >= 300 && status < 400;
+  return [301, 302, 303, 307, 308].includes(status);
 }
 
 /**
@@ -93,13 +96,16 @@ async function answerStatus(
   request: AddressCheckRequest,
 ): Promise<number | null> {
   let current = address;
+  // The whole chain shares one budget: a redirect loop must not turn one hung
+  // address into four.
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
 
   for (let hop = 0; hop <= MAX_SAME_ORIGIN_REDIRECTS; hop += 1) {
     const response = await request(current, {
       method: "HEAD",
       redirect: "manual",
       headers: { "cache-control": "no-store" },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      signal,
     });
 
     if (!isRedirect(response.status)) {
@@ -108,7 +114,8 @@ async function answerStatus(
 
     const location = response.headers.get("location");
     if (!location) {
-      return response.status;
+      // A redirect with no target is not an answer from the delivery route.
+      return null;
     }
 
     const next = new URL(location, current);

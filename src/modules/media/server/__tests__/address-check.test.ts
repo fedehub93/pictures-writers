@@ -67,6 +67,30 @@ function deliveryTransport(seen: SeenRequest[]): AddressCheckRequest {
   };
 }
 
+/**
+ * The router's trailing-slash hop: the canonical address answers a `308` to the
+ * slashed twin, which answers `targetStatus`. Used where the router, not the
+ * route handler, decides the first response.
+ */
+function slashedRedirectTransport(
+  seen: string[],
+  targetStatus: number,
+): AddressCheckRequest {
+  return async (url) => {
+    const pathname = new URL(url).pathname;
+    seen.push(pathname);
+
+    if (!pathname.endsWith("/")) {
+      return new Response(null, {
+        status: 308,
+        headers: { location: `${pathname}/` },
+      });
+    }
+
+    return new Response(null, { status: targetStatus });
+  };
+}
+
 describe("checkMediaAddresses", () => {
   let driver: StorageDriver;
   let mediaIds: string[];
@@ -263,19 +287,7 @@ describe("checkMediaAddresses", () => {
     const seen: string[] = [];
 
     const report = await checkMediaAddresses({
-      request: async (url) => {
-        const pathname = new URL(url).pathname;
-        seen.push(pathname);
-
-        if (!pathname.endsWith("/")) {
-          return new Response(null, {
-            status: 308,
-            headers: { location: `${pathname}/` },
-          });
-        }
-
-        return new Response(null, { status: 200 });
-      },
+      request: slashedRedirectTransport(seen, 200),
       origin: "http://localhost",
       storedFileIds: [media.storedFileId],
     });
@@ -294,16 +306,7 @@ describe("checkMediaAddresses", () => {
     const media = await createLocalMedia();
 
     const report = await checkMediaAddresses({
-      request: async (url) => {
-        const pathname = new URL(url).pathname;
-
-        return new Response(null, {
-          status: pathname.endsWith("/") ? 404 : 308,
-          headers: pathname.endsWith("/")
-            ? undefined
-            : { location: `${pathname}/` },
-        });
-      },
+      request: slashedRedirectTransport([], 404),
       origin: "http://localhost",
       storedFileIds: [media.storedFileId],
     });
@@ -318,6 +321,41 @@ describe("checkMediaAddresses", () => {
         address: `/media/${media.key}`,
         status: 404,
       },
+    });
+    expect(addressCheckExitCode(report)).toBe(1);
+  });
+
+  it("counts a redirect without a target as a failure", async () => {
+    const media = await createLocalMedia();
+
+    const report = await checkMediaAddresses({
+      request: async () => new Response(null, { status: 302 }),
+      origin: "http://localhost",
+      storedFileIds: [media.storedFileId],
+    });
+
+    expect(report.failed).toBe(1);
+    expect(report.firstFailure?.status).toBeNull();
+  });
+
+  it("reports a same-origin redirect loop as a failure rather than an answer", async () => {
+    const media = await createLocalMedia();
+
+    const report = await checkMediaAddresses({
+      request: async (url) =>
+        new Response(null, {
+          status: 308,
+          headers: { location: new URL(url).pathname },
+        }),
+      origin: "http://localhost",
+      storedFileIds: [media.storedFileId],
+    });
+
+    expect(report.failed).toBe(1);
+    expect(report.firstFailure).toEqual({
+      id: media.storedFileId,
+      address: `/media/${media.key}`,
+      status: null,
     });
     expect(addressCheckExitCode(report)).toBe(1);
   });
