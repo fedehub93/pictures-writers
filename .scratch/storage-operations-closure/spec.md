@@ -129,6 +129,11 @@ verification and token removal, smoke test, restore drill, provider account dele
 never runs before the off-site copy exists, because after the purge the provider stops being a
 fallback.
 
+**Safety order, revised 2026-11-30.** The restore drill may run before the purge. It reads the
+archive and the dump, and the purge deletes only the provider copies: the evidence is the same
+either way, and running it while the provider still serves keeps a fallback if the restore fails.
+It ran on 2026-11-30, before the purge.
+
 **Off-site copy.** A nightly archive of the storage root to object storage, with a retention
 window of thirty days and versioning or a lifecycle rule rather than a hand-rolled rotation. R2 is
 the chosen target: free egress and a free tier that covers the current library by a wide margin.
