@@ -248,6 +248,7 @@ clicking a folder card still opens it.
 | MIME type -> Media type (image, video, audio, document) | `src/modules/media/lib/media-type.ts` |
 | Rendition manifest and the `?mt=` token | `src/modules/media/lib/manifest.ts` |
 | Read-only library audit | `src/modules/media/server/media-audit.ts`, `scripts/audit-media.ts` |
+| Address check of every stored file | `src/modules/media/server/address-check.ts`, `scripts/check-media-addresses.ts` |
 | Address sweep for legacy provider URLs | `src/modules/media/server/address-sweep.ts`, `scripts/sweep-media-addresses.ts` |
 | Relink of content objects to the Media that owns their bytes | `src/modules/media/server/relink-content.ts`, `scripts/relink-media-content.ts` |
 | Perceptual (difference) hash for a re-encoded copy | `src/modules/media/server/perceptual-hash.ts` |
@@ -606,6 +607,29 @@ orphaned files are reported but do not fail it. After a re-home every file recor
 driver, so the report names one driver and no unresolved file; a file the move could not read is
 exactly what its unresolved list names. The report carries file ids and aggregates, never keys,
 addresses or names, so it is safe to paste into a deployment log.
+
+## Address check
+
+`npm run media:check-addresses` is the read-only proof that every stored file answers on its
+canonical address. It walks the Stored files in id order and requests each address a visitor's
+browser would ask for - `/media/<key>` for a Media, `/files/<key>` for an attachment or an
+avatar - with `HEAD`, so it learns the status without transferring the object. A status below
+400 is a success: a local file answers `200`, and a remote record answers `302` to the address it
+recorded. The hop is not followed: the command proves this Installation's addresses, and a
+provider read is not its question. It takes no arguments and writes nothing, so it can run while
+the site serves.
+
+The report starts with the origin it asked, then gives the number of files, successes and
+failures, then the first failure in stored-file id order: the file, its canonical address and the
+status that answered (`no-response` when the request never completed). Unlike the health check's
+report, it names the address, because that is what the operator must open. It exits `1` when at
+least one address failed; a missing object answers `404` and is a failure, not a crash. The origin
+is `NEXT_PUBLIC_APP_URL`, and the command refuses to run when it is unset rather than checking a
+different server by accident.
+
+Run it before the purge and after every restore, re-home or delivery change, together with
+`media:audit`: the audit proves the database and the volume, the address check proves the route a
+visitor uses. `failed: 0` and `first failure: none` is the green state.
 
 ## Adding a driver
 

@@ -428,7 +428,7 @@ Restore in produzione:
    ```
 
 4. Verifica il contenuto (`docker run --rm -v <MEDIA_VOLUME_RESTORE>:/data alpine find /data -type f | wc -l`) e sostituisci il volume montato dall'app, oppure svuota quello vecchio e ricopia.
-5. Avvia l'app ed esegui l'audit (4bis.6): `unresolved: 0`, `missing=0`, `orphaned=0`.
+5. Avvia l'app ed esegui l'audit (4bis.6): `unresolved: 0`, `missing=0`, `orphaned=0`, poi il controllo degli indirizzi (4bis.6bis): `failed: 0`, `first failure: none`.
 6. Apri dal sito un Media locale e un Media storico e verifica che rispondano 200.
 
 Il drill completo — restore in uno scratch environment e file servito dal suo indirizzo — va eseguito almeno una volta e poi ogni 3 mesi, come il restore del DB.
@@ -474,6 +474,24 @@ Prima del backfill della posizione (4bis.8) ogni Media è ancora senza record e 
 I file locali sono verificati uno per uno sul volume; le righe remote solo tramite configurazione e presenza di una chiave leggibile, perché un comando read-only non deve scaricare 720 oggetti dal provider. Il comando **esce 1** se `unresolved` non è vuoto, quindi può fare da gate di deploy. Gli oggetti orfani sono riportati ma non fanno fallire il comando: ogni file si risolve comunque. Il report contiene solo id e aggregati, mai chiavi, indirizzi o nomi.
 
 Un `uploadthing` non configurato compare in `unresolved` anche se gli URL assoluti dei Media storici continuano a rispondere: significa che questa istanza non può cancellare né rielaborare quei file. Rimetti il token prima di un'operazione che tocca i byte.
+
+### 4bis.6bis Controllo degli indirizzi
+
+`npm run media:check-addresses` è la prova read-only che ogni file registrato risponde sul proprio indirizzo canonico. Itera gli `StoredFile` in ordine di id e richiede con `HEAD` l'indirizzo che chiede un browser (`/media/<key>` per una Media, `/files/<key>` per allegati e avatar): legge lo stato senza trasferire i byte. Uno stato sotto 400 è un successo (200 per un file locale, 302 per un record remoto); tutto il resto è un fallimento. Il redirect non viene seguito: il comando prova gli indirizzi di questa Installazione, non la disponibilità del provider. Non accetta argomenti e non scrive nulla, quindi si può eseguire mentre il sito serve.
+
+```bash
+npm run media:check-addresses
+```
+
+Dentro il container:
+
+```bash
+docker exec -it <APP_CONTAINER> npm run media:check-addresses
+```
+
+Il report inizia con l'origine richiesta, poi riporta `files`, `succeeded`, `failed` e il primo fallimento in ordine di id, con file, indirizzo e stato (`no-response` se la richiesta non ha risposto). Un oggetto mancante risponde `404` ed è un fallimento, non un crash. Il comando **esce 1** se almeno un indirizzo fallisce: usalo come gate prima del purge e dopo ogni restore, re-home o modifica della consegna. Insieme a `media:audit` (4bis.6) chiude la verifica: l'audit prova database e volume, questo comando prova la rotta che vede il visitatore. Lo stato verde è `failed: 0` e `first failure: none`.
+
+L'origine richiesta è `NEXT_PUBLIC_APP_URL`; se manca, il comando si ferma con errore invece di controllare un altro server.
 
 ### 4bis.7 Ordine di attivazione del driver locale
 
