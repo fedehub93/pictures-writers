@@ -45,16 +45,16 @@ Fatto:
 - Server scelto: **CAX21** (4 vCPU, 8 GB, 80 GB) invece di CAX11, per avere margine sui build Next.js.
 - Canonical: **apex** `https://pictureswriters.com`; `www` → apex.
 - TTL DNS: **900 s** (scelta finale: resta invariato; propagazione e rollback fino a ~15 minuti).
-- Backup: per ora manuale; il backup locale schedulato di Coolify si configura in fase 2.
+- Backup: manuale in fase 1; dal **1° dicembre 2026** la schedule di Coolify carica il dump del DB fuori dalla VPS e il volume media ha la sua copia off-site (dettagli sotto).
 - Coolify installato: **v4.4.6**, dashboard `https://coolify.pictureswriters.com` con HTTPS, 2FA attivo, porte 8000/6001/6002 chiuse.
-- PostgreSQL di destinazione: **18** (Coolify 4.4.6 non offre più la 15). Database applicativo `pictures_writers` creato da `template0` con locale `C`/`UTF8`; backup notturno locale attivo, S3 da aggiungere appena disponibile.
+- PostgreSQL di destinazione: **18** (Coolify 4.4.6 non offre più la 15). Database applicativo `pictures_writers` creato da `template0` con locale `C`/`UTF8`; backup notturno attivo con copia **off-site** sul bucket `pw-db-backup` (R2) dal **1° dicembre 2026** (prima esecuzione schedulata: 2 dicembre), copia locale cancellata dopo l'upload.
 - Export env Vercel fatto; alcune variabili erano `[SENSITIVE]`. `NEXT_RESEND_KEY`, `NEXT_RESEND_WEBHOOK_SECRET`, `NEXT_SENDGRID_KEY` e `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK` **non servono**.
 
 Da chiudere (non bloccano la fase 1):
 
 - [ ] Confermare di avere i valori reali di `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY` e delle altre env necessarie (Stripe, UploadThing, ecc.) nel password manager.
 - [x] TTL DNS lasciato a **900 s** (nessuna modifica prima del cutover).
-- [ ] Configurare il backup locale schedulato in fase 2 e scaricare il primo dump sul PC.
+- [x] Backup schedulato configurato e primo dump scaricato dal bucket sul PC, su attestazione dell'operatore (2026-12-01).
 
 **Puoi iniziare la fase 1.** Non passare alla fase 4/6/8 finché i tre segreti critici non sono confermati.
 

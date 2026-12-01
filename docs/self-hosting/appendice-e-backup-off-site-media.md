@@ -13,17 +13,20 @@ Il runbook operativo (`docs/self-hosting/08-operations-runbook.md`) rimanda qui 
 
 | Voce | Valore |
 |---|---|
-| Momento del run | ogni notte, con l'orario della schedule (es. `30 3 * * *`) |
+| Momento del run | ogni notte, alle `30 3 * * *`, mezz'ora dopo il dump del database |
 | Contenuto dell'archivio | tutto il volume dei media: originali, rendition, allegati, avatar |
-| Conservazione off-site | 30 giorni, impostati nella retention della schedule |
-| RPO (quanto si perde) | fino a 24 ore; il dump del DB copre lo stesso intervallo |
+| Conservazione off-site | 14 giorni, impostati nella retention della schedule |
+| RPO (quanto si perde) | fino a 24 ore; il dump del DB copre lo stesso intervallo e viene dalla stessa finestra (capitolo 03 §4) |
 | RTO (quanto ci vuole) | 30–90 minuti per riportare volume e DB su una VPS nuova |
-| Costo | pochi centesimi al mese (circa 12 GB conservati, R2 ne regala 10) |
+| Costo | dentro i 10 GB gratuiti di R2 (≈5,6 GB: quattordici archivi più i dump del database); sopra la soglia ~$0,015/GB-mese |
 | Segnale di fallimento | notifica di Coolify al primo run fallito, poi al massimo una al giorno |
 | Codice da mantenere | nessuno |
 
 L'archivio è l'unica copia off-site dei byte: il backup del database non contiene file. Dump e
-archivio si conservano insieme, uno senza l'altro non ricostruisce la libreria.
+archivio si conservano insieme, uno senza l'altro non ricostruisce la libreria, e una coppia è
+fatta dai due oggetti della **stessa finestra notturna**: un restore che mescola due notti è un
+errore. Il dump non si configura qui — bucket `pw-db-backup`, schedule, ispezione e triage dei run
+falliti sono nel capitolo 03 §4, che è l'unico.
 
 ---
 
@@ -77,7 +80,7 @@ la retention della schedule.
    specific buckets** → `pw-media-backup`. Copia **Access Key ID**, **Secret Access Key** e
    l'**Account ID** (R2 → Overview): il secret non si rivede.
 3. Facoltativo ma consigliato: bucket → **Settings** → **Object Lifecycle Rules** → regola che
-   cancella gli oggetti dopo **30** giorni. R2 la applica entro circa 24 ore dal termine. Serve
+   cancella gli oggetti dopo **14** giorni. R2 la applica entro circa 24 ore dal termine. Serve
    solo come cintura: la retention vera è quella della schedule (E.4).
 
 Il token vive in due posti: il password manager e la configurazione S3 di Coolify. Mai nel `.env`
@@ -101,7 +104,8 @@ seleziona.
 1. Apri l'applicazione → **Backups** → **Storage backups** → **Add**.
 2. **Backup target**: il volume dei media, lo stesso che **Persistent Storage** monta su
    `/data/media`.
-3. **Frequency**: `daily` oppure un cron, per esempio `30 3 * * *`.
+3. **Frequency**: cron `30 3 * * *`, mezz'ora dopo il dump del database (`0 3`, capitolo 03 §4.2):
+   così dump e archivio portano la stessa data e formano una coppia.
 4. **Create schedule**, poi apri la schedule per rifinirla:
    - **Archive behavior**: due scelte, entrambe legittime.
      - `Keep containers running` (la predefinita): nessun downtime. Il driver locale scrive il
@@ -113,15 +117,16 @@ seleziona.
        parzialmente incoerente non è accettabile, o per un run manuale in finestra di manutenzione.
    - **Timeout**: il valore predefinito (3600 secondi) va bene; alzalo solo se la libreria
      cresce al punto da non finire in un'ora.
-   - **Timezone**: è quella del server, in sola lettura. Con `daily`, l'ora è quella di questa
-     timezone: se vuoi un orario preciso usa un cron (es. `30 3 * * *`).
+   - **Timezone**: è quella del server, in sola lettura: il cron `30 3 * * *` è nell'ora di questa
+     timezone.
 5. **S3** → seleziona `r2-media-backup` → **Enable S3** → **Save changes**.
 6. **Local copy**: `Delete after S3 upload`. La copia locale non protegge da niente e occupa il
    disco della VPS; Coolify la cancella solo dopo un upload riuscito.
-7. **Retention** (S3): `Days to keep` = **30**. `Backups to keep` e `Maximum storage (GB)` restano
-   a `0` (nessun limite ulteriore). Se vuoi restare dentro i 10 GB gratuiti di R2, usa
-   `Days to keep` = **14**. Si possono valorizzare entrambi i limiti: Coolify cancella quando
-   scatta il primo dei due. La retention locale non serve con la copia locale disattivata.
+7. **Retention** (S3): `Days to keep` = **14**, la stessa finestra del dump: un archivio più vecchio
+   non avrebbe il database della sua notte. `Backups to keep` e `Maximum storage (GB)` restano a
+   `0`: Coolify, con un tetto, cancella gli archivi più vecchi senza avvisare. Se si valorizzano
+   entrambi i limiti, Coolify cancella quando scatta il primo dei due. La retention locale non
+   serve con la copia locale disattivata.
 8. **Notifiche**: la schedule notifica il team al primo fallimento e poi al massimo una volta al
    giorno, con un messaggio quando torna a funzionare. Imposta anche **Missing backup alert after**
    a `1` giorno: così Coolify avvisa pure quando una schedule smette di produrre archivi senza un
@@ -224,11 +229,13 @@ volume, quindi l'esito del drill vale identico anche dopo.
 
 - l'ultima esecuzione **Success** della schedule (app → **Backups** → **Executions** →
   **Download**): `media-<DATA>.tar.gz`;
-- il dump del database più recente (servizio database → **Backups** → **Executions**):
-  `pg-dump-pictures_writers-<TS>`;
+- il dump del database **della stessa notte** (servizio database → **Backups** → **Executions**):
+  `pg-dump-pictures_writers-<TS>`, dalle `03:00`, con l'archivio dalle `03:30`. Un dump di un'altra
+  data non forma una coppia: il restore ricostruirebbe una libreria e un database che non sono mai
+  esistiti insieme (capitolo 03 §4). Se il bucket del dump non ha quell'oggetto, fermati qui;
 - un host con Docker e Node, separato dalla produzione. Nessuna variabile di produzione: il dump
-  contiene utenti e token di sessione, quindi vale la regola di §4.5 (sanitizzare subito e non
-  copiare `BETTER_AUTH_SECRET` o altre chiavi di produzione).
+  contiene utenti e token di sessione, quindi vale la regola del runbook §4.5 (sanitizzare subito e
+  non copiare `BETTER_AUTH_SECRET` o altre chiavi di produzione).
 - se il checkout ha ancora un `.env` con `UPLOADTHING_TOKEN`, azzera la variabile per il drill:
   `dotenv` la carica nei comandi e l'audit la leggerebbe come driver configurato. Dopo il purge
   quella chiave non deve comunque esistere.
@@ -368,7 +375,7 @@ Guarda **Executions**, poi il messaggio della singola esecuzione e dello storage
 | nessuna esecuzione da giorni | schedule disattivata, container sparito, istanza ferma | **Backups** → la schedule è `enabled`? `systemctl status coolify` e il monitor uptime; con **Missing backup alert after** a 1 giorno dovrebbe essere arrivato un avviso: se non c'è, il canale notifiche non è configurato |
 | nessuna notifica arrivata | canale del team non configurato | runbook §5.1 |
 | archivio presente ma file troncato | upload in corso durante l'archivio | passa a `Stop containers during archive` (E.4) e rilancia |
-| archivi più vecchi di 31 giorni nel bucket | retention S3 a 0 oppure lifecycle del bucket assente | E.4 passo 7 e, se configurata, la regola di E.3.1 |
+| archivi più vecchi di 15 giorni nel bucket | retention S3 più lunga della finestra, o `0` che non cancella nulla | E.4 passo 7: `Days to keep` = 14 |
 
 Un run fallito non cancella l'archivio precedente: la copia off-site resta quella dell'ultima
 notte riuscita. Il tempo che passa senza un run verde è la misura del rischio.
@@ -388,8 +395,9 @@ UI: `PUT /api/v1/applications/{uuid}/storages/{storage_uuid}/backups` accetta `f
 di installazioni la giustifica.
 
 **Ogni mese**, dentro il rituale del runbook: le ultime esecuzioni sono **Success**, l'archivio più
-vecchio ha ≤ 31 giorni, lo spazio della libreria e il costo R2 sono in linea. **Ogni tre mesi**
-esegui un restore (E.7) come il restore del database. **Una volta l'anno** ruota il token R2:
+vecchio ha ≤ 15 giorni, lo spazio della libreria e il costo R2 sono in linea. **Ogni tre mesi**
+esegui un restore (E.7) come il restore del database. **Una volta l'anno** ruota i due token R2 —
+quello di `pw-media-backup` e quello di `pw-db-backup` (capitolo 03 §4.1):
 nuovo token sullo stesso bucket, aggiorna la destinazione S3 in Coolify, esegui un run manuale,
 revoca il vecchio.
 
@@ -397,10 +405,10 @@ revoca il vecchio.
 
 ## E.10 Checklist di accettazione
 
-- [ ] Il bucket `pw-media-backup` esiste, è privato, e la regola dei 30 giorni è presente (o la retention S3 della schedule è a 30).
+- [ ] Il bucket `pw-media-backup` esiste, è privato, e la regola dei 14 giorni è presente (o la retention S3 della schedule è a 14).
 - [ ] Il token è limitato a quel bucket; il secret è nel password manager e nella destinazione S3 di Coolify, non nell'ambiente dell'app né nel repository.
 - [ ] La destinazione S3 è validata in Coolify.
-- [ ] La schedule esiste sul volume `media-storage`, è `daily`, spedisce su R2, cancella la copia locale dopo l'upload e ha retention S3 di 30 giorni.
+- [ ] La schedule esiste sul volume `media-storage`, è `30 3 * * *`, spedisce su R2, cancella la copia locale dopo l'upload e ha retention S3 di 14 giorni.
 - [ ] Le notifiche del team sono attive.
 - [ ] Il primo archivio è `Success`, con badge S3; è stato scaricato, il conteggio coincide col volume e almeno un file ha lo stesso hash.
 - [ ] `docker exec <APP_CONTAINER> printenv | grep -iE 'r2|aws|backup|s3'` è vuoto e nessun deploy è stato necessario.

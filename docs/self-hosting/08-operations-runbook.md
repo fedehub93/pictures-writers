@@ -11,7 +11,7 @@ Tutto ciò che serve per gestire Pictures Writers sulla VPS dopo il cutover: dep
 ### Ogni giorno (2 minuti)
 
 - [ ] Coolify: app e DB **Healthy**.
-- [ ] Ultimo backup DB: **Success**.
+- [ ] Ultimo backup DB: **Success** con il badge `r2-db-backup` in **Backup Availability** (capitolo 03 §4).
 - [ ] Ultimo storage backup del volume media: **Success** con copia S3 presente (Coolify → Backups, appendice E).
 - [ ] Errori ripetuti nei log runtime.
 - [ ] Spazio disco < 80%.
@@ -28,7 +28,8 @@ Tutto ciò che serve per gestire Pictures Writers sulla VPS dopo il cutover: dep
 
 ### Ogni mese (30 minuti)
 
-- [ ] Test di restore del backup in un DB usa-e-getta.
+- [ ] Test di restore del backup in un DB usa-e-getta (capitolo 03 §4.3).
+- [ ] Byte totali di `pw-media-backup` + `pw-db-backup` e spesa del mese dal dashboard R2: sopra ~9 GB è una scelta da fare, non un dettaglio.
 - [ ] Spazio del volume media e crescita della libreria (`du -sh` sul mount).
 - [ ] Aggiornamento Coolify (dopo release notes) in finestra di manutenzione.
 - [ ] Aggiornamento dipendenze npm (in branch, con test).
@@ -161,10 +162,18 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 
 ### 4.1 Backup
 
-- Coolify: database → Backups → schedule giornaliero + S3.
-- Volume media: storage backup di Coolify verso il bucket R2 (appendice E).
+Dal **1° dicembre 2026** entrambi gli oggetti di recupero sono off-site: il dump del database (dal 1°
+dicembre) e l'archivio del volume media (dal 30 novembre) vivono su Cloudflare R2, caricati dalla
+schedule di ciascuno.
+
+- Database: `pg_dump` notturno alle `03:00`, caricato sul bucket `pw-db-backup` dalla destinazione Coolify `r2-db-backup`, copia locale cancellata dopo l'upload, 14 giorni off-site. Procedura, ispezione del primo dump e triage dei run falliti: `03-coolify-postgres.md` §4.
+- Volume media: storage backup di Coolify con il cron `30 3 * * *` verso `pw-media-backup` (appendice E), 14 giorni off-site.
 - Hetzner: backup automatici dell'intera VPS (se attivi).
 - Coolify config: `/data/coolify/source/.env` nel password manager.
+
+**Dump e archivio sono una coppia.** Il dump non contiene file, l'archivio non contiene il
+database: un restore li usa **della stessa notte** (dump `03:00`, archivio `03:30`), e uno solo non
+ricostruisce la libreria.
 
 ### 4.2 Restore di un backup in produzione
 
@@ -172,7 +181,7 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 
 1. Ferma l'app.
 2. Fai un backup **del DB attuale** (anche se corrotto, può servire).
-3. Scarica il dump da S3 o usalo dal path locale.
+3. Scarica il dump dal bucket `pw-db-backup` (database → **Backups** → **Executions** → **Download**): la copia locale non c'è più, quindi il link serve l'oggetto su S3 e scade dopo 15 minuti.
 4. Ripristina:
 
    ```bash
@@ -196,7 +205,7 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 2. Ripristina `/data/coolify/source/.env`.
 3. Riavvia Coolify.
 4. Verifica che i volumi Docker siano presenti, incluso il volume `media-storage` montato su `/data/media`.
-5. Se il volume del DB è perso, ripristina l'ultimo dump S3. Se il volume media è perso, ripristinalo dall'archivio (4bis.5) prima di avviare l'app.
+5. Se il volume del DB è perso, ripristina l'ultimo dump dal bucket `pw-db-backup`. Se il volume media è perso, ripristinalo dall'archivio (4bis.5) prima di avviare l'app. I due oggetti devono venire dalla stessa notte.
 6. Ricrea DNS se l'IP è cambiato.
 7. Verifica TLS.
 8. Esegui `npm run media:audit` e un paio di richieste a un Media locale e a uno storico.
@@ -206,9 +215,9 @@ Non esiste più un fallback DNS verso Vercel/Neon: la produzione è la VPS. Il r
 | Scenario | RPO | RTO |
 |---|---|---|
 | Errore applicativo | 0 | minuti (rollback) |
-| DB corrotto | fino a 24 h (backup giornaliero) | 30–90 min |
-| Volume media perso | fino a 24 h (archivio notturno su R2, appendice E) | 30–90 min |
-| VPS persa | fino a 24 h (dump del DB e archivio del volume, entrambi off-site) | 1–3 h (nuova VPS + restore) |
+| DB corrotto | fino a 24 h (dump notturno su `pw-db-backup`, capitolo 03 §4) | 30–90 min |
+| Volume media perso | fino a 24 h (archivio notturno su `pw-media-backup`, appendice E) | 30–90 min |
+| VPS persa | fino a 24 h (dump del DB e archivio del volume, entrambi off-site e dalla stessa finestra) | 1–3 h (nuova VPS + restore) |
 | Errore umano su file | 0 (git) | minuti |
 
 Se ti serve un RPO più basso, aggiungi WAL archiving/PITR (pgBackRest/WAL-G) e testalo. Non improvvisare in emergenza.
@@ -406,7 +415,7 @@ Il container scrive come root. Se ricrei il volume, verifica che sia scrivibile 
 
 Il backup del database **non** contiene i file su disco: il volume va incluso nella stessa pianificazione.
 
-**Dove sta il punto di recupero.** Coolify archivia il volume su Cloudflare R2 ogni notte, con trenta giorni di conservazione: bucket, destinazione S3, schedule, notifiche e ispezione del primo archivio sono in [`appendice-e-backup-off-site-media.md`](./appendice-e-backup-off-site-media.md). Non c'è uno script sul host da mantenere: la schedule e la retention sono nella pagina **Backups** dell'applicazione. Il punto di recupero dei byte è quindi **off-site**, non più il disco della VPS. Dump del DB e archivio del volume si conservano insieme: uno senza l'altro non ricostruisce la libreria.
+**Dove sta il punto di recupero.** Coolify archivia il volume su Cloudflare R2 ogni notte, con il cron `30 3 * * *` e quattordici giorni di conservazione: bucket, destinazione S3, schedule, notifiche e ispezione del primo archivio sono in [`appendice-e-backup-off-site-media.md`](./appendice-e-backup-off-site-media.md). Non c'è uno script sul host da mantenere: la schedule e la retention sono nella pagina **Backups** dell'applicazione. Il punto di recupero dei byte è quindi **off-site**, non più il disco della VPS. Dump del DB e archivio del volume si conservano insieme, dalla **stessa finestra notturna** (dump alle `03:00`, archivio alle `03:30`): uno senza l'altro non ricostruisce la libreria, e il dump si configura solo in `03-coolify-postgres.md` §4.
 
 **Prova che su questa Installation sia attivo.** Se la schedule non esiste, il volume ha una sola copia sul disco della VPS e la perdita del server copre anche la libreria; gli snapshot Hetzner restano l'unica altra copia. Il controllo è la pagina **Backups** → **Executions**: l'ultima esecuzione deve essere **Success** con il badge della destinazione R2 in **Backup Availability**. `S3 warning` significa che l'archivio esiste solo in locale: non è una copia off-site.
 

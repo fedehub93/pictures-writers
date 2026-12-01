@@ -97,7 +97,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 | [`00-step-by-step.md`](./00-step-by-step.md) | **La guida lineare da seguire: fase 0 → 9, comandi, gate e collegamenti** | **Per primo** |
 | [`01-analisi-e-piano.md`](./01-analisi-e-piano.md) | Inventario completo di cosa gira oggi, dipendenze, segreti, decisioni, cronologia | Come reference, non è un passo operativo |
 | [`02-vps-hardening.md`](./02-vps-hardening.md) | Creazione CAX21, SSH, firewall, swap, Docker, hardening | Fase 1 |
-| [`03-coolify-postgres.md`](./03-coolify-postgres.md) | Installazione Coolify, dashboard, progetto, PostgreSQL 18, backup | Fase 2–3 |
+| [`03-coolify-postgres.md`](./03-coolify-postgres.md) | Installazione Coolify, dashboard, progetto, PostgreSQL 18, dump notturno off-site e restore dal bucket | Fase 2–3 |
 | [`04-deploy-applicazione.md`](./04-deploy-applicazione.md) | Deploy Next.js su Coolify, Nixpacks, env, migrazioni, build, ARM | Fase 4 |
 | [`05-migrazione-database.md`](./05-migrazione-database.md) | Dump da Neon, restore su Postgres locale, verifica, switch | Fase 8 |
 | [`06-cutover-dns.md`](./06-cutover-dns.md) | Timeline, DNS, TLS, Vercel, Cloudflare, rollback | Fase 6 |
@@ -142,7 +142,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 ## 8. Aspetti legali e privacy (GDPR)
 
 - Hetzner diventa un **nuovo sub-processor**: se la privacy policy del sito elenca Vercel/Neon come fornitori, va aggiornata (Hetzner Cloud, location Germania/Finlandia, UE).
-- I backup del database contengono dati personali (utenti, contatti email, submission): vanno cifrati a riposo e conservati con accesso limitato. Preferisci bucket S3 privati e, se possibile, cifratura lato client.
+- I backup del database contengono dati personali (utenti, contatti email, submission): vanno cifrati a riposo e conservati con accesso limitato. Oggi il dump sta in un bucket R2 privato con token limitato al bucket e retention di 14 giorni: la cifratura è quella at-rest di R2, quella lato client non è implementata, e il rischio residuo (utenti, contatti e token di sessione in chiaro) è scritto in `03-coolify-postgres.md` §4.6.
 - Conserva il DPA/accordo di trattamento con Hetzner e con gli altri provider.
 - Non conservare dump contenenti PII sul disco della VPS più del necessario.
 

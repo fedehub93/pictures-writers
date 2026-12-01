@@ -27,6 +27,7 @@ Read the sections for the terms in play; the whole file is not a prerequisite.
 - [External integrations](#external-integrations)
 - [Admin dashboard](#admin-dashboard)
 - [Product and tenancy](#product-and-tenancy)
+- [Backup and recovery](#backup-and-recovery)
 
 ## Post editing
 
@@ -770,3 +771,17 @@ _Avoid_: Site config, global settings, tenant settings.
 **Bootstrap**:
 The one-time step in which an Installation creates its first backoffice user and records its canonical URL, authenticated by a secret only the Control plane holds. The secret is spent once it succeeds. It is the counterpart of WordPress's `wp core install`, and distinct from the setup that follows the first login.
 _Avoid_: Seed, installer, first run; setup wizard when the post-login onboarding is meant.
+
+## Backup and recovery
+
+**Dump**:
+The logical copy of one Installation's database, produced by `pg_dump` on the database service's nightly schedule and written as a custom-format object that `pg_restore` reads back. It carries every row — users, contacts and cleartext session tokens — and forms the recovery pair with the media archive of the same night.
+_Avoid_: Backup when the media archive is meant; snapshot, which copies the disk rather than the rows.
+
+**Storage backup**:
+Coolify's schedule that archives a mounted volume into a `.tar.gz` and uploads it to an S3-compatible destination, applying a retention and notifying failures. On an Installation it is the media copy: one archive of the media volume per night, retained for the same window as the Dump.
+_Avoid_: Backup when the database dump is meant; volume snapshot, which names the provider image rather than Coolify's archive.
+
+**Off-site copy**:
+A copy that lives outside the Host — today the nightly Dump and the media Storage backup, each in its own private bucket with its own scoped token. A copy on the Host's own disk is not one, whatever its path.
+_Avoid_: Backup when the copy sits on the same machine; archive, which names the media object alone.

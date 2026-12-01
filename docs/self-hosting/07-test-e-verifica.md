@@ -392,11 +392,19 @@ done
 ## 17. Backup e restore (test reale)
 
 - [x] Il backup schedulato è partito.
-- [x] Il file su S3 esiste ed è > 0.
 - [x] Scarica il file e ripristinalo in un DB usa-e-getta.
 - [x] L'app in staging punta al DB ripristinato e funziona.
 - [x] Cancella il DB di test.
 - [x] Annota data, dimensione e durata del restore nel runbook.
+
+> **2026-12-01 — una spunta tolta.** La voce «Il file su S3 esiste ed è > 0» è stata rimossa: era
+> stata spuntata il 2026-10-23 (`a6240ecb`) senza un'esecuzione dietro, e fino al 1° dicembre 2026
+> la schedule del dump era **solo locale** — il file esisteva, ma sul disco della VPS, cioè sulla
+> macchina che il backup serve a sopravvivere. Il dump off-site su `pw-db-backup` è partito quel
+> giorno, con il primo restore del dump off-site — attestato dall'operatore, perché la provenienza
+> del file non è osservabile dalla macchina: procedura in `03-coolify-postgres.md` §4, prove in
+> `.scratch/off-site-db-backup/issues/01-off-site-database-dump.md`. Questa sezione resta la storia
+> del collaudo: per la verifica corrente il punto di riferimento è il capitolo 03 §4.3.
 
 ---
 

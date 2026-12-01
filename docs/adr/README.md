@@ -103,6 +103,7 @@ folder.
 | [0023](./0023-integration-is-the-only-credential-source.md) | The Integration row is the only credential source | — |
 | [0032](./0032-self-hosted-hetzner-coolify.md) | Self-host the application on a Hetzner VPS with Coolify | accepted |
 | [0036](./0036-one-image-runtime-configuration.md) | Build one image and configure each Installation at runtime | accepted |
+| [0048](./0048-off-site-database-dump.md) | The nightly database dump leaves the Host for its own private R2 bucket, server-side encryption only | accepted |
 
 ## Adding an ADR
 
