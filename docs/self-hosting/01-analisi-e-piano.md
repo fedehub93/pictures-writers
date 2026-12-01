@@ -259,7 +259,7 @@ Questo è il modo più sicuro per provare l'app senza duplicare subito il DB.
 |---|---|---|
 | Orchestratore | **Coolify self-hosted** | Interfaccia web, deploy Git, TLS automatico, backup DB, log, rollback. |
 | Build | **Nixpacks** (fallback Dockerfile) | Nessuna modifica al repo, `node_modules` completo (Prisma CLI, sharp, handlebars), meno sorprese. |
-| DB | **PostgreSQL 18** in container Coolify | Coolify 4.4.6 non offre più la 15; Neon (15.19) si migra con dump/restore; rete interna; backup schedulati. |
+| DB | **PostgreSQL 18** in container Coolify | Coolify 4.7.10 non offre più la 15; Neon (15.19) si migra con dump/restore; rete interna; backup schedulati. |
 | DB esposto? | **No** | Solo rete Docker interna. Accesso eccezionale via tunnel SSH. |
 | App replicas | **1** | Cache ISR locale; scheduler con lease ma inutile rischiare. |
 | Cache | **Locale, nessun Redis** | ADR-0001. Redis si aggiunge solo se si scala. |

@@ -46,8 +46,8 @@ Fatto:
 - Canonical: **apex** `https://pictureswriters.com`; `www` → apex.
 - TTL DNS: **900 s** (scelta finale: resta invariato; propagazione e rollback fino a ~15 minuti).
 - Backup: manuale in fase 1; dal **1° dicembre 2026** la schedule di Coolify carica il dump del DB fuori dalla VPS e il volume media ha la sua copia off-site (dettagli sotto).
-- Coolify installato: **v4.4.6**, dashboard `https://coolify.pictureswriters.com` con HTTPS, 2FA attivo, porte 8000/6001/6002 chiuse.
-- PostgreSQL di destinazione: **18** (Coolify 4.4.6 non offre più la 15). Database applicativo `pictures_writers` creato da `template0` con locale `C`/`UTF8`; backup notturno attivo con copia **off-site** sul bucket `pw-db-backup` (R2) dal **1° dicembre 2026** (prima esecuzione schedulata: 2 dicembre), copia locale cancellata dopo l'upload.
+- Coolify installato: **v4.4.6**, dashboard `https://coolify.pictureswriters.com` con HTTPS, 2FA attivo, porte 8000/6001/6002 chiuse (installato allora; oggi **v4.7.10**).
+- PostgreSQL di destinazione: **18** (Coolify 4.7.10 non offre più la 15). Database applicativo `pictures_writers` creato da `template0` con locale `C`/`UTF8`; backup notturno attivo con copia **off-site** sul bucket `pw-db-backup` (R2) dal **1° dicembre 2026** (prima esecuzione schedulata: 2 dicembre), copia locale cancellata dopo l'upload.
 - Export env Vercel fatto; alcune variabili erano `[SENSITIVE]`. `NEXT_RESEND_KEY`, `NEXT_RESEND_WEBHOOK_SECRET`, `NEXT_SENDGRID_KEY` e `PRISMA_SCHEMA_DISABLE_ADVISORY_LOCK` **non servono**.
 
 Da chiudere (non bloccano la fase 1):

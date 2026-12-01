@@ -35,7 +35,7 @@ Prima di creare il DB, controlla la versione di Neon:
 SHOW server_version;
 ```
 
-Questa guida è stata aggiornata con **Coolify 4.4.6**, che nel selettore offre PostgreSQL **16, 17 e 18** (non più la 15). Per questo progetto si usa **PostgreSQL 18**: è il default, ha il supporto più lungo ed è una major **superiore** a Neon 15.19, quindi il dump si ripristina senza `pg_upgrade`.
+Questa guida è stata aggiornata con **Coolify 4.7.10**, che nel selettore offre PostgreSQL **16, 17 e 18** (non più la 15). Per questo progetto si usa **PostgreSQL 18**: è il default, ha il supporto più lungo ed è una major **superiore** a Neon 15.19, quindi il dump si ripristina senza `pg_upgrade`.
 
 Regola generale:
 
@@ -93,7 +93,7 @@ Atteso: `UTF8 | C | C`.
 In Coolify:
 
 - **Name**: `pictures-writers-db`
-- **Image**: `postgres:18-alpine` (default di Coolify 4.4.6; la 15 non è più nel selettore)
+- **Image**: `postgres:18-alpine` (default di Coolify 4.7.10; la 15 non è più nel selettore)
 - **Server**: `localhost`
 - **Destination network**: la stessa che userà l'app
 - **Ports**: **nessuna** pubblicazione. Non abilitare "Public port" / "Accessible over the internet".
