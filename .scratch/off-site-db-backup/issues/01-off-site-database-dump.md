@@ -66,3 +66,5 @@ first monthly ritual (runbook §1) and must be appended here; ticket 02's last a
 The pair rule was also not verified at closure: the `Back up now` dump is from 10:52 UTC today, so
 the first scheduled pair is the run of 2026-12-02 03:00 (dump) + 03:30 (archive). Check both in
 **Executions** tomorrow.
+
+Landed in `6b274d18`.
