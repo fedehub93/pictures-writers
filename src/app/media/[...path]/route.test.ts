@@ -208,6 +208,52 @@ describe("GET /media/<key>", () => {
     expect(await ranged.text()).toBe("2345");
   });
 
+  it("answers 416 when the requested range starts past the object", async () => {
+    const text = "0123456789";
+    const key = `default/${randomUUID()}/1/original`;
+    await storage.local!.put(key, new TextEncoder().encode(text), "text/plain");
+
+    const media = await createMedia({ key, type: MediaType.FILE });
+    await createStoredFile(media, {
+      contentType: "text/plain",
+      size: text.length,
+    });
+
+    const response = await GET(
+      new Request(`http://localhost/media/${key}`, {
+        headers: { range: "bytes=10-20" },
+      }),
+      context(key),
+    );
+
+    expect(response.status).toBe(416);
+    expect(response.headers.get("content-range")).toBe("bytes */10");
+    expect(await response.text()).toBe("");
+  });
+
+  it("answers a suffix range with the tail of the object", async () => {
+    const text = "0123456789";
+    const key = `default/${randomUUID()}/1/original`;
+    await storage.local!.put(key, new TextEncoder().encode(text), "text/plain");
+
+    const media = await createMedia({ key, type: MediaType.FILE });
+    await createStoredFile(media, {
+      contentType: "text/plain",
+      size: text.length,
+    });
+
+    const response = await GET(
+      new Request(`http://localhost/media/${key}`, {
+        headers: { range: "bytes=-4" },
+      }),
+      context(key),
+    );
+
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe("bytes 6-9/10");
+    expect(await response.text()).toBe("6789");
+  });
+
   it("returns the same headers and byte length with no body for HEAD", async () => {
     const { bytes, key } = await createLocalImage();
 

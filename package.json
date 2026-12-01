@@ -34,6 +34,7 @@
     "media:repair-checksums": "tsx --conditions=react-server scripts/repair-media-checksums.ts",
     "media:repair-checksums:dry-run": "tsx --conditions=react-server scripts/repair-media-checksums.ts --dry-run",
     "media:audit": "tsx --conditions=react-server scripts/audit-media.ts",
+    "media:check-addresses": "tsx --conditions=react-server scripts/check-media-addresses.ts",
     "media:rehome": "tsx --conditions=react-server scripts/rehome-media.ts",
     "media:purge": "tsx --conditions=react-server scripts/purge-media.ts",
     "media:sweep-addresses": "tsx --conditions=react-server scripts/sweep-media-addresses.ts",

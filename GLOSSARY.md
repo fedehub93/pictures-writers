@@ -182,6 +182,10 @@ _Avoid_: Media quota when attachments and avatars are in scope; disk limit, plan
 The share of the Storage quota that files of public origin - a visitor's form attachment - may occupy. It is an Installation setting (`publicOriginReserveMb`, default 512 MB, a tenth of the default quota). A public upload must fit both the quota and the reserve; the owner's uploads are bounded by the quota only, so a stranger can never block the library. Zero refuses every public upload, and an Installation with no public forms never reaches it.
 _Avoid_: Upload limit, public quota (it is a ceiling inside the quota, not a second budget).
 
+**Address check**:
+The read-only command that requests the canonical address of every Stored file through the delivery route and reports how many answered, naming the first failure and exiting non-zero on any failure. It moves no byte and writes nothing, so it gates the Purge, a restore and any change to delivery. The Audit proves the database and the volume; the address check proves the route a visitor uses.
+_Avoid_: Audit, which reads records and the disk; address sweep, which rewrites content.
+
 **Address sweep**:
 The one-time, idempotent command that rewrites every legacy provider address stored in the content a visitor can reach - each root's live version and current head, plus the single-row settings - into the canonical address of the Stored file it names. It moves no byte and changes no key, revision or driver; an address it cannot resolve is reported by field and count, and the run fails rather than leaving a provider host behind.
 _Avoid_: URL migration, rewrite when it implies moving bytes or renaming keys.
