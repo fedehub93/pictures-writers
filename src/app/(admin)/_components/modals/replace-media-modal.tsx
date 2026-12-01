@@ -32,7 +32,7 @@ export const ReplaceMediaModal = () => {
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isModalOpen = isOpen && type === "replaceMediaAsset";
+  const isModalOpen = isOpen && type === "replaceMedia";
 
   const updateFile = (next: File | null) => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);

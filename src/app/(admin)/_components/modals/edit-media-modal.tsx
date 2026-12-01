@@ -47,7 +47,7 @@ export const EditMediaModal = () => {
   const update = useMutation(trpc.media.update.mutationOptions());
   const { invalidateLibrary } = useMediaInvalidation();
 
-  const isModalOpen = isOpen && type === "editMediaAsset";
+  const isModalOpen = isOpen && type === "editMedia";
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),

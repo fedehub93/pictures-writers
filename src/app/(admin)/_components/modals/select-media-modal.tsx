@@ -21,14 +21,14 @@ import { MediaCreateAction } from "@/modules/media/ui/components/media-create-ac
 import { useMediaInfiniteQuery } from "@/modules/media/hooks/use-media-infinite-query";
 import type { MediaLibraryItem } from "@/modules/media/lib/media-library";
 
-export const SelectAssetModal = () => {
+export const SelectMediaModal = () => {
   const { isOpen, onClose, type, onCallback } = useModal();
   const [debouncedSearch, setDebouncedSearch] = useDebounceValue(
     "",
     MEDIA_SEARCH_DEBOUNCE_MS,
   );
 
-  const isModalOpen = isOpen && type === "selectAsset";
+  const isModalOpen = isOpen && type === "selectMedia";
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, status } =
     useMediaInfiniteQuery({
@@ -61,13 +61,13 @@ export const SelectAssetModal = () => {
         <DialogHeader>
           <div className="flex flex-col justify-center w-full py-4 px-6 gap-y-4">
             <DialogTitle className="flex justify-between text-xl  font-normal">
-              Add existing asset
+              Select a Media
             </DialogTitle>
             <MediaCreateAction className="max-w-40 self-center" />
           </div>
           <Separator />
           <div className="flex flex-col gap-y-2 px-6">
-            <span>Search for assets</span>
+            <span>Search Media</span>
             <Input
               onChange={(e) => {
                 setDebouncedSearch(e.target.value);
@@ -80,7 +80,7 @@ export const SelectAssetModal = () => {
             <div className="flex h-full flex-col flex-1 justify-center items-center py-8">
               <Loader2 className="h-7 w-7 text-zinc-500 animate-spin my-4" />
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Loading assets ...
+                Loading Media...
               </p>
             </div>
           ) : (

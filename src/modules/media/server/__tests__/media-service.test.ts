@@ -4,10 +4,16 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MediaType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+
+vi.mock("@/shared/lib/revalidate-content", () => ({
+  revalidateContent: vi.fn(),
+}));
+
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 
 import { MEDIA_RENDITION_WIDTHS } from "@/modules/media/lib/image-ladder.mjs";
 import { resolveMediaImageSource } from "@/modules/media/lib/image-loader";
@@ -24,6 +30,7 @@ import {
   MediaNotFoundError,
   MediaProcessingError,
   replaceMediaFile,
+  updateMedia,
 } from "../media-service";
 import { createLocalStorageDriver } from "../storage/local";
 import {
@@ -833,5 +840,57 @@ describe("replaceMediaFile", () => {
       storageDriver: "local",
     });
     expect(new Uint8Array(await driver.get(media.key!))).toEqual(bytes);
+  });
+});
+
+describe("updateMedia", () => {
+  let mediaId: string;
+
+  beforeEach(async () => {
+    vi.mocked(revalidateContent).mockClear();
+
+    const media = await db.media.create({
+      data: {
+        name: "Alt text change",
+        type: MediaType.IMAGE,
+        altText: "Before",
+      },
+      select: { id: true },
+    });
+
+    mediaId = media.id;
+  });
+
+  afterEach(async () => {
+    await db.media.delete({ where: { id: mediaId } });
+  });
+
+  it("revalidates the published content when the alt text changes", async () => {
+    const updated = await updateMedia({
+      id: mediaId,
+      name: "Alt text change",
+      altText: "After",
+    });
+
+    expect(updated.altText).toBe("After");
+    expect(revalidateContent).toHaveBeenCalledWith("all");
+  });
+
+  it("leaves the published content alone when only the name changes", async () => {
+    const updated = await updateMedia({
+      id: mediaId,
+      name: "Renamed only",
+      altText: "Before",
+    });
+
+    expect(updated.name).toBe("Renamed only");
+    expect(revalidateContent).not.toHaveBeenCalled();
+  });
+
+  it("keeps the stored alt text when the edit omits it", async () => {
+    const updated = await updateMedia({ id: mediaId, name: "Renamed only" });
+
+    expect(updated.altText).toBe("Before");
+    expect(revalidateContent).not.toHaveBeenCalled();
   });
 });

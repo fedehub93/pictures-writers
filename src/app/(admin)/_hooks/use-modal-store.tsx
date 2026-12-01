@@ -1,10 +1,10 @@
 import { create } from "zustand";
 
 export type ModalType =
-  | "createMediaAsset"
-  | "editMediaAsset"
-  | "replaceMediaAsset"
-  | "selectAsset"
+  | "createMedia"
+  | "editMedia"
+  | "replaceMedia"
+  | "selectMedia"
   | "selectPost"
   | "selectProduct"
   | "selectUrl"

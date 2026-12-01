@@ -190,7 +190,7 @@ count ignores the order, so a reorder does not refetch it.
 The URL carries the scope and the order as `search`, `view`, `folderId` and `sort`, so a shared
 link opens the same list; each parameter is cleared when it holds its default.
 
-`recent` stays in the server enum because the asset picker and the Recent box read it as the
+`recent` stays in the server enum because the Media picker and the Recent box read it as the
 flat, newest-first active list. An old `?view=recent` URL is normalized to My Drive on the client
 so it lands on the active view with the Recent preview showing; it does not render an error or an
 empty page.
@@ -653,6 +653,3 @@ visitor uses. `failed: 0` and `first failure: none` is the green state.
   provider URLs. Re-home rewrites the manifest in the same transaction as the flip, so a move keeps
   delivery working; deriving the token at render time remains the cleaner shape and is not done.
   The `Media.url` column that used to hold it is gone.
-- Updating `altText` changes published output but does not revalidate it
-  (`revalidateContent` is not called).
-- The picker copy still says "asset"; the glossary term is Media.

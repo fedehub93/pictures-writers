@@ -233,7 +233,7 @@ export const MenuBar = ({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => onOpen("selectAsset", getImage)}>
+            <DropdownMenuItem onClick={() => onOpen("selectMedia", getImage)}>
               <LucideImage className="size-4 mr-2" />
               Image
             </DropdownMenuItem>

@@ -94,7 +94,7 @@ export const CreateMediaModal = () => {
   const modalData: CreateMediaModalData | undefined = data;
   const folderId = modalData?.folderId || null;
 
-  const isModalOpen = isOpen && type === "createMediaAsset";
+  const isModalOpen = isOpen && type === "createMedia";
 
   const form = useForm<MediaFormValues>({
     resolver: zodResolver(formSchema),
@@ -265,7 +265,7 @@ export const CreateMediaModal = () => {
         <DialogContent className="bg-white text-black p-0 overflow-hidden">
           <DialogHeader className="pt-8 px-6">
             <DialogTitle className="text-2xl text-center font-bold">
-              Create new asset
+              Create new Media
             </DialogTitle>
             <DialogDescription className="text-center text-zinc-500">
               Add an image, audio, video or file in order to use in your contents.
@@ -311,7 +311,7 @@ export const CreateMediaModal = () => {
                     render={({ field }) => (
                       <FormItem className="flex-1">
                         <FormLabel className="uppercase text-xs font-bold text-zinc-500 dark:text-secondary/70">
-                          Asset Type
+                          Media Type
                         </FormLabel>
                         <Select
                           disabled={isLoading}
@@ -320,7 +320,7 @@ export const CreateMediaModal = () => {
                         >
                           <FormControl>
                             <SelectTrigger className="bg-zinc-300/50 border-0 focus:ring-0 text-black ring-offset-0 focus:ring-offset-0 capitalize outline-hidden">
-                              <SelectValue placeholder="Select asset type" />
+                              <SelectValue placeholder="Select media type" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
@@ -351,7 +351,7 @@ export const CreateMediaModal = () => {
                             <Input
                               disabled={true}
                               className="hidden"
-                              placeholder="Enter asset name"
+                              placeholder="Enter Media name"
                               hidden
                               {...field}
                             />
@@ -377,7 +377,7 @@ export const CreateMediaModal = () => {
                         <Input
                           disabled={isLoading}
                           className="bg-zinc-300/50 border-0 focus-visible:ring-0 text-black focus-visible:ring-offset-0"
-                          placeholder="Enter asset name"
+                          placeholder="Enter Media name"
                           {...field}
                         />
                       </FormControl>
@@ -424,7 +424,7 @@ export const CreateMediaModal = () => {
             <AlertDialogTitle>This file is already in the library</AlertDialogTitle>
             <AlertDialogDescription>
               &quot;{duplicate?.media.name}&quot; has the same content. Use the
-              existing asset, or upload a second copy with its own name and alt
+              existing Media, or upload a second copy with its own name and alt
               text.
             </AlertDialogDescription>
           </AlertDialogHeader>

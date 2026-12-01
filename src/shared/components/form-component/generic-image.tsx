@@ -80,7 +80,7 @@ export const GenericImage = <T extends FieldValues>({
             <DropdownMenuContent align="start">
               <DropdownMenuItem
                 className="cursor-pointer"
-                onClick={() => onOpen("selectAsset", getImage)}
+                onClick={() => onOpen("selectMedia", getImage)}
               >
                 <Pencil className="h-4 w-4 mr-2" />
                 Edit
@@ -102,7 +102,7 @@ export const GenericImage = <T extends FieldValues>({
             type="button"
             variant="ghost"
             className=" flex flex-col w-full items-center justify-center h-32 border border-slate-300 border-dashed rounded-md text-muted-foreground"
-            onClick={() => onOpen("selectAsset", getImage)}
+            onClick={() => onOpen("selectMedia", getImage)}
           >
             <span>Select image</span>
             <span>{suggestedDimensions}</span>
