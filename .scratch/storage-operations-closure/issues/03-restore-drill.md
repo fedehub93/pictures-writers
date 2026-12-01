@@ -4,7 +4,7 @@
 
 **Blocked by:** 02. May run before or after the purge: the archive and the dump are the source, and running it while the provider still serves keeps a fallback.
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] The scratch environment uses a restored database dump, not the live database, and is separate from production.
 - [x] The archive is restored into an empty root and the restored file count matches the archive's.
@@ -86,5 +86,5 @@ Verification for the code: `npm run typecheck` 0; `npm run lint` 0 errors (250 p
 warnings); `npm run test:run` 309 files / 2812 tests; `npm run check:doc-citations` 98 docs, 0
 broken.
 
-The ticket stays `ready-for-human`: every box is ticked and the evidence is above, but the tracker
-reserves the close to the owner.
+**2026-12-01 — closed on the owner's instruction.** The drill is complete, every box is ticked and
+the evidence above is final.
