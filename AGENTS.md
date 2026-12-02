@@ -40,6 +40,8 @@ A failed compile or crashed request in development shows up in `.next/dev/logs/n
 
 Tests use Vitest (`vitest.config.ts`) and live beside the source or in `__tests__/`. They run only against the database in `.env.test`: `tests/test-db.ts` refuses to start if the file is missing or its `DATABASE_URL` matches the one in `.env`, and `tests/global-setup.ts` runs `prisma migrate deploy` against it. Keep that database disposable — tests run migrations and can wipe data.
 
+`npm run db:doctor` reports whether the test and agent databases are reachable and on the PostgreSQL major the compose files pin (16 and 18), naming the command that fixes what is down. `tests/global-setup.ts` refuses a server older than 16, so a substituted database cannot produce a green run. `npm run test:unit -- <path>` runs the tests that never touch the database, without the migration step.
+
 `generated/prisma` is gitignored. When schema changes don't show up, run `npx prisma generate`: a stale client makes tests fail with "column does not exist".
 
 ### Before committing

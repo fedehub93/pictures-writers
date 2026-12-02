@@ -2,7 +2,12 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 import tsconfigPaths from "vite-tsconfig-paths";
 
-export default defineConfig({
+/**
+ * What every Vitest lane shares: the source aliases, including the mocks for
+ * `server-only` and `next/cache`. `vitest.unit.config.ts` reuses this so a
+ * database-free run resolves modules exactly like the full suite.
+ */
+export const sharedConfig = {
   plugins: [tsconfigPaths()],
   resolve: {
     alias: {
@@ -11,6 +16,10 @@ export default defineConfig({
       "next/cache": path.resolve(__dirname, "tests/mocks/next-cache.ts"),
     },
   },
+};
+
+export default defineConfig({
+  ...sharedConfig,
   test: {
     globals: false,
     environment: "node",
