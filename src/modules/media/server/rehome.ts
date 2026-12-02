@@ -653,7 +653,7 @@ export async function rehomeStoredFiles({
 
   const supersededCheck =
     isSuperseded ??
-    (async () => (await getActiveStorageDriverName(env)) !== active.name);
+    (async () => (await getActiveStorageDriverName()) !== active.name);
 
   const files = await db.storedFile.findMany({
     where: {

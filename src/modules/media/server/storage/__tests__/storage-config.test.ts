@@ -8,7 +8,6 @@ import {
   createStorageDriver,
   driverForStorageDriver,
   storageConfigFromEnv,
-  storageDriverNameFromSetting,
 } from "../driver";
 
 describe("storageConfigFromEnv", () => {
@@ -55,22 +54,6 @@ describe("storageConfigFromEnv", () => {
       driver: "local",
       root: "/var/media",
     });
-  });
-});
-
-describe("storageDriverNameFromSetting", () => {
-  it("accepts the one driver the product offers", () => {
-    expect(storageDriverNameFromSetting("local", {})).toBe("local");
-  });
-
-  it("treats a stored value the application no longer knows as absent", () => {
-    expect(
-      storageDriverNameFromSetting("uploadthing", {
-        MEDIA_STORAGE_DRIVER: "uploadthing",
-      }),
-    ).toBe("local");
-    expect(storageDriverNameFromSetting("s3", {})).toBe("local");
-    expect(storageDriverNameFromSetting(undefined, {})).toBe("local");
   });
 });
 

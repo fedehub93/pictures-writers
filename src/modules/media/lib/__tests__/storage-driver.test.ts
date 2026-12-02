@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStorageDriver, STORAGE_DRIVERS } from "../storage-driver";
+import {
+  parseStorageDriver,
+  storageDriverNameFromSetting,
+  STORAGE_DRIVERS,
+} from "../storage-driver";
 
 describe("parseStorageDriver", () => {
   it("accepts the one driver the application can write with", () => {
@@ -29,5 +33,17 @@ describe("parseStorageDriver", () => {
     ]) {
       expect(parseStorageDriver(value)).toBeNull();
     }
+  });
+});
+
+describe("storageDriverNameFromSetting", () => {
+  it("accepts the one driver the product offers", () => {
+    expect(storageDriverNameFromSetting("local")).toBe("local");
+  });
+
+  it("treats a stored value the application no longer knows as absent", () => {
+    expect(storageDriverNameFromSetting("uploadthing")).toBe("local");
+    expect(storageDriverNameFromSetting("s3")).toBe("local");
+    expect(storageDriverNameFromSetting(undefined)).toBe("local");
   });
 });

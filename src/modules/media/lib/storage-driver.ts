@@ -34,3 +34,13 @@ export function parseStorageDriver(value: unknown): StorageDriverName | null {
     ? (value as StorageDriverName)
     : null;
 }
+
+/**
+ * The driver an Installation writes with, read from the setting it stored. A
+ * name this build no longer offers — including a provider removed from the
+ * product — is treated as absent, so an upgrade never strands uploads on a
+ * driver that is gone.
+ */
+export function storageDriverNameFromSetting(value: unknown): StorageDriverName {
+  return parseStorageDriver(value) ?? STORAGE_DRIVERS[0];
+}

@@ -2,13 +2,13 @@ import "server-only";
 
 import { db } from "@/shared/lib/db";
 import {
+  storageDriverNameFromSetting,
   type StorageDriverChoice,
   type StorageDriverName,
 } from "@/modules/media/lib/storage-driver";
 
 import {
   driverForStorageDriver,
-  storageDriverNameFromSetting,
   type ResolvedStorageDriver,
   type StorageEnvironment,
 } from "./driver";
@@ -28,26 +28,22 @@ export type { StorageDriverChoice };
 export async function resolveActiveStorageDriver(
   env: StorageEnvironment = process.env,
 ): Promise<ResolvedStorageDriver> {
-  const name = await getActiveStorageDriverName(env);
+  const name = await getActiveStorageDriverName();
 
   return { driver: driverForStorageDriver(name, env), name };
 }
 
-export async function getActiveStorageDriverName(
-  env: StorageEnvironment = process.env,
-): Promise<StorageDriverName> {
+export async function getActiveStorageDriverName(): Promise<StorageDriverName> {
   const settings = await db.settings.findFirst({
     select: { storageDriver: true },
   });
 
-  return storageDriverNameFromSetting(settings?.storageDriver, env);
+  return storageDriverNameFromSetting(settings?.storageDriver);
 }
 
 /** The media library's view of the choice: the effective driver. */
-export async function getStorageDriverChoice(
-  env: StorageEnvironment = process.env,
-): Promise<StorageDriverChoice> {
+export async function getStorageDriverChoice(): Promise<StorageDriverChoice> {
   return {
-    active: await getActiveStorageDriverName(env),
+    active: await getActiveStorageDriverName(),
   };
 }

@@ -52,7 +52,7 @@ describe("getStorageDriverChoice", () => {
   it("reports the active driver", async () => {
     await setStorageDriverSetting(null);
 
-    await expect(getStorageDriverChoice({})).resolves.toEqual({
+    await expect(getStorageDriverChoice()).resolves.toEqual({
       active: "local",
     });
   });

@@ -59,19 +59,6 @@ export function isStorageDriverConfigured(name: StorageDriverName): boolean {
   return name === "local";
 }
 
-/**
- * The driver a new upload will use: the saved Installation setting when this
- * build still knows it, then local disk. With one implementation, a value the
- * application no longer offers is treated as absent so an upgrade never breaks
- * uploads; the settings API rejects such a value before it can be written.
- */
-export function storageDriverNameFromSetting(
-  setting: unknown,
-  env: StorageEnvironment = process.env,
-): StorageDriverName {
-  return parseStorageDriver(setting) ?? storageConfigFromEnv(env).driver;
-}
-
 export function createStorageDriver(
   config: StorageDriverConfig = storageConfigFromEnv(),
 ): StorageDriver {

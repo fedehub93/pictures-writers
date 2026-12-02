@@ -10,7 +10,6 @@ export {
   resolveMediaStorageDriver,
   resolveStorageDriver,
   storageConfigFromEnv,
-  storageDriverNameFromSetting,
   DEFAULT_INSTALLATION_SLUG,
   DEFAULT_LOCAL_ROOT,
   type ResolvedStorageDriver,
