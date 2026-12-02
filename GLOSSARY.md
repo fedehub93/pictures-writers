@@ -132,8 +132,8 @@ The record of where one file's bytes are: its storage key, the driver that owns 
 _Avoid_: Asset; file when the role matters; Kind for the location record, since kind is the role.
 
 **Storage location**:
-Where the bytes of a Stored file live: its storage key on one storage driver, plus the remote address when the driver is a provider. It is stored per file, never per Installation, so choosing a driver and moving bytes are separate acts.
-_Avoid_: Provider, bucket, path when referring to the record.
+Where the bytes of a Stored file live: its storage key on one storage driver, plus the address the driver records when it is not local. It is stored per file, never per Installation, so choosing a driver and moving bytes are separate acts.
+_Avoid_: Provider, path when referring to the record.
 
 **Media**:
 The logical identity of one uploaded file in the library: its name, type, alt text, revision and the manifest of the renditions derived from it. The location of its bytes - storage key, driver, content type, size, checksum - is its Stored file. One Media per original file; content references the Media, never a rendition.
@@ -168,11 +168,11 @@ A named entry in the rendition ladder, pairing a use in the interface with the w
 _Avoid_: Preset, variant.
 
 **Storage key**:
-The stable, storage-agnostic path identifying an object inside the media bucket, held by the Stored file. A Media's own key column mirrors it until that column is dropped, and a rendition derives its key from the original's.
+The stable, storage-agnostic path identifying an object in the Installation's storage, held by the Stored file. A rendition derives its key from the original's.
 _Avoid_: Path, filename, URL when referring to the identifier.
 
 **Storage driver**:
-The adapter that writes, deletes and addresses objects for one storage Provider. The active driver for new uploads is an Installation setting, falling back to configuration when the owner has not chosen; every Media records the driver that wrote it, so delivery resolves per row.
+The seam that writes, deletes and addresses objects: the `StorageDriver` contract plus the one implementation the product ships today, `local` disk. The active driver for new uploads is a fact of the Installation, stored in its settings and shown read-only in Settings; every file records the driver that wrote it, so delivery resolves per row.
 _Avoid_: Provider, which is the external service; storage integration, which would be the Provider plus its stored secrets.
 
 **Storage quota**:
@@ -191,28 +191,20 @@ _Avoid_: Audit, which reads records and the disk; address sweep, which rewrites 
 The one-time, idempotent command that rewrites every legacy provider address stored in the content a visitor can reach - each root's live version and current head, plus the single-row settings - into the canonical address of the Stored file it names. It moves no byte and changes no key, revision or driver; an address it cannot resolve is reported by field and count, and the run fails rather than leaving a provider host behind.
 _Avoid_: URL migration, rewrite when it implies moving bytes or renaming keys.
 
-**Relink**:
-The one-time command that gives the provider objects live content still names, but no Stored file records, their owner: it fetches each object and matches its bytes against the checksum a Media's Stored file carries, then rewrites the content to that Media's canonical address without writing a row or moving a byte. Several owners resolve by a fixed rule and are reported; an object no checksum matches is compared perceptually before it is adopted, so a re-encoded copy of a picture is relinked rather than duplicated. An object the provider no longer serves is reported and left exactly as it is.
-_Avoid_: Migration, re-upload, dedupe when it implies moving bytes or deleting a row.
-
-**Adoption**:
-Creating the Media and Stored file for a provider object no library file matches, during a Relink: the Stored file records the provider key as its storage key and the address content named as its remote location, so the Re-home copies those bytes later. No byte moves at adoption, and two addresses that name the same new object add one Media.
-_Avoid_: Import, upload, copy when the bytes stay on the provider.
-
 **Checksum repair**:
-The one-time command that re-reads every Stored file - a remote one from the address it records first, a local one from the volume - and rewrites the checksum, size and content type the bytes prove, so the record describes the object it owns rather than the source a rendition backfill read. It is idempotent, has a dry run, reports per driver, and leaves an unreadable file exactly as it was. A Relink runs before it; a Re-home after it.
+The one-time command that re-reads every Stored file - a remote one from the address it records first, a local one from the volume - and rewrites the checksum, size and content type the bytes prove, so the record describes the object it owns rather than the source a rendition backfill read. It is idempotent, has a dry run, reports per driver, and leaves an unreadable file exactly as it was.
 _Avoid_: Backfill, when the bytes are already stored; verify, which writes nothing.
 
 **Re-home**:
-Moving a Stored file's bytes from the driver that holds them to the active driver without changing its key or its canonical address. It copies and verifies the bytes, reads the copy back, then rewrites the file's driver and remote address; a file that cannot be read stays where it is and keeps serving, the address sweep must run before a move because the job no longer inspects a Media address, and a provider object it abandons is recorded in the Purge journal.
+Moving a Stored file's bytes from the driver that holds them to the active driver without changing its key or its canonical address. It copies and verifies the bytes, reads the copy back, then rewrites the file's driver and remote address; a file that cannot be read stays where it is and keeps serving, the address sweep must run before a move because the job no longer inspects a Media address, and an object it abandons on the source driver is recorded in the Purge journal.
 _Avoid_: Migrate, sync, move when a revision or address changes, which is a replace rather than a re-home.
 
 **Purge journal**:
-The record of every provider object a Re-home abandoned, by driver and exact storage key, stamped when the move flipped the file. It is what lets the Purge delete exactly those objects after a grace window, including a pre-seam object whose key is not namespaced and cannot be found by a prefix scan.
+The record of every object a Re-home abandoned, by driver and exact storage key, stamped when the move flipped the file. It is what lets the Purge delete exactly those objects after a grace window, including an object whose key is not namespaced and cannot be found by a prefix scan.
 _Avoid_: Trash, backup, audit log; the journal names objects to delete, not files the library still serves.
 
 **Purge**:
-The one irreversible storage step: deletes exactly the provider objects the Purge journal recorded, after a grace window (seven days by default). It refuses while any Stored file still records that driver or the audit is not green, requires the driver's name typed by the operator, leaves younger entries waiting, and reports each provider failure by journal entry while the rest of the batch continues.
+The one irreversible storage step: deletes exactly the objects the Purge journal recorded for one driver, after a grace window (seven days by default). It refuses while any Stored file still records that driver or the audit is not green, requires the driver's name typed by the operator, leaves younger entries waiting, and reports each driver failure by journal entry while the rest of the batch continues.
 _Avoid_: Cleanup, sync, delete when it implies a prefix scan or an automatic step.
 
 **Media revision**:

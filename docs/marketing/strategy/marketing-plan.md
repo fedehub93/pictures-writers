@@ -108,7 +108,7 @@ Da dove partiamo: team, budget, cosa è già in moto, cosa è bloccato, con il p
 ### Budget di marketing (attuale)
 
 - **Paid acquisition:** €0 (per scelta; vedi §4 e §10).
-- **Tooling:** ~€0–100/mese. Hosting, dominio, caselle email, invio transazionale (Resend/SendGrid), UploadThing, Stripe (commissioni per transazione), GA4/GTM/GSC gratuiti. Il motore email/automation e l'admin sono interni (nessun costo SaaS ricorrente).
+- **Tooling:** ~€0–100/mese. Hosting, dominio, caselle email, invio transazionale (Resend/SendGrid), Stripe (commissioni per transazione), GA4/GTM/GSC gratuiti. Lo storage media è sul volume della VPS, senza costo ricorrente di provider. Il motore email/automation e l'admin sono interni (nessun costo SaaS ricorrente).
 - **Contenuti:** costo = tempo di Federico (non monetizzato).
 - **Collaboratori:** occasionali (es. Lorenzo), non retainer ricorrenti.
 
@@ -268,7 +268,7 @@ Held. Non attivare prima di: (a) conversione pagata attribuita, (b) pagina 1 su 
 ### Skill + strumenti
 
 - **Skill:** `content-strategy`, `seo-audit`, `ai-seo`, `schema`, `competitors`, `social`, `launch`, `copywriting`, `analytics`, `marketing-psychology`.
-- **Strumenti:** GA4 + GTM + GSC (gratuiti), Resend/SendGrid, admin interno (Puck/TipTap), UploadThing (Stripe presente ma non in uso). MCP/API consigliati da cablare in Q1: **GA4 MCP**, **Ahrefs o DataForSEO API** (keyword/posizioni), **Typefully** (cadenza social). Stato: **non ancora cablati** → voce in §13.
+- **Strumenti:** GA4 + GTM + GSC (gratuiti), Resend/SendGrid, admin interno (Puck/TipTap), storage media sul volume della VPS (Stripe presente ma non in uso). MCP/API consigliati da cablare in Q1: **GA4 MCP**, **Ahrefs o DataForSEO API** (keyword/posizioni), **Typefully** (cadenza social). Stato: **non ancora cablati** → voce in §13.
 
 ---
 

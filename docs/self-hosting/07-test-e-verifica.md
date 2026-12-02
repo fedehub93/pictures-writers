@@ -150,18 +150,16 @@ Ripeti almeno le sezioni 1–8 dopo la fase C (database locale).
 - [x] Upload da un form pubblico (submission).
 - [x] Upload di un allegato email (composer).
 
-### Driver locale (novembre 2026)
+### Storage locale (dicembre 2026)
 
-- [ ] Upload di immagine, PDF, audio e video con `local` attivo.
+- [ ] Upload di immagine, PDF, audio e video sul driver `local`.
 - [ ] Immagine e documento serviti da `/media/<key>` con `Content-Type`, cache e `Range`.
-- [ ] Replace con `local` attivo, senza dropzone UploadThing.
-- [ ] Cancellazione di una selezione mista (legacy + locale) senza oggetti residui.
-- [ ] Passaggio `local` → `uploadthing` → `local` senza URL rotti.
+- [ ] Replace e cancellazione senza oggetti residui nel volume.
 - [x] Il backfill della posizione (`media:backfill-files`, ora ritirato) ha registrato un record per ogni Media (`created: 725` alla misura del 20 novembre 2026) e al secondo run ha riportato `created: 0` con tutti i Media in `skipped` (4bis.8).
 - [ ] `npm run media:audit` riporta `unresolved: 0`; una Media senza record resta un errore.
 - [ ] Un file locale resta servibile dopo un redeploy (volume persistente).
 
-> Se il dominio di staging è diverso, verifica che UploadThing consenta l'origine. In caso di errore CORS/403, aggiungi il dominio nelle impostazioni dell'app UploadThing. I Media storici usano ancora UploadThing anche quando il driver attivo è `local`.
+> Il browser non carica mai file verso un provider: ogni upload passa da un trasporto dell'applicazione e il server scrive sul volume locale.
 
 ---
 

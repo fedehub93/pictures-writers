@@ -52,7 +52,7 @@ Fatto:
 
 Da chiudere (non bloccano la fase 1):
 
-- [ ] Confermare di avere i valori reali di `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY` e delle altre env necessarie (Stripe, UploadThing, ecc.) nel password manager.
+- [ ] Confermare di avere i valori reali di `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY` e delle altre env necessarie (Stripe, Resend, ecc.) nel password manager.
 - [x] TTL DNS lasciato a **900 s** (nessuna modifica prima del cutover).
 - [x] Backup schedulato configurato e primo dump scaricato dal bucket sul PC, su attestazione dell'operatore (2026-12-01).
 
@@ -205,7 +205,7 @@ Obiettivo: dimostrare che **tutte** le funzioni operano come su Vercel.
 - [ ] Login/logout/reset password, ruoli, inviti.
 - [ ] Creazione/modifica/pubblicazione contenuti.
 - [ ] Scheduling + endpoint scheduler.
-- [ ] Media: upload, delete, `/assets/:id` per i Media storici, driver scelto (UploadThing o `local`).
+- [ ] Media: upload, delete e consegna di un Media da `GET /media/<key>` sul volume locale.
 - [ ] Form + reCAPTCHA.
 - [ ] Email outbound.
 - [ ] Email inbound + allegati.

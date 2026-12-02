@@ -236,9 +236,8 @@ volume, quindi l'esito del drill vale identico anche dopo.
 - un host con Docker e Node, separato dalla produzione. Nessuna variabile di produzione: il dump
   contiene utenti e token di sessione, quindi vale la regola del runbook §4.5 (sanitizzare subito e
   non copiare `BETTER_AUTH_SECRET` o altre chiavi di produzione).
-- se il checkout ha ancora un `.env` con `UPLOADTHING_TOKEN`, azzera la variabile per il drill:
-  `dotenv` la carica nei comandi e l'audit la leggerebbe come driver configurato. Dopo il purge
-  quella chiave non deve comunque esistere.
+- nel checkout non deve restare nessuna variabile di un provider di storage: dopo il purge il
+  driver del provider non esiste più e l'audit non deve vedere un nome che la build non conosce.
 
 > **Su Windows/PowerShell** i comandi bash qui sotto cambiano forma: `$PWD` → `${PWD}`,
 > `mkdir -p` → `New-Item -ItemType Directory -Force`, `rm -rf` → `Remove-Item -Recurse -Force`,
@@ -318,7 +317,6 @@ indirizzi richiede: deve puntare a questa istanza, non alla produzione.
 DATABASE_URL=postgresql://postgres:restore@127.0.0.1:5435/pictures_writers_restore \
 MEDIA_STORAGE_LOCAL_ROOT="$PWD/media-root" \
 NEXT_PUBLIC_APP_URL=http://127.0.0.1:3001 \
-UPLOADTHING_TOKEN= \
 AUTOMATIONS_DEV_PUMP=off \
 npx next dev -p 3001
 ```

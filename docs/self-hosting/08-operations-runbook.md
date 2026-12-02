@@ -41,7 +41,7 @@ Tutto ciò che serve per gestire Pictures Writers sulla VPS dopo il cutover: dep
 
 - [ ] Restore completo su una VPS di test, DB e volume media.
 - [ ] Rotazione dei segreti che si possono ruotare (vedi §9).
-- [ ] Verifica GDPR/subprocessors (Hetzner, Cloudflare, Resend, Stripe, UploadThing finché restano Media sul provider).
+- [ ] Verifica GDPR/subprocessors (Hetzner, Cloudflare, Resend, Stripe).
 - [ ] Aggiornamento major di PostgreSQL solo con procedura dedicata (mai in-place senza backup).
 
 ---
@@ -241,8 +241,8 @@ sessione:
 
 2. Non copiare **nessuna** variabile di produzione nel `.env` di sviluppo. In particolare
    `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`,
-   `SCHEDULED_PUBLICATION_SECRET` e le chiavi di Resend, SendGrid e UploadThing. Le chiavi di
-   terze parti vivono solo in Coolify; in sviluppo si usano chiavi separate o vuote.
+   `SCHEDULED_PUBLICATION_SECRET` e le chiavi di Resend e SendGrid. Le chiavi di terze parti
+   vivono solo in Coolify; in sviluppo si usano chiavi separate o vuote.
 
 3. Con chiavi di cifratura diverse, le righe con `secretEncrypted` sono illeggibili in locale: è
    il comportamento voluto, e il passo 1 le elimina comunque.
@@ -258,7 +258,7 @@ spiegano `AGENTS.md` e `docs/agents/browser-probe.md`.
 
 La VPS **non** ottimizza le immagini durante una visita. Le rendition AVIF/WebP sono già state prodotte al momento dell'upload (o dal backfill); il loader custom di `next/image` (`src/modules/media/lib/image-loader.ts`) restituisce l'indirizzo della rendition già presente, oppure l'originale quando la rendition non esiste ancora. `/_next/image` e i vecchi oggetti in `.next/cache/images` non sono più usati.
 
-La consegna passa dalla route `GET /media/<key>`: un Media scritto dal driver `local` viene letto dal volume e inviato con `Content-Type`, `ETag`, `Cache-Control` e `Accept-Ranges`; un Media remoto riceve un `302` verso il CDN del provider. Ogni riga conserva il driver che l'ha scritta, quindi una libreria mista (Media storici su UploadThing, nuovi Media su disco) funziona senza migrazione e senza riscrivere indirizzi. Un Media storico con indirizzo assoluto non passa dalla route: il browser va direttamente al provider.
+La consegna passa dalla route `GET /media/<key>`: ogni file registrato viene letto dal volume locale e inviato con `Content-Type`, `ETag`, `Cache-Control` e `Accept-Ranges`. Ogni riga conserva il driver che l'ha scritta: una riga che nomina un driver che questa build non conosce — incluso il provider rimosso — risponde `404`, e l'audit la segnala come `unknown`. Non c'è più nessun salto `302` verso un provider, né un indirizzo assoluto che aggiri la route.
 
 La scala delle larghezze è una costante condivisa (`src/modules/media/lib/image-ladder.mjs`) tra `next.config.mjs` e il processore: il loader non può chiedere una larghezza che non venga generata.
 
@@ -275,7 +275,7 @@ MEDIA_BACKFILL_CONCURRENCY=4 npm run media:backfill-metadata
 ```
 
 - Il job processa solo `MediaType.IMAGE`; PDF, audio e video restano intatti.
-- Ogni riga viene letta attraverso il driver registrato su di essa, non attraverso quello attivo: una libreria mista (Media storici su UploadThing e Media scritti su disco) si elabora in un'unica esecuzione. Una riga il cui driver non è configurato su questa istanza, o il cui nome questa build non conosce, finisce in `failed` con il motivo e il resto continua.
+- Ogni riga viene letta attraverso il driver registrato su di essa, non attraverso quello attivo. Questa build implementa solo `local`: una riga che nomina un altro driver finisce in `failed` con il motivo e il resto continua.
 - Le sorgenti non raggiungibili vengono riportate e saltate, senza interrompere il resto.
 - Rieseguirlo è sicuro: le righe già complete vengono saltate (`updated: 0`).
 - La concorrenza predefinita è 4; alzala solo se la VPS non ha altro carico.
@@ -305,11 +305,11 @@ docker exec -it <APP_CONTAINER> npm run media:backfill-renditions
 ```
 
 - Processa solo `MediaType.IMAGE`; PDF, audio e video non vengono toccati.
-- Legge e scrive ogni riga attraverso il driver registrato su di essa: una libreria mista elabora in un'unica esecuzione le Media storiche del provider e quelle locali. Una riga il cui driver non è configurato qui, o il cui nome questa build non conosce, finisce in `failed` con il motivo e non interrompe il run.
+- Legge e scrive ogni riga attraverso il driver registrato su di essa; questa build implementa solo `local`. Una riga che nomina un altro driver finisce in `failed` con il motivo e non interrompe il run.
 - La concorrenza predefinita è **2**. Conta le immagini elaborate in parallelo, non le rendition: ogni immagine esegue in sequenza i tagli della scala. Alzala solo se la VPS è altrimenti inattiva; su 4 vCPU non conviene superare 2–4.
 - È idempotente: le Media che hanno già un manifest di rendition vengono saltate, quindi rieseguirlo non duplica oggetti né riscrive righe.
 - Una sorgente non raggiungibile o non decodificabile finisce nell'elenco `failed` con il motivo e non interrompe il resto. Le altre immagini continuano a essere elaborate.
-- Un Media elaborato attraverso il provider conserva gli indirizzi del provider nel manifest delle rendition (`?mt=`); uno elaborato su disco porta indirizzi relativi `/media/...`.
+- Un Media elaborato su disco porta indirizzi relativi `/media/...` nel manifest delle rendition (`?mt=`).
 - Il comando esce con codice `1` se `failed` non è vuoto. Un'anteprima non legge gli oggetti, ma segnala già le righe il cui driver non è configurato qui.
 - Se un'immagine fallisce, il job rimuove gli oggetti parziali della nuova revisione quando il prefisso era vuoto; l'originale gi� in consegna non viene mai rimosso. L'immagine continua a essere servita come prima e un rerun sovrascrive eventuali rendition orfane.
 - L'originale storico **non viene cancellato**: gli URL assoluti dentro Puck, TipTap, email e annunci continuano a funzionare. Solo gli URL della libreria (e quindi le pagine che usano la relazione `Media`) passano alle rendition.
@@ -344,9 +344,9 @@ Esempio di esecuzione completa:
 }
 ```
 
-Se `failed` non è vuoto, controlla che l'oggetto esista ancora sul provider con la chiave indicata: un URL UploadThing cancellato non è recuperabile. Le Media fallite restano servite come originali e possono essere riprovate con lo stesso comando.
+Se `failed` non è vuoto, controlla che l'oggetto esista ancora alla chiave indicata sul volume locale: un file rimosso dal volume non è recuperabile. Le Media fallite restano servite come originali e possono essere riprovate con lo stesso comando.
 
-**Verifica.** Dopo il run, dal sito controlla che una pagina con immagine storica serva un URL di rendition (`.avif`/`.webp` sul CDN) invece dell'originale, e che il media library mostri ancora una sola riga per file. Il job non modifica i contenuti: se un URL assoluto dentro un testo punta ancora all'originale, è atteso.
+**Verifica.** Dopo il run, dal sito controlla che una pagina con immagine storica serva un URL di rendition (`.avif`/`.webp` dal volume locale) invece dell'originale, e che il media library mostri ancora una sola riga per file. Il job non modifica i contenuti: se un URL assoluto dentro un testo punta ancora all'originale, è atteso.
 
 ### 4bis.3bis Riparazione dei checksum (una tantum)
 
@@ -354,10 +354,11 @@ Le librerie elaborate dal backfill delle rendition **prima** di questo codice ha
 descrive due oggetti diversi: `size` e `remoteUrl` descrivono la copia normalizzata scritta dal job,
 mentre `checksum` descrive i byte letti come sorgente. Quasi ogni riga non torna, quindi il re-home
 la rifiuta come `checksum-mismatch` e il rilevamento dei duplicati non riconosce più un'immagine già
-presente. Il comando una tantum rilegge ogni file remoto e riscrive `checksum`, `size` e
+presente. Il comando una tantum rilegge ogni file registrato e riscrive `checksum`, `size` e
 `contentType` dai byte che trova.
 
-Va eseguito **dopo** il relink del contenuto e **prima** del re-home. Sul dump di produzione del
+Va eseguito **prima** del re-home. Il relink che lo precedeva è ritirato insieme alla grammatica
+del provider. Sul dump di produzione del
 23 novembre 2026 su 708 originali con checksum e indirizzo i byte serviti coincidevano con il
 checksum registrato solo in 2 casi: il resto è il difetto che questo passo ripara.
 
@@ -400,7 +401,7 @@ Il driver `local` scrive sotto `MEDIA_STORAGE_LOCAL_ROOT`. In produzione quel pe
 MEDIA_STORAGE_LOCAL_ROOT=/data/media
 ```
 
-Non serve impostare `MEDIA_STORAGE_DRIVER=local`: il driver attivo per i nuovi upload si sceglie in **Admin → Media** e vive in `Settings.storageDriver`; la variabile è solo il fallback di un'Installazione che non ha ancora scelto, e il fallback è `local`. Un'Installazione già sul provider registra `uploadthing` esplicitamente (setting o variabile) prima di adottare questo codice. `MEDIA_STORAGE_LOCAL_PUBLIC_URL` non esiste più: gli indirizzi locali sono sempre `/media/<key>`.
+Il driver attivo per i nuovi upload è un valore dell'Installazione che si legge in **Admin → Settings → General (sezione Storage)**, in sola lettura, e vive in `Settings.storageDriver`. Non esiste un selettore, perché `local` è l'unico driver implementato; `MEDIA_STORAGE_DRIVER` viene ignorata e un nome salvato che questa build non conosce ripiega su `local`. `MEDIA_STORAGE_LOCAL_PUBLIC_URL` non esiste più: gli indirizzi locali sono sempre `/media/<key>`.
 
 Verifica del mount:
 
@@ -436,7 +437,7 @@ Restore in produzione:
 
 5. Verifica il contenuto (`docker run --rm -v <MEDIA_VOLUME_RESTORE>:/data alpine find /data ! -type d | wc -l`) e sostituisci il volume montato dall'app, oppure svuota quello vecchio e ricopia.
 6. Avvia l'app ed esegui l'audit (4bis.6): `unresolved: 0`, `missing=0`, `orphaned=0`, poi il controllo degli indirizzi (4bis.6bis): `failed: 0`, `first failure: none`.
-7. Apri dal sito un Media locale e un Media storico e verifica che rispondano 200.
+7. Apri dal sito un Media e verifica che risponda `200` dal suo indirizzo `/media/<key>`.
 
 Il drill completo — restore in uno scratch environment e file servito dal suo indirizzo — va eseguito almeno una volta e poi ogni 3 mesi, come il restore del DB. I comandi del restore da archivio, passo per passo, sono in appendice E §E.7.
 
@@ -457,12 +458,12 @@ docker exec -it <APP_CONTAINER> npm run media:audit
 Legge ogni file registrato, risolve il driver registrato sul file e stampa un report come questo (esempio):
 
 ```txt
-files: 723
-drivers: local=3 uploadthing=720
-configured drivers: local uploadthing
+files: 730
+drivers: local=730
+configured drivers: local
 unconfigured drivers: none
-bytes: accounted=377135934 localAccounted=31781 localOnDisk=31781 localDifference=0
-objects: accounted=35 onDisk=35 missing=0 orphaned=0
+bytes: accounted=387748620 localAccounted=387748620 localOnDisk=387748620 localDifference=0
+objects: accounted=12026 onDisk=12026 missing=0 orphaned=0
 unresolved: 0
 ```
 
@@ -470,21 +471,19 @@ unresolved: 0
 |---|---|
 | `files` | Ogni file registrato, di qualunque ruolo: Media, allegato, avatar. |
 | `drivers` | File per driver registrato; `unknown` per un nome che questa build non conosce. |
-| `configured drivers` | Driver con credenziali su questa istanza. |
-| `unconfigured drivers` | Driver registrati su qualche file ma senza credenziali su questa istanza (es. `uploadthing` senza `UPLOADTHING_TOKEN`). |
+| `configured drivers` | Driver implementati su questa istanza; oggi solo `local`. |
+| `unconfigured drivers` | Driver noti a questa build ma non configurati qui; oggi non può essere popolato, perché `local` è l'unico driver e c'è sempre. Una riga che nomina il provider rimosso finisce invece in `drivers: unknown=N`. |
 | `bytes` | Byte contabilizzati sull'intera libreria, byte delle sole righe locali, byte realmente sul volume e differenza (`localOnDisk - localAccounted`). |
 | `objects` | Oggetti locali contabilizzati, presenti sul volume, mancanti e orfani. |
 | `unresolved` | File che non si risolvono, con id e motivo (`unknown-driver`, `driver-unconfigured`, `no-storage-key`, `no-stored-file`, `object-missing`). |
 
-Prima del backfill della posizione (4bis.8) ogni Media è ancora senza record e compare in `unresolved` come `no-stored-file`: il comando esce `1`. Non è un guasto, è il gate che chiede il comando, e la consegna intanto funziona perché ripiega sulle colonne della Media. Dopo 4bis.8 la lista deve essere vuota.
+Una Media senza record compare in `unresolved` come `no-stored-file` e il comando esce `1`: non c'è più un ripiego sulle colonne della Media, perché sono state tolte. Su questa Installazione il backfill della posizione (4bis.8) è stato eseguito e la lista è vuota.
 
-I file locali sono verificati uno per uno sul volume; le righe remote solo tramite configurazione e presenza di una chiave leggibile, perché un comando read-only non deve scaricare 720 oggetti dal provider. Il comando **esce 1** se `unresolved` non è vuoto, quindi può fare da gate di deploy. Gli oggetti orfani sono riportati ma non fanno fallire il comando: ogni file si risolve comunque. Il report contiene solo id e aggregati, mai chiavi, indirizzi o nomi.
-
-Un `uploadthing` non configurato compare in `unresolved` anche se gli URL assoluti dei Media storici continuano a rispondere: significa che questa istanza non può cancellare né rielaborare quei file. Rimetti il token prima di un'operazione che tocca i byte.
+I file locali sono verificati uno per uno sul volume. Una riga che nomina un driver che questa build non implementa non si risolve e compare in `unresolved` come `unknown-driver`: questa istanza non può cancellare né rielaborare quei byte, e la riga va indagata o ripulita a mano perché non esiste più un token da rimettere. Il comando **esce 1** se `unresolved` non è vuoto, quindi può fare da gate di deploy. Gli oggetti orfani sono riportati ma non fanno fallire il comando: ogni file si risolve comunque. Il report contiene solo id e aggregati, mai chiavi, indirizzi o nomi.
 
 ### 4bis.6bis Controllo degli indirizzi
 
-`npm run media:check-addresses` è la prova read-only che ogni file registrato risponde sul proprio indirizzo canonico. Itera gli `StoredFile` in ordine di id e richiede con `HEAD` l'indirizzo che chiede un browser (`/media/<key>` per una Media, `/files/<key>` per allegati e avatar): legge lo stato senza trasferire i byte. Uno stato sotto 400 è un successo (200 per un file locale, 302 per un record remoto); tutto il resto è un fallimento. Un redirect **same-origin** viene seguito: il router redirige l'indirizzo senza barra finale a quello con la barra (`308`), e fermarsi lì conterebbe come consegnato un file mancante. Una catena oltre tre salti, o un redirect senza `Location`, è un fallimento. Un redirect verso il provider non viene seguito: il comando prova gli indirizzi di questa Installazione, non la disponibilità del provider. Non accetta argomenti e non scrive nulla, quindi si può eseguire mentre il sito serve.
+`npm run media:check-addresses` è la prova read-only che ogni file registrato risponde sul proprio indirizzo canonico. Itera gli `StoredFile` in ordine di id e richiede con `HEAD` l'indirizzo che chiede un browser (`/media/<key>` per una Media, `/files/<key>` per allegati e avatar): legge lo stato senza trasferire i byte. Uno stato sotto 400 è un successo (200 per un file locale); tutto il resto è un fallimento, compreso il `404` di una riga registrata su un driver che questa build non implementa. Un redirect **same-origin** viene seguito: il router redirige l'indirizzo senza barra finale a quello con la barra (`308`), e fermarsi lì conterebbe come consegnato un file mancante. Una catena oltre tre salti, o un redirect senza `Location`, è un fallimento. Un redirect verso un'altra origine non viene seguito: il comando prova gli indirizzi di questa Installazione, non un host esterno. Non accetta argomenti e non scrive nulla, quindi si può eseguire mentre il sito serve.
 
 ```bash
 npm run media:check-addresses
@@ -502,14 +501,16 @@ L'origine richiesta è `NEXT_PUBLIC_APP_URL`; se manca, il comando si ferma con 
 
 ### 4bis.7 Ordine di attivazione del driver locale
 
-1. **Codice e migrazioni.** Prima del deploy, registra esplicitamente il driver attuale dell'Installazione esistente (`Settings.storageDriver = uploadthing`, oppure `MEDIA_STORAGE_DRIVER=uploadthing`): il default del codice è ora `local`, e un'Installazione senza scelta scriverebbe i nuovi upload su disco. Con la scelta esplicita, il deploy non cambia nulla.
+Questa è la sequenza con cui il driver locale è stato attivato; la scelta non esiste più come controllo. Oggi il driver attivo si legge in **Admin → Settings → General (sezione Storage)**, in sola lettura.
+
+1. **Codice e migrazioni.** All'epoca si registrava esplicitamente il driver esistente dell'Installazione (`Settings.storageDriver = uploadthing`): il default del codice era già `local`, e senza scelta i nuovi upload sarebbero finiti su disco. Oggi quel nome viene ignorato e un valore sconosciuto ripiega su `local`.
 2. **Volume e backup.** Monta il volume, imposta `MEDIA_STORAGE_LOCAL_ROOT`, programma il backup del volume. Carica un file di prova e verifica che sopravviva a un redeploy.
 3. **Drill di restore.** Ripristina il volume in uno scratch environment e servi un file. Annota data e esito.
-4. **Scelta.** Solo allora seleziona `local` in **Admin → Media**. I nuovi upload vanno su disco, i Media esistenti restano sul provider. Esegui `npm run media:audit`.
-5. **Ritorno.** Per tornare indietro seleziona `uploadthing`: i file già locali continuano a essere serviti dal volume e i nuovi upload tornano al provider.
+4. **Scelta.** All'epoca si selezionava `local` in **Admin → Media**. Oggi i nuovi upload vanno sempre su disco e non c'è un selettore; il valore resta leggibile in Settings. Esegui `npm run media:audit`.
+5. **Ritorno.** Il ritorno a `uploadthing` non esiste più: il provider e il suo driver sono stati rimossi dopo il purge.
 
-> Il backfill della posizione (4bis.8) precede lo sweep, la scelta `local` e il re-home: senza,
-> l'audit resta rosso e le fasi successive partirebbero da una posizione non verificata.
+> Il backfill della posizione (4bis.8) precedeva lo sweep e il re-home: senza, l'audit restava
+> rosso e le fasi successive partivano da una posizione non verificata.
 
 ### 4bis.8 Primo deploy del modello stored-file e backfill della posizione
 
@@ -527,14 +528,16 @@ re-home. Il comando non riscrive nessuna riga `Media`.
 > della contrazione `media:backfill-files` non esiste più: il comando non va rieseguito, e i
 > passaggi che lo invocano restano come traccia di ciò che è stato verificato.
 
-1. **Registra il driver attivo, prima del deploy.** Il fallback del codice è `local`:
-   un'Installazione che non ha mai scelto scriverebbe i nuovi upload sul disco. Su questa
-   Installazione imposta `MEDIA_STORAGE_DRIVER=uploadthing` in Coolify (`UPLOADTHING_TOKEN` è già
-   presente) e riavvia, come in 4bis.7, passo 1. La variabile è la registrazione esplicita:
-   se la togli, il fallback torna `local` e i nuovi upload finiscono sul disco.
+1. **Il driver attivo, registrato prima del deploy.** Il fallback del codice era già `local`:
+   un'Installazione che non ha mai scelto avrebbe scritto i nuovi upload sul disco. Su questa
+   Installazione si registrò esplicitamente `Settings.storageDriver = uploadthing` (all'epoca
+   letto da **Admin → Media**), come in 4bis.7, passo 1. Oggi quel nome viene ignorato e un
+   valore sconosciuto ripiega su `local`; il driver attivo si legge in **Admin → Settings →
+   General (sezione Storage)**, in sola lettura. La verifica dell'epoca era:
 
    ```bash
-   docker exec <APP_CONTAINER> printenv MEDIA_STORAGE_DRIVER   # uploadthing
+   docker exec -i <DB_CONTAINER> psql -U postgres -d postgres -At \
+     -c "SELECT coalesce((SELECT \"storageDriver\" FROM \"Settings\" LIMIT 1), '(unset)');"
    ```
 
 2. **Deploya il branch con migrazioni e volume.** Le migrazioni girano nel Build Command prima di
@@ -542,18 +545,16 @@ re-home. Il comando non riscrive nessuna riga `Media`.
    `StoragePurgeEntry`, colonne su `Settings`; nessuna colonna che il vecchio container legge
    viene rimossa), quindi il rolling update è sicuro. Il volume `media-storage` deve essere
    montato su `/data/media` con `MEDIA_STORAGE_LOCAL_ROOT=/data/media` (4bis.4), anche se per ora
-   gli upload vanno al provider: serve al re-home e ai file locali.
+   gli upload andavano al provider: serviva al re-home e ai file locali.
 
    ```bash
    docker inspect <APP_CONTAINER> --format '{{json .Mounts}}'
-   docker exec <APP_CONTAINER> printenv MEDIA_STORAGE_DRIVER MEDIA_STORAGE_LOCAL_ROOT
-   docker exec -i <DB_CONTAINER> psql -U postgres -d postgres -At \
-     -c "SELECT coalesce((SELECT \"storageDriver\" FROM \"Settings\" LIMIT 1), '(unset)');"
+   docker exec <APP_CONTAINER> printenv MEDIA_STORAGE_LOCAL_ROOT
    ```
 
-   La scelta salvata dal selettore (`Settings.storageDriver`) è `uploadthing` o `(unset)`, nel
-   qual caso vale la variabile; `local` è un errore da correggere prima di procedere. In
-   **Admin → Media** il driver attivo deve risultare UploadThing.
+   All'epoca la scelta salvata (`Settings.storageDriver`) era `uploadthing` o `(unset)`, e
+   **Admin → Media** mostrava UploadThing come driver attivo. Quel controllo è stato rimosso con
+   il driver; oggi il valore si legge in **Admin → Settings → General (sezione Storage)**.
 
 3. **Anteprima, esecuzione, e una seconda esecuzione.** Dentro il container nuovo:
 
@@ -676,13 +677,12 @@ re-home. Il comando non riscrive nessuna riga `Media`.
    Il numero che chiude il gate è `unresolved: 0`. `bytes.accounted` è il totale dell'intera
    libreria, originali più rendition: non è zero e non cambia con il provider. `localAccounted`,
    `localOnDisk` e gli oggetti locali valgono zero finché i byte sono sul provider; un file di
-   prova rimasto sul volume compare come orfano senza far fallire il comando. Un
-   `unconfigured drivers:
-   uploadthing` significa che il container non vede `UPLOADTHING_TOKEN`: rimettilo prima di
-   toccare i byte. Se `unresolved` elenca un file con `unknown-driver`, è tipicamente un allegato
-   email storico la cui URL non era né del provider né `/files/` e che la migrazione ha
-   registrato sul driver `external`: va risolto o rimosso a mano, perché nessun driver di questa
-   build sa cancellarne l'oggetto.
+   prova rimasto sul volume compare come orfano senza far fallire il comando. All'epoca un
+   `unconfigured drivers: uploadthing` significava che il container non vedeva
+   `UPLOADTHING_TOKEN`; oggi quel driver e quel token non esistono più. Se `unresolved` elenca un
+   file con `unknown-driver`, è tipicamente un allegato email storico la cui URL non era né del
+   provider né `/files/` e che la migrazione ha registrato sul driver `external`: va risolto o
+   rimosso a mano, perché nessun driver di questa build sa cancellarne l'oggetto.
 
 7. **Dump e prova di restore.** Il record deve sopravvivere a un dump e a un restore, altrimenti
    non è un dato di produzione:
@@ -753,9 +753,11 @@ WHERE jsonb_typeof(m."renditions") = 'array'
   );
 ```
 
-Poi chiedi una rendition remota a mano: `/media/<key>/<revision>/<width>.<format>` deve rispondere
-`302` verso il provider, non `404`. `npm run media:audit` deve essere verde. Fai un dump prima di
-B: dopo B non si torna alla release 13 senza ripristinare il database.
+Poi chiedi una rendition remota a mano: `/media/<key>/<revision>/<width>.<format>`, nella release
+A, doveva rispondere `302` verso il provider, non `404`. Dopo il purge e la rimozione del driver
+quella stessa richiesta risponde `404`, perché nessuna riga remota è più raggiungibile.
+`npm run media:audit` deve essere verde. Fai un dump prima di B: dopo B non si torna alla release
+13 senza ripristinare il database.
 
 Se l'audit elenca una Media `no-stored-file`, è una riga che il container della release 13 ha
 inserito durante lo switch senza il record: rilancia `media:backfill-files` finché A è ancora live
@@ -768,7 +770,7 @@ lo step di avvio. Il container precedente è la release A, che non legge né scr
 quindi il rolling update è sicuro. Verifica dopo il deploy:
 
 - home, un post, un prodotto, la libreria admin e il picker;
-- un file locale e una rendition locale (200), una rendition ancora remota (302);
+- un file locale e una rendition locale (200); una riga registrata su un driver rimosso risponde `404`;
 - un replace e una cancellazione su un file di prova;
 - audit verde.
 
@@ -1039,7 +1041,7 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 | `SECRETS_ENCRYPTION_KEY` | **Non ruotare senza migrazione**: richiede ri-cifratura dei blob nel DB | Integrazioni illeggibili se fatto male |
 | `AUTOMATION_CREDENTIALS_KEY` | Idem | Credenziali legacy illeggibili |
 | Chiavi SSH | Nuova chiave, aggiungi, testa, rimuovi la vecchia | Nessuno se fatto in ordine |
-| Token UploadThing/Stripe/Resend | Ruota dal provider, aggiorna env/DB, test | Funzioni esterne |
+| Token Stripe/Resend | Ruota dal provider, aggiorna env/DB, test | Funzioni esterne |
 
 **Regola:** ruota un segreto alla volta, in finestra controllata, e verifica subito.
 
@@ -1062,7 +1064,7 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 3. **Cache condivisa** (Redis cache handler) se aggiungi repliche.
 4. **DB separato** su un'altra VPS o servizio gestito, se il DB cresce.
 5. **CDN** (Cloudflare) per asset statici.
-6. **Storage file** su S3/R2: il driver non esiste ancora; oggi la scelta è tra il volume locale e UploadThing. Aggiungerlo richiede un driver che rispetti il contratto di storage (`src/modules/media/server/storage/driver.ts`), non una riscrittura dei contenuti.
+6. **Storage file** su S3/R2: oggi esiste solo il driver locale. Aggiungerlo richiede un driver che rispetti il contratto di storage (`src/modules/media/server/storage/driver.ts`), non una riscrittura dei contenuti.
 
 Non aggiungere repliche finché non hai una cache condivisa e una strategia per sessioni/scheduler. L'app è progettata per una singola istanza (ADR-0001).
 
@@ -1074,7 +1076,7 @@ Non aggiungere repliche finché non hai una cache condivisa e una strategia per 
 - S3: R2/B2, pochi centesimi.
 - Dominio: invariato.
 - Stripe/Resend: invariati.
-- UploadThing: il costo del piano dipende dai Media ancora ospitati e scende a zero dopo il purge (`npm run media:purge --driver uploadthing`); il volume locale consuma disco Hetzner.
+- Storage media: nessun costo di provider, perché i byte stanno sul volume locale e consumano disco Hetzner; l'archivio off-site consuma il bucket R2.
 - Controlla mensilmente il pannello Hetzner per volumi/snapshot dimenticati.
 - Vercel e Neon sono già stati cancellati: la produzione e il database vivono solo su Hetzner/Coolify.
 
