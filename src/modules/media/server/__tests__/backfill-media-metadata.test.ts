@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MediaType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
@@ -15,39 +15,6 @@ import type {
   ResolvedStorageDriver,
   StorageEnvironment,
 } from "../storage/driver";
-
-const uploadThing = vi.hoisted(() => ({
-  fake: undefined as
-    | {
-        api: import("../storage/uploadthing").UploadThingApi;
-        fetch: typeof fetch;
-        putLegacyObject: (
-          key: string,
-          bytes: Uint8Array<ArrayBuffer>,
-          contentType: string,
-        ) => void;
-      }
-    | undefined,
-}));
-
-// The backfill resolves a legacy row through the provider, so the fake is
-// injected at the same seam the storage contract suite uses: the client.
-vi.mock("uploadthing/server", async () => {
-  const { createFakeUploadThingApi } = await import(
-    "@/modules/media/server/storage/__tests__/fake-uploadthing"
-  );
-  const fake = createFakeUploadThingApi();
-  uploadThing.fake = fake;
-
-  return {
-    UTApi: class {
-      uploadFiles = fake.api.uploadFiles;
-      deleteFiles = fake.api.deleteFiles;
-      getFileUrls = fake.api.getFileUrls;
-      listFiles = fake.api.listFiles;
-    },
-  };
-});
 
 function sha256(bytes: Uint8Array<ArrayBuffer>): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -76,17 +43,6 @@ describe("backfillMediaMetadata", () => {
   let active: ResolvedStorageDriver;
   let env: StorageEnvironment;
   let mediaIds: string[];
-
-  beforeAll(() => {
-    if (!uploadThing.fake) {
-      throw new Error("The fake UploadThing client was not installed.");
-    }
-    vi.stubGlobal("fetch", uploadThing.fake.fetch);
-  });
-
-  afterAll(() => {
-    vi.unstubAllGlobals();
-  });
 
   async function createMedia(data: {
     type?: MediaType;
@@ -143,21 +99,6 @@ describe("backfillMediaMetadata", () => {
     return media;
   }
 
-  /** A pre-seam row: a flat provider key, an absolute URL and no recorded driver. */
-  async function createLegacyRemoteImage(bytes: Uint8Array<ArrayBuffer>) {
-    const legacyKey = `legacy-${randomUUID()}`;
-    uploadThing.fake!.putLegacyObject(legacyKey, bytes, "image/png");
-
-    const media = await createMedia({
-      key: null,
-      url: `/assets/${legacyKey}`,
-      storageDriver: null,
-      record: { key: legacyKey, driver: "uploadthing" },
-    });
-
-    return { media, legacyKey };
-  }
-
   function run(options: Partial<Parameters<typeof backfillMediaMetadata>[0]> = {}) {
     return backfillMediaMetadata({ active, env, mediaIds, ...options });
   }
@@ -169,7 +110,7 @@ describe("backfillMediaMetadata", () => {
       name: "local",
       driver: createLocalStorageDriver({ root }),
     };
-    env = { MEDIA_STORAGE_LOCAL_ROOT: root, UPLOADTHING_TOKEN: "fake-token" };
+    env = { MEDIA_STORAGE_LOCAL_ROOT: root };
   });
 
   afterEach(async () => {
@@ -344,65 +285,10 @@ describe("backfillMediaMetadata", () => {
     ).resolves.toMatchObject({ contentType: "image/png" });
   });
 
-  it("reads a mixed library through the driver recorded on each row", async () => {
-    const localBytes = await createPng(80, 40);
-    const localKey = `media-${randomUUID()}/1/original`;
-    await active.driver.put(localKey, localBytes, "image/png");
-    const local = await createMedia({
-      key: localKey,
-      record: { key: localKey, driver: "local" },
-    });
-
-    const remoteBytes = await createPng(50, 25);
-    const { media: legacy } = await createLegacyRemoteImage(remoteBytes);
-
-    const report = await run();
-
-    expect(report).toMatchObject({
-      scanned: 2,
-      updated: 2,
-      skipped: 0,
-      failed: [],
-    });
-
-    // Different sizes prove each row was read from its own driver: a single
-    // driver for the whole run could not reach both sources.
-    await expect(
-      db.storedFile.findUniqueOrThrow({ where: { mediaId: local.id } }),
-    ).resolves.toMatchObject({ checksum: sha256(localBytes) });
-    await expect(
-      db.media.findUniqueOrThrow({ where: { id: local.id } }),
-    ).resolves.toMatchObject({
-      metadata: expect.objectContaining({ width: 80, height: 40 }),
-    });
-    await expect(
-      db.storedFile.findUniqueOrThrow({ where: { mediaId: legacy.id } }),
-    ).resolves.toMatchObject({ checksum: sha256(remoteBytes) });
-    await expect(
-      db.media.findUniqueOrThrow({ where: { id: legacy.id } }),
-    ).resolves.toMatchObject({
-      metadata: expect.objectContaining({ width: 50, height: 25 }),
-    });
-  });
-
-  it("reads a legacy Media through the storage key derived from its URL", async () => {
-    const bytes = await createPng();
-    const { media } = await createLegacyRemoteImage(bytes);
-
-    const report = await run();
-
-    expect(report).toMatchObject({ scanned: 1, updated: 1, failed: [] });
-    await expect(
-      db.storedFile.findUniqueOrThrow({ where: { mediaId: media.id } }),
-    ).resolves.toMatchObject({
-      contentType: "image/png",
-      checksum: sha256(bytes),
-    });
-  });
-
   it("reports a row whose recorded driver is unavailable and keeps the run going", async () => {
-    // No provider credential here, so neither the unconfigured driver nor the
-    // unknown name can be reached, while the local row still is.
+    // No provider credential here: a row that names the removed provider, and
+    // one that names a future driver, are both unresolvable while the local
+    // row still is.
     env = { MEDIA_STORAGE_LOCAL_ROOT: root };
 
     const bytes = await createPng();
@@ -413,14 +299,12 @@ describe("backfillMediaMetadata", () => {
       record: { key: localKey, driver: "local" },
     });
 
-    // The Media's own column says local, but the record — the one place that
-    // answers where the bytes are — names an unreachable driver.
-    const unconfiguredKey = `media-${randomUUID()}/1/original`;
-    const unconfigured = await createMedia({
+    const removedProviderKey = `media-${randomUUID()}/1/original`;
+    const removedProvider = await createMedia({
       key: `stale-${randomUUID()}/1/original`,
       url: `https://example.test/${randomUUID()}.png`,
       storageDriver: "local",
-      record: { key: unconfiguredKey, driver: "uploadthing" },
+      record: { key: removedProviderKey, driver: "uploadthing" },
     });
     const unknownKey = `media-${randomUUID()}/1/original`;
     const unknown = await createMedia({
@@ -436,9 +320,9 @@ describe("backfillMediaMetadata", () => {
     expect(report.failed).toEqual(
       expect.arrayContaining([
         {
-          mediaId: unconfigured.id,
-          name: unconfigured.name,
-          reason: 'storage driver "uploadthing" is not configured',
+          mediaId: removedProvider.id,
+          name: removedProvider.name,
+          reason: 'unknown storage driver "uploadthing"',
         },
         {
           mediaId: unknown.id,
@@ -451,7 +335,9 @@ describe("backfillMediaMetadata", () => {
       db.storedFile.findUniqueOrThrow({ where: { mediaId: healthy.id } }),
     ).resolves.toMatchObject({ checksum: sha256(bytes) });
     await expect(
-      db.storedFile.findUniqueOrThrow({ where: { mediaId: unconfigured.id } }),
+      db.storedFile.findUniqueOrThrow({
+        where: { mediaId: removedProvider.id },
+      }),
     ).resolves.toMatchObject({ contentType: null, checksum: null });
   });
 
@@ -506,31 +392,5 @@ describe("backfillMediaMetadata", () => {
       metadata: null,
       storedFile: { contentType: null, size: null, checksum: null },
     });
-  });
-
-  it("dry-runs a mixed library without writing either half", async () => {
-    const localBytes = await createPng();
-    const localKey = `media-${randomUUID()}/1/original`;
-    await active.driver.put(localKey, localBytes, "image/png");
-    const local = await createMedia({ key: localKey });
-    const { media: legacy } = await createLegacyRemoteImage(await createPng());
-
-    const report = await run({ dryRun: true });
-
-    expect(report).toMatchObject({
-      scanned: 2,
-      updated: 2,
-      failed: [],
-      dryRun: true,
-    });
-    for (const id of [local.id, legacy.id]) {
-      await expect(
-        db.storedFile.findUniqueOrThrow({ where: { mediaId: id } }),
-      ).resolves.toMatchObject({
-        contentType: null,
-        size: null,
-        checksum: null,
-      });
-    }
   });
 });

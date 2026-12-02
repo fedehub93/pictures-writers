@@ -95,8 +95,7 @@ async function createEbookProduct(formId: string | null) {
       storedFile: {
         create: {
           key: coverKey,
-          driver: "uploadthing",
-          remoteUrl: `https://cdn.test/${randomUUID()}.jpg`,
+          driver: "local",
         },
       },
     },

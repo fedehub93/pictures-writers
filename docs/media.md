@@ -19,8 +19,8 @@ upload    browser -> POST /api/media (multipart)
 
 deliver   GET /media/<key>
           -> findDeliveryFile
-          -> stored-file record: driver, remote address, content type
-          -> local: stream from disk | remote: 302 to the recorded address
+          -> stored-file record: driver and content type
+          -> local: stream from disk | any other driver: 404
 ```
 
 Attachments and avatars are other roles on the same record. The email composer
@@ -62,10 +62,10 @@ audit gate — remains in `docs/self-hosting/08-operations-runbook.md` §4bis.8 
 the record of that gate.
 
 Delivery reads that record. A local file streams from disk with its recorded
-content type; a remote file redirects to the address the record carries and
-performs no provider API call. A rendition has no record of its own: delivery
-proves it belongs to its Media's revision prefix and reads the address its
-manifest entry recorded when the bytes were written. A Media without a record
+content type. A row whose record names a driver this build does not know — the
+removed provider, or a future driver added without its delivery branch — is a
+`404` rather than a redirect. A rendition has no record of its own: delivery
+proves it belongs to its Media's revision prefix. A Media without a record
 has no location to answer with, so it is a `404`; the audit reports it as
 `no-stored-file`.
 
@@ -242,15 +242,14 @@ clicking a folder card still opens it.
 | Key grammar: compose, parse, revision prefix | `src/modules/media/server/media-key.ts` |
 | Stored file -> owning Media (originals and renditions) | `src/modules/media/server/media-delivery.ts` |
 | Driver interface and factory | `src/modules/media/server/storage/driver.ts` |
-| Local and UploadThing drivers | `src/modules/media/server/storage/local.ts`, `src/modules/media/server/storage/uploadthing.ts` |
+| Local driver | `src/modules/media/server/storage/local.ts` |
 | Active driver: setting -> env -> default | `src/modules/media/server/storage/active.ts` |
 | Driver names the admin and the API share | `src/modules/media/lib/storage-driver.ts` |
 | MIME type -> Media type (image, video, audio, document) | `src/modules/media/lib/media-type.ts` |
 | Rendition manifest and the `?mt=` token | `src/modules/media/lib/manifest.ts` |
 | Read-only library audit | `src/modules/media/server/media-audit.ts`, `scripts/audit-media.ts` |
 | Address check of every stored file | `src/modules/media/server/address-check.ts`, `scripts/check-media-addresses.ts` |
-| Address sweep for legacy provider URLs | `src/modules/media/server/address-sweep.ts`, `scripts/sweep-media-addresses.ts` |
-| Relink of content objects to the Media that owns their bytes | `src/modules/media/server/relink-content.ts`, `scripts/relink-media-content.ts` |
+| Address sweep for recorded and own-domain addresses | `src/modules/media/server/address-sweep.ts`, `scripts/sweep-media-addresses.ts` |
 | Perceptual (difference) hash for a re-encoded copy | `src/modules/media/server/perceptual-hash.ts` |
 | Re-home preflight arithmetic | `src/modules/media/lib/rehome.ts` |
 | Re-home job, preflight and journal | `src/modules/media/server/rehome.ts`, `scripts/rehome-media.ts` |
@@ -317,10 +316,10 @@ That is what makes `/media/<slug>/<id>/<revision>/720.avif` work. A key that par
 belong to the resolved row is a 404, not a stream. Do not "simplify" the route to an exact-key
 lookup: local renditions stop resolving.
 
-For a remote Media, the rendition's provider address is read from the entry its Media's rendition
-manifest recorded, so the redirect never asks the provider. A manifest with no address for the
-requested rendition answers 404 rather than falling back to a provider read; so does an address
-that points back at `/media/`, which a manifest written while the file was local still carries.
+A rendition is delivered through the same route as its original: it has no record of its own, so the
+route proves the key belongs to the Media's revision prefix and streams the object from the local
+volume. A manifest address is no longer needed for delivery, because no recorded driver redirects
+a rendition somewhere else.
 
 ## Addresses
 
@@ -334,24 +333,18 @@ The local driver composes exactly this address through the same composer; there 
 variable for a local public prefix, so a configuration mistake cannot produce addresses the
 delivery route does not serve.
 
-The path carries no domain. The `?mt=` token is the exception: for a remote row it embeds the
-provider's rendition addresses, which is the debt recorded below. The absolute form is composed
+The path carries no domain. The `?mt=` token carries only the Installation's own rendition
+addresses, because no row can record a provider any more. The absolute form is composed
 only at a boundary that cannot use a relative URL: social metadata, JSON-LD, Stripe checkout
 images and email HTML, through `absoluteMediaUrl` in `src/modules/media/server/media-url.ts`.
 
-The route's `302` hop serves any file whose recorded driver is not local. A pre-seam row's bytes
-are still on the provider, but its address is now canonical, so a browser asks `/media/<key>` and
-the route redirects to the recorded provider address. Serving those bytes on this Installation's
-domain therefore requires the address sweep (`npm run media:sweep-addresses`) for the content that
-still names the provider, not the hop.
+The route serves only the local driver. A row whose record names another driver — including the
+removed provider — answers `404`; there is no redirect hop any more, so a visitor is never sent to
+an object the Installation no longer owns. `immutable` remains on the `200` response, whose bytes
+never change under a key because a replace bumps the revision.
 
-The hop carries `Cache-Control: public, max-age=300`, never `immutable`: the redirect points at
-bytes a later move can take away, so caching it as if it were the file would leave a visitor
-requesting a deleted object. `immutable` remains on the `200` response, whose bytes never change
-under a key because a replace bumps the revision.
-
-The legacy `/assets/<key>` address is a build-time rewrite to the provider in
-`next.config.mjs`. It stays for URLs stored before `/media/` existed; new Media never use it.
+The legacy `/assets/<key>` rewrite is gone from `next.config.mjs`: an address in that shape no
+longer resolves anywhere and answers `404`.
 
 ## Address sweep
 
@@ -397,48 +390,6 @@ orders the sweep before the re-home.
 The report names each field with the rows, addresses and unresolved counts; it never prints a key,
 an address or a provider host. An address no Stored file owns is left exactly as it was, and the
 command exits `1` so the next storage step can be gated on it.
-
-## Relink
-
-The sweep can only rewrite an address some Stored file owns. An Installation whose content names
-provider objects that no record knows — images copied into an article before the seam, an ad item
-or a submission upload the backfill never saw — leaves those addresses unresolved by definition.
-`npm run media:relink-content` closes that residue by matching the object, not by trusting the
-string: it collects every address the sweep cannot resolve (with the field and count it appeared
-in), fetches each object from the address content names — falling back to the same provider key on
-the current provider host the library records, because a retired host may answer only there — and
-compares its sha256 with the checksum every Media's record carries.
-
-- **One owner:** the content address becomes that Media's canonical address. No Media, no Stored
-  file and no byte is written; the run only rewrites content.
-- **Several owners** — six checksums are shared inside the current library: the visible Media wins
-  over an archived one, then the oldest `createdAt`, then the lowest id. The address is counted as
-  ambiguous in the report, in total and in each field it appears in, so an operator can see the
-  choice was not unique.
-- **No owner:** the object is compared perceptually with every image the library holds before it is
-  adopted. The hash is a 9x8 difference hash and the match threshold is six of sixty-four bits, so
-  a re-encoded copy of a picture is relinked instead of duplicated. A genuinely new object becomes
-  a Media and a Stored file recording the provider key as the storage key and the address that
-  answered as the remote location — the pre-seam shape — and still moves no byte; the re-home
-  copies those bytes later through the recorded driver. Two addresses that name the same new object, by
-  identical bytes or by a re-encoded copy, add one Media, not two.
-- **Unreachable:** an object the provider no longer serves is reported by field and count, left
-  exactly as it was, and fails the command.
-
-The run ends with an ordinary address sweep carrying its decisions as extra address targets, so
-the sweep's own contract still holds: only live content is read, the run is idempotent, and
-`--dry-run` (or `MEDIA_RELINK_DRY_RUN=1`) fetches, hashes, compares and reports the plan without
-writing a row, a file or an address. The report gives each group by field and count, plus the
-sweep's rewritten and residual totals; it never carries an address, a key or a provider host. The
-expected end state is `unresolved: 0` from `npm run media:sweep-addresses:dry-run`, with no Media
-added for an object the library already held.
-
-The relink leaned on `StoredFile.checksum` describing the **source** bytes, not the normalised copy
-the record's size and object describe. That is why it ran **before** the checksum repair: on the
-production library the content objects were exactly those sources, so their bytes hashed to the
-recorded checksum. After the repair a future relink would have to compare against a normalised copy
-instead; this was a one-off command whose contract is written here rather than a permanent
-invariant.
 
 ## Checksum repair
 
@@ -589,8 +540,7 @@ budget reasons.
 `npm run media:audit` is a read-only check of the whole library after a storage change. It reads
 every Stored file, resolves the driver recorded on it and reports:
 
-- how many files each driver wrote (`local`, `uploadthing`, and `unknown` for a name this build
-  does not know);
+- how many files each driver wrote (`local`, and `unknown` for a name this build does not know);
 - the drivers this Installation can reach, and the recorded drivers it has no credentials for;
 - every file that does not resolve, by id, with a reason (`unknown-driver`,
   `driver-unconfigured`, `no-storage-key`, `no-stored-file`, `object-missing`);
@@ -600,13 +550,13 @@ every Stored file, resolves the driver recorded on it and reports:
 
 A Media with no stored-file record is reported as `no-stored-file`, so the audit fails until the
 one-time location backfill has run. Local objects are checked file by file against the volume,
-using the key the record carries; remote files are checked through their driver's configuration
-and the presence of a readable key only, because a read-only command must not fetch every
-provider object. The command exits `1` when any file is unresolved, so it can gate a deployment;
-orphaned files are reported but do not fail it. After a re-home every file records the target
-driver, so the report names one driver and no unresolved file; a file the move could not read is
-exactly what its unresolved list names. The report carries file ids and aggregates, never keys,
-addresses or names, so it is safe to paste into a deployment log.
+using the key the record carries. A row whose record names a driver this build does not know —
+including the removed provider — is reported as `unknown` and fails the run rather than resolving
+to something that no longer exists. The command exits `1` when any file is unresolved, so it can
+gate a deployment; orphaned files are reported but do not fail it. After a re-home every file
+records the target driver, so the report names one driver and no unresolved file; a file the move
+could not read is exactly what its unresolved list names. The report carries file ids and
+aggregates, never keys, addresses or names, so it is safe to paste into a deployment log.
 
 ## Address check
 
@@ -649,7 +599,7 @@ visitor uses. `failed: 0` and `first failure: none` is the green state.
 
 ## Known debt (2026-11)
 
-- The composed delivery address carries the `?mt=` token, and for remote rows that token embeds
-  provider URLs. Re-home rewrites the manifest in the same transaction as the flip, so a move keeps
-  delivery working; deriving the token at render time remains the cleaner shape and is not done.
-  The `Media.url` column that used to hold it is gone.
+- The composed delivery address carries the `?mt=` token. It used to embed provider URLs for a
+  remote row; with one driver and no way to write a remote record, the token can never encode a
+  provider address, so the debt is closed by removal. A second driver should derive the token at
+  render time rather than copying an address into it.

@@ -3,18 +3,14 @@ import {
   storedFilePath,
   type StoredFileRole,
 } from "./file-path";
-import { LEGACY_ASSET_PREFIX } from "./image-ladder.mjs";
+import { MEDIA_PATH_PREFIX } from "./image-ladder.mjs";
 import { composeMediaAddress } from "./media-address";
 import {
   decodeMediaManifest,
   MEDIA_MANIFEST_PARAM,
 } from "./manifest";
 import { mediaRenditionLocations } from "./renditions";
-import {
-  isUploadThingUrl,
-  parseSrc,
-  storageKeyFromMediaUrl,
-} from "./url";
+import { parseSrc, storageKeyFromMediaUrl } from "./url";
 
 /**
  * Where one stored file answers after the sweep. `fileId` is reported, never
@@ -157,10 +153,9 @@ export function buildStoredAddressIndex(
 }
 
 /**
- * A candidate is an address the sweep is responsible for: a provider URL, one
- * of the Installation's own file addresses, the legacy `/assets/` rewrite, or
- * an exact address the library already recorded. An ordinary external link is
- * left alone.
+ * A candidate is an address the sweep is responsible for: one of the
+ * Installation's own file addresses, or an exact address the library already
+ * recorded. An ordinary external link is left alone.
  */
 export function isFileAddressCandidate(
   src: string,
@@ -168,20 +163,13 @@ export function isFileAddressCandidate(
 ): boolean {
   if (index.byAddress.has(src)) return true;
 
-  const { url, absolute } = parseSrc(src);
-
-  if (absolute) return isUploadThingUrl(url);
-
-  if (storedFileAddress(src)) return true;
-
-  return url.pathname.startsWith(LEGACY_ASSET_PREFIX);
+  return storedFileAddress(src) !== null;
 }
 
 /**
  * Whether an address is already the canonical relative form. A Media address
  * may carry the rendition token; every rendition it names must itself be
- * relative and free of the legacy `/assets/` shape, or the token is rewritten
- * with the canonical rendition addresses.
+ * relative.
  */
 function isCanonicalAddress(
   src: string,
@@ -192,10 +180,8 @@ function isCanonicalAddress(
 
   const address = storedFileAddress(src);
   if (!address) {
-    if (url.pathname.startsWith(LEGACY_ASSET_PREFIX)) return false;
-
-    // An exact recorded address that is not an own file address, such as an
-    // external provider's URL, is never canonical.
+    // An exact recorded address that is not an own file address is never
+    // canonical.
     return !index.byAddress.has(src);
   }
 
@@ -220,8 +206,8 @@ function isCanonicalAddress(
       return false;
     }
 
-    return !parseSrc(rendition.url).url.pathname.startsWith(
-      LEGACY_ASSET_PREFIX,
+    return parseSrc(rendition.url).url.pathname.startsWith(
+      `${MEDIA_PATH_PREFIX}/`,
     );
   });
 }
@@ -262,10 +248,10 @@ function addressPattern(): RegExp {
 }
 
 /**
- * Rewrites the file addresses inside one string. A provider address, an
- * absolute own-domain address or the legacy `/assets/` shape becomes the
- * canonical address of the stored file it names; an address no stored file
- * owns is counted and left exactly as it was.
+ * Rewrites the file addresses inside one string. An absolute address the
+ * library recorded, an absolute own-domain address or an already-recorded
+ * provider-free address becomes the canonical address of the stored file it
+ * names; an address no stored file owns is counted and left exactly as it was.
  */
 export function rewriteAddressesInString(
   source: string,

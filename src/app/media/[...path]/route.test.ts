@@ -8,18 +8,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/shared/lib/db";
 import { MediaType } from "@/generated/prisma";
-import { createMediaFromUpload } from "@/modules/media/server/media-service";
 import { createLocalStorageDriver } from "@/modules/media/server/storage/local";
 import type { StorageDriver } from "@/modules/media/server/storage/types";
-import { createFakeUploadThingApi } from "@/modules/media/server/storage/__tests__/fake-uploadthing";
-import { createUploadThingStorageDriver } from "@/modules/media/server/storage/uploadthing";
 
 import { GET, HEAD } from "./route";
 
 const storage = vi.hoisted(() => ({
   root: "" as string,
   local: undefined as StorageDriver | undefined,
-  remote: undefined as StorageDriver | undefined,
 }));
 
 vi.mock("@/modules/media/server/storage", async (importOriginal) => {
@@ -27,7 +23,6 @@ vi.mock("@/modules/media/server/storage", async (importOriginal) => {
   return {
     ...original,
     getLocalStorageRoot: () => storage.root,
-    driverForStorageDriver: () => storage.remote,
   };
 });
 
@@ -58,15 +53,11 @@ function etagForKey(key: string): string {
 
 describe("GET /media/<key>", () => {
   let mediaIds: string[];
-  let providerUrlReads: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     mediaIds = [];
     storage.root = await mkdtemp(path.join(tmpdir(), "media-delivery-"));
     storage.local = createLocalStorageDriver({ root: storage.root });
-    const fake = createFakeUploadThingApi();
-    storage.remote = createUploadThingStorageDriver(fake.api, fake.fetch);
-    providerUrlReads = vi.spyOn(fake.api, "getFileUrls");
   });
 
   afterEach(async () => {
@@ -380,154 +371,33 @@ describe("GET /media/<key>", () => {
     );
   });
 
-  it("redirects a remote file to its recorded location with a short cache", async () => {
+  it("answers 404 for a file whose record names the removed driver instead of redirecting", async () => {
     const key = `default/${randomUUID()}/1/original`;
-    const remoteUrl = "https://cdn.example.test/files/original.png";
     const media = await createMedia({ key });
-    await createStoredFile(media, { driver: "uploadthing", remoteUrl });
+    await createStoredFile(media, {
+      driver: "uploadthing",
+      remoteUrl: "https://cdn.example.test/files/original.png",
+    });
 
     const response = await GET(
       new Request(`http://localhost/media/${key}`),
       context(key),
     );
 
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(remoteUrl);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(response.headers.get("cache-control")).not.toContain("immutable");
-    expect(providerUrlReads).not.toHaveBeenCalled();
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it("answers 404 for a Media with no stored-file record", async () => {
     // The record is the only answer for where the bytes are; a row without one
     // has no location, and the audit is what reports it.
-    const providerKey = "file-legacy-flat-key";
+    const legacyKey = "file-legacy-flat-key";
 
-    await createMedia({ key: providerKey });
-
-    const response = await GET(
-      new Request(`http://localhost/media/${providerKey}`),
-      context(providerKey),
-    );
-
-    expect(response.status).toBe(404);
-    expect(providerUrlReads).not.toHaveBeenCalled();
-  });
-
-  it("redirects a remote rendition to the address its Media manifest records without reading the provider", async () => {
-    const id = randomUUID();
-    const key = `default/${id}/1/original`;
-    const renditionKey = `default/${id}/1/720.avif`;
-    const renditionUrl = "https://cdn.example.test/files/720.avif";
-
-    const media = await createMedia({
-      id,
-      key,
-      renditions: [
-        {
-          key: renditionKey,
-          width: 720,
-          height: 480,
-          bytes: 400,
-          format: "avif",
-          url: renditionUrl,
-        },
-      ],
-    });
-    await createStoredFile(media, {
-      driver: "uploadthing",
-      remoteUrl: "https://cdn.example.test/files/original",
-    });
+    await createMedia({ key: legacyKey });
 
     const response = await GET(
-      new Request(`http://localhost/media/${renditionKey}`),
-      context(renditionKey),
-    );
-
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(renditionUrl);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(providerUrlReads).not.toHaveBeenCalled();
-  });
-
-  it("answers 404 rather than redirecting a remote rendition back to its own route", async () => {
-    // A manifest written while the file was local carries /media/<key>; a
-    // remote record whose manifest still names it must not loop.
-    const id = randomUUID();
-    const key = `default/${id}/1/original`;
-    const renditionKey = `default/${id}/1/720.avif`;
-
-    const media = await createMedia({
-      id,
-      key,
-      renditions: [
-        {
-          key: renditionKey,
-          width: 720,
-          height: 480,
-          bytes: 400,
-          format: "avif",
-          url: `/media/${renditionKey}`,
-        },
-      ],
-    });
-    await createStoredFile(media, {
-      driver: "uploadthing",
-      remoteUrl: "https://cdn.example.test/files/original",
-    });
-
-    const response = await GET(
-      new Request(`http://localhost/media/${renditionKey}`),
-      context(renditionKey),
-    );
-
-    expect(response.status).toBe(404);
-    expect(response.headers.get("location")).toBeNull();
-    expect(providerUrlReads).not.toHaveBeenCalled();
-  });
-
-  it("serves a newly uploaded remote Media through /media/ and redirects to the recorded provider location", async () => {
-    const sourceKey = `uploads/${randomUUID()}`;
-    await storage.remote!.put(sourceKey, await createPng(), "image/png");
-
-    const media = await createMediaFromUpload({
-      driver: storage.remote!,
-      storageDriver: "uploadthing",
-      source: {
-        key: sourceKey,
-        name: "Fresh remote image",
-        type: MediaType.IMAGE,
-        altText: null,
-      },
-    });
-    mediaIds.push(media.id);
-
-    const deliveryUrl = new URL(media.url, "http://localhost");
-    const key = deliveryUrl.pathname.replace(/^\/media\//, "");
-    const stored = await db.storedFile.findUnique({ where: { mediaId: media.id } });
-
-    providerUrlReads.mockClear();
-
-    const response = await GET(
-      new Request(`http://localhost${deliveryUrl.pathname}`),
-      context(key),
-    );
-
-    expect(stored?.remoteUrl).toMatch(/^https:\/\/fake-app\.ufs\.sh\/f\//);
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(stored?.remoteUrl);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(providerUrlReads).not.toHaveBeenCalled();
-  });
-
-  it("answers 404 rather than a stack trace when a remote record carries no provider address", async () => {
-    const key = `default/${randomUUID()}/1/original`;
-    const media = await createMedia({ key });
-    await createStoredFile(media, { driver: "uploadthing", remoteUrl: null });
-
-    const response = await GET(
-      new Request(`http://localhost/media/${key}`),
-      context(key),
+      new Request(`http://localhost/media/${legacyKey}`),
+      context(legacyKey),
     );
 
     expect(response.status).toBe(404);

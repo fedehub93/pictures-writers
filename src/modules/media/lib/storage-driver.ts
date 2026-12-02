@@ -6,23 +6,20 @@
  * truth for what "a driver" means.
  */
 
-export const STORAGE_DRIVERS = ["local", "uploadthing"] as const;
+export const STORAGE_DRIVERS = ["local"] as const;
 
 export type StorageDriverName = (typeof STORAGE_DRIVERS)[number];
 
 /** Human labels for the admin-facing choice. */
 export const STORAGE_DRIVER_LABELS: Record<StorageDriverName, string> = {
   local: "Local disk",
-  uploadthing: "UploadThing",
 };
 
 /**
- * The media library's view of the choice: the driver the next upload will use,
- * and whether UploadThing can be offered at all.
+ * The media library's view of the choice: the driver the next upload will use.
  */
 export interface StorageDriverChoice {
   active: StorageDriverName;
-  uploadThingAvailable: boolean;
 }
 
 /**

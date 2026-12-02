@@ -8,20 +8,9 @@ import { Readable } from "node:stream";
 
 import { NextResponse } from "next/server";
 
-import {
-  FILES_PATH_PREFIX,
-  storedFileAddress,
-  type StoredFileAddressArea,
-} from "@/modules/media/lib/file-path";
-import { MEDIA_PATH_PREFIX } from "@/modules/media/lib/image-ladder.mjs";
-import { parseSrc } from "@/modules/media/lib/url";
-
 import { getLocalStorageRoot } from "./storage";
 
 export const IMMUTABLE_CACHE = "public, max-age=31536000, immutable";
-// The provider hop points at bytes that a later move can take away. It is
-// cached for minutes, never immutably: only the bytes behind it are immutable.
-export const REDIRECT_CACHE = "public, max-age=300";
 
 export function isSafeStorageKey(key: string): boolean {
   if (
@@ -145,42 +134,3 @@ export async function streamLocalObject({
   });
 }
 
-/**
- * A recorded address that points back at the route currently answering would
- * send the visitor in a loop. An address under the other prefix is a real
- * destination, not a loop: an old attachment may legitimately still live at a
- * `/media/<key>` address.
- */
-export function pointsAtStorageRoute(
-  address: string,
-  route: StoredFileAddressArea,
-): boolean {
-  const { url, absolute } = parseSrc(address);
-  // A provider address is absolute by definition; its path is the provider's,
-  // even when a segment happens to be called /files.
-  if (absolute) return false;
-
-  const parsed = storedFileAddress(address);
-  if (parsed) return parsed.area === route;
-
-  return (
-    url.pathname === (route === "media" ? MEDIA_PATH_PREFIX : FILES_PATH_PREFIX)
-  );
-}
-
-/**
- * Redirects to the recorded provider address. The hop is always absolute and
- * never immutable, so a later move does not leave a cached redirect pointing
- * at a deleted object.
- */
-export function redirectToRemote(
-  req: Request,
-  remoteAddress: string,
-): Response {
-  const absoluteUrl = new URL(remoteAddress, req.url).toString();
-
-  return NextResponse.redirect(absoluteUrl, {
-    status: 302,
-    headers: { "Cache-Control": REDIRECT_CACHE },
-  });
-}

@@ -17,11 +17,6 @@ import { revalidateContent } from "@/shared/lib/revalidate-content";
 
 import { MEDIA_RENDITION_WIDTHS } from "@/modules/media/lib/image-ladder.mjs";
 import { resolveMediaImageSource } from "@/modules/media/lib/image-loader";
-import {
-  MEDIA_MANIFEST_PARAM,
-  decodeMediaManifest,
-  stripMediaManifest,
-} from "@/modules/media/lib/manifest";
 import type { MediaRendition } from "@/modules/media/types";
 
 import {
@@ -37,8 +32,6 @@ import {
   StorageObjectNotFoundError,
   type StorageDriver,
 } from "../storage/types";
-import { createFakeUploadThingApi } from "../storage/__tests__/fake-uploadthing";
-import { createUploadThingStorageDriver } from "../storage/uploadthing";
 
 async function createPng(
   width = 2000,
@@ -200,41 +193,6 @@ describe("createMediaFromUpload", () => {
     }
 
     expect(puts).toBe(putsAfterUpload);
-  });
-
-  it("stores the canonical relative address for a remote upload and embeds the provider origin in the manifest", async () => {
-    const fake = createFakeUploadThingApi();
-    const remote = createUploadThingStorageDriver(fake.api, fake.fetch);
-    const key = await putSource(await createPng(), remote);
-
-    const media = await createMediaFromUpload({
-      driver: remote,
-      storageDriver: "uploadthing",
-      source: sourceFor(key),
-    });
-    mediaIds.push(media.id);
-
-    expect(stripMediaManifest(media.url)).toBe(`/media/${media.key}`);
-    expect(media.url).not.toContain("://");
-
-    const manifest = decodeMediaManifest(
-      new URL(media.url, "http://localhost").searchParams.get(
-        MEDIA_MANIFEST_PARAM,
-      ),
-    );
-
-    expect(manifest?.renditions.length).toBeGreaterThan(0);
-    for (const rendition of manifest!.renditions) {
-      expect(rendition.url).toMatch(/^https:\/\/fake-app\.ufs\.sh\/f\//);
-    }
-
-    // The public site renders the rendition straight from the provider and
-    // falls back to the canonical address, which the delivery route redirects.
-    const avif960 = manifest!.renditions.find(
-      (rendition) => rendition.width === 960 && rendition.format === "avif",
-    );
-    expect(resolveMediaImageSource(media.url, 960)).toBe(avif960!.url);
-    expect(resolveMediaImageSource(media.url, 100)).toBe(`/media/${media.key}`);
   });
 
   it("generates the full ladder even for a source smaller than the widest rendition", async () => {
@@ -477,8 +435,6 @@ describe("replaceMediaFile", () => {
       storageDriver: "local",
       mediaId,
       source: { key, mimeType: "image/png" },
-      // The suites never resolve a provider: an unconfigured UploadThing is
-      // enough to prove cleanup follows the row.
       env: {},
     });
   }
@@ -662,7 +618,6 @@ describe("replaceMediaFile", () => {
 
   it("succeeds and reports a cleanup failure when the previous revision cannot be removed", async () => {
     const first = await createImageMedia(await putSource(await createPng()));
-    const before = await db.media.findUniqueOrThrow({ where: { id: first.id } });
     const previousPrefix = `default/${first.id}/1/`;
 
     const failingCleanupDriver: StorageDriver = {
@@ -783,8 +738,8 @@ describe("replaceMediaFile", () => {
         key: await putSource(bytes, driver, "application/pdf"),
         mimeType: "application/pdf",
       },
-      // No UploadThing token: the row's driver cannot be reached, but that
-      // must not block the replace.
+      // The row's driver is not part of this build, but that must not block
+      // the replace.
       env: {},
     });
 

@@ -8,7 +8,6 @@ import {
 
 import {
   driverForStorageDriver,
-  isUploadThingConfigured,
   storageDriverNameFromSetting,
   type ResolvedStorageDriver,
   type StorageEnvironment,
@@ -18,9 +17,8 @@ export type { StorageDriverChoice };
 
 /**
  * The active storage driver, resolved per request in this order: the choice
- * saved in Installation settings, then the environment, then local disk. Local
- * is the fallback because a fresh Installation must upload with no provider
- * account; an Installation on a provider records that choice explicitly.
+ * saved in Installation settings when this build still knows it, then local
+ * disk. Local is the only implementation today.
  *
  * Nothing captures the result at module load: saving the setting in the media
  * library is visible to the next upload without a restart or a redeploy. Only
@@ -45,12 +43,11 @@ export async function getActiveStorageDriverName(
   return storageDriverNameFromSetting(settings?.storageDriver, env);
 }
 
-/** The media library's view of the choice: the effective driver and what can be offered. */
+/** The media library's view of the choice: the effective driver. */
 export async function getStorageDriverChoice(
   env: StorageEnvironment = process.env,
 ): Promise<StorageDriverChoice> {
   return {
     active: await getActiveStorageDriverName(env),
-    uploadThingAvailable: isUploadThingConfigured(env),
   };
 }

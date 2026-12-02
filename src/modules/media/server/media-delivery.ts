@@ -5,20 +5,14 @@ import { StoredFileKind } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
 import {
-  mediaAddressSelect,
-  mediaRenditionAddress,
-} from "@/modules/media/lib/media-address";
-import {
   storedFileLocationSelect,
-  type StoredFileLocationRow,
 } from "@/modules/media/lib/stored-file-location";
 
 import { mediaKeyDirectory, parseMediaDeliveryKey } from "./media-key";
 import { recordedStorageDriverName } from "./storage";
 
 const deliveryMediaSelect = {
-  ...mediaAddressSelect,
-  id: true,
+  revision: true,
   storedFile: { select: storedFileLocationSelect },
 } satisfies Prisma.MediaSelect;
 
@@ -27,26 +21,21 @@ type DeliveryMediaRow = Prisma.MediaGetPayload<{
 }>;
 
 /**
- * Where the bytes of an attachment or avatar are. The prefix is the role,
- * never the driver, so this is the same answer for a local file and one still
- * on a provider.
+ * Where the bytes of an attachment or avatar are. The prefix is the role, never
+ * the driver.
  */
 export interface OwnedDeliveryFile {
   driver: string;
-  remoteUrl: string | null;
   contentType: string | null;
 }
 
 /**
  * Where the bytes of a requested delivery key are. The stored-file record is
- * the answer for an original; a rendition's address is the one its manifest
- * recorded when the bytes were written.
+ * the answer for an original; a rendition shares its owner's record and prefix.
  */
 export interface DeliveryFile {
-  /** The driver that owns the bytes, with the pre-seam rule applied. */
+  /** The driver that owns the bytes, with the removed-provider rule applied. */
   driver: string;
-  /** The provider address of the requested object; null for a local file. */
-  remoteUrl: string | null;
   /** The original's recorded content type; null for a rendition. */
   contentType: string | null;
   /** Whether the requested key is a rendition rather than the original. */
@@ -73,26 +62,21 @@ export async function findOwnedDeliveryFile(
 
   return {
     driver: recordedStorageDriverName(record.driver),
-    remoteUrl: record.remoteUrl,
     contentType: record.contentType,
   };
 }
 
 function locationOf(
   media: DeliveryMediaRow,
-  key: string,
   role: "original" | "rendition",
 ): DeliveryFile | null {
-  const record: StoredFileLocationRow | null = media.storedFile;
+  const record = media.storedFile;
   if (!record) return null;
 
   const rendition = role === "rendition";
 
   return {
     driver: recordedStorageDriverName(record.driver),
-    // A rendition has no record of its own: its provider address is the one
-    // its Media's manifest recorded when the bytes were written.
-    remoteUrl: rendition ? mediaRenditionAddress(media, key) : record.remoteUrl,
     contentType: rendition ? null : record.contentType,
     rendition,
   };
@@ -101,12 +85,11 @@ function locationOf(
 /**
  * Resolves the stored file a delivery key addresses.
  *
- * The stored-file record is looked up first, so the key, driver and provider
- * address come from one place. A rendition has no record of its own: its owner
- * is resolved from the parsed key and the requested key must sit under that
- * Media's revision prefix, which is how ownership is proved rather than
- * trusted. A Media without a record has no location to answer with, so it is a
- * 404 rather than a guess.
+ * The stored-file record is looked up first, so the key and driver come from
+ * one place. A rendition has no record of its own: its owner is resolved from
+ * the parsed key and the requested key must sit under that Media's revision
+ * prefix, which is how ownership is proved rather than trusted. A Media without
+ * a record has no location to answer with, so it is a 404 rather than a guess.
  */
 export async function findDeliveryFile(
   key: string,
@@ -120,7 +103,7 @@ export async function findDeliveryFile(
   });
 
   if (record?.media) {
-    return locationOf(record.media, key, "original");
+    return locationOf(record.media, "original");
   }
 
   const parts = parseMediaDeliveryKey(key);
@@ -138,6 +121,6 @@ export async function findDeliveryFile(
 
   const directory = mediaKeyDirectory(originalKey);
   return directory && key.startsWith(directory)
-    ? locationOf(owner, key, "rendition")
+    ? locationOf(owner, "rendition")
     : null;
 }

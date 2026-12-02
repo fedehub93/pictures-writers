@@ -6,8 +6,6 @@ import {
 } from "@/modules/media/server/media-delivery";
 import {
   isSafeStorageKey,
-  pointsAtStorageRoute,
-  redirectToRemote,
   streamLocalObject,
 } from "@/modules/media/server/file-response";
 
@@ -40,25 +38,15 @@ async function handleMediaRequest(
 
   const file = await findDeliveryFile(key);
 
-  if (!file) {
+  if (!file || file.driver !== "local") {
     return new NextResponse(null, { status: 404 });
   }
 
-  if (file.driver === "local") {
-    return streamLocalObject({
-      key,
-      req,
-      contentType: contentTypeForKey(key, file),
-    });
-  }
-
-  const remoteAddress = file.remoteUrl;
-
-  if (!remoteAddress || pointsAtStorageRoute(remoteAddress, "media")) {
-    return new NextResponse(null, { status: 404 });
-  }
-
-  return redirectToRemote(req, remoteAddress);
+  return streamLocalObject({
+    key,
+    req,
+    contentType: contentTypeForKey(key, file),
+  });
 }
 
 export async function GET(

@@ -116,10 +116,7 @@ export interface PurgeOptions {
   drivers?: Partial<Record<StorageDriverName, StorageDriver>>;
 }
 
-function assertDriverMayBePurged(
-  driver: StorageDriverName,
-  env: StorageEnvironment,
-): void {
+function assertDriverMayBePurged(driver: StorageDriverName): void {
   if (driver === "local") {
     throw new PurgeRefusedError(
       "not-a-provider",
@@ -127,7 +124,7 @@ function assertDriverMayBePurged(
     );
   }
 
-  if (!isStorageDriverConfigured(driver, env)) {
+  if (!isStorageDriverConfigured(driver)) {
     throw new PurgeRefusedError(
       "driver-unconfigured",
       `The "${driver}" driver is not configured on this instance, so its objects cannot be deleted.`,
@@ -220,7 +217,7 @@ export async function purgeStorageObjects({
   // a deletion it would not perform.
   if (entries.length === 0) return report;
 
-  assertDriverMayBePurged(driver, env);
+  assertDriverMayBePurged(driver);
 
   const filesOnDriver = await db.storedFile.count({ where: { driver } });
   if (filesOnDriver > 0) {

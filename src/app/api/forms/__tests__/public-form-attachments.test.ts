@@ -143,15 +143,9 @@ describe("public form attachments", () => {
 
     previousEnv = {
       MEDIA_STORAGE_LOCAL_ROOT: process.env.MEDIA_STORAGE_LOCAL_ROOT,
-      MEDIA_STORAGE_DRIVER: process.env.MEDIA_STORAGE_DRIVER,
-      UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
     };
 
     process.env.MEDIA_STORAGE_LOCAL_ROOT = root;
-    // The environment still names the provider with no token; only the saved
-    // choice can make the upload land on disk.
-    process.env.MEDIA_STORAGE_DRIVER = "uploadthing";
-    process.env.UPLOADTHING_TOKEN = "";
     await setStorageDriverSetting("local");
   });
 
@@ -239,7 +233,7 @@ describe("public form attachments", () => {
             // A crafted answer must not be able to teach the submission a
             // provider address: the server recomposes these from the record.
             name: "essay.pdf",
-            url: "https://utfs.io/f/provider-address",
+            url: "https://cdn.example.test/f/foreign-address",
             size: 1,
             type: "text/plain",
             key: "provider-key",

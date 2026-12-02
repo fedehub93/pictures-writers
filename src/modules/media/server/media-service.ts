@@ -640,8 +640,8 @@ export async function createMediaFromUpload({
     );
 
     // The uploaded object was only the processing input. Best-effort removal
-    // keeps the storage tier clean; legacy UploadThing file keys are not
-    // addressable by customId and simply stay behind.
+    // keeps the storage tier clean; a pre-seam key that cannot be addressed by
+    // the current driver simply stays behind.
     if (!source.key.startsWith(prefix)) {
       await driver.delete(source.key).catch(() => undefined);
     }

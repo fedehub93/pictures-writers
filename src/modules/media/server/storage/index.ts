@@ -5,7 +5,6 @@ export {
   getLocalStorageRoot,
   getStorageDriver,
   isStorageDriverConfigured,
-  isUploadThingConfigured,
   recordedStorageDriverName,
   resolveMediaDriverName,
   resolveMediaStorageDriver,

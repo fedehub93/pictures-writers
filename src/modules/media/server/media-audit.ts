@@ -219,7 +219,7 @@ export async function auditMediaLibrary({
   const accountedKeys = new Map<string, string>();
 
   for (const file of files) {
-    const resolution = resolveMediaDriverName(file.driver, env);
+    const resolution = resolveMediaDriverName(file.driver);
     const driverKey: MediaAuditDriverKey = resolution.name ?? "unknown";
     const renditions = file.media?.renditions ?? null;
 
@@ -290,7 +290,7 @@ export async function auditMediaLibrary({
       .map(([driver, count]) => ({ driver, files: count }))
       .sort((a, b) => a.driver.localeCompare(b.driver)),
     configuredDrivers: STORAGE_DRIVERS.filter((name) =>
-      isStorageDriverConfigured(name, env),
+      isStorageDriverConfigured(name),
     ),
     unconfiguredDrivers: [...unconfiguredDrivers].sort(),
     unresolved: unresolved.sort((a, b) => a.id.localeCompare(b.id)),

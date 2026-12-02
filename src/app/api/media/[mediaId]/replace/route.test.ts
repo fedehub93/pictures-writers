@@ -111,9 +111,6 @@ describe("POST /api/media/[mediaId]/replace", () => {
     root = await mkdtemp(path.join(tmpdir(), "media-replace-route-"));
     driver = createLocalStorageDriver({ root });
     storage.driver = driver;
-    // No test in this suite talks to a provider; a row recorded against
-    // UploadThing is deliberately unconfigured here.
-    vi.stubEnv("UPLOADTHING_TOKEN", "");
   });
 
   afterEach(async () => {
@@ -332,9 +329,7 @@ describe("POST /api/media/[mediaId]/replace", () => {
     await expect(driver.deletePrefix("tmp/")).resolves.toBe(0);
   });
 
-  it("replaces successfully and reports the cleanup as skipped when the previous provider is not configured", async () => {
-    vi.stubEnv("UPLOADTHING_TOKEN", "");
-
+  it("replaces successfully and reports the cleanup as skipped when the previous driver is gone", async () => {
     const mediaId = randomUUID();
     const legacy = await db.media.create({
       data: {

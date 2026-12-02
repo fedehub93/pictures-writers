@@ -163,16 +163,10 @@ describe("attachments and avatars on the Installation's own domain", () => {
 
     previousEnv = {
       MEDIA_STORAGE_LOCAL_ROOT: process.env.MEDIA_STORAGE_LOCAL_ROOT,
-      MEDIA_STORAGE_DRIVER: process.env.MEDIA_STORAGE_DRIVER,
-      UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
       NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     };
 
     process.env.MEDIA_STORAGE_LOCAL_ROOT = root;
-    // The environment still names the provider with no token; only the saved
-    // choice can make the upload land on disk.
-    process.env.MEDIA_STORAGE_DRIVER = "uploadthing";
-    process.env.UPLOADTHING_TOKEN = "";
     process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
     await setStorageDriverSetting("local");
   });
@@ -655,7 +649,7 @@ describe("attachments and avatars on the Installation's own domain", () => {
     ).toBe(false);
   });
 
-  it("redirects a provider-backed avatar with a short, never immutable cache", async () => {
+  it("answers 404 for an avatar whose record names the removed provider", async () => {
     const key = `default/${randomUUID()}/1/avatar.png`;
     const remoteUrl = "https://provider.test/f/avatar.png";
     storedKeys.push(key);
@@ -676,13 +670,11 @@ describe("attachments and avatars on the Installation's own domain", () => {
       deliveryContext(`/files/${key}`),
     );
 
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(remoteUrl);
-    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
-    expect(response.headers.get("cache-control")).not.toContain("immutable");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
   });
 
-  it("redirects an attachment recorded at an older /media address without calling it a loop", async () => {
+  it("answers 404 for an attachment recorded against a removed driver", async () => {
     const key = `default/${randomUUID()}/1/report.pdf`;
     storedKeys.push(key);
 
@@ -702,11 +694,8 @@ describe("attachments and avatars on the Installation's own domain", () => {
       deliveryContext(`/files/${key}`),
     );
 
-    expect(response.status).toBe(302);
-    expect(response.headers.get("location")).toBe(
-      "http://localhost/media/legacy/report.pdf",
-    );
-    expect(response.headers.get("cache-control")).toBe("public, max-age=300");
+    expect(response.status).toBe(404);
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it("refuses a public-origin file at the reserve while an internal upload succeeds", async () => {
@@ -773,7 +762,7 @@ describe("attachments and avatars on the Installation's own domain", () => {
     await expect(listFiles(root)).resolves.toEqual([internalResult.value.key]);
   });
 
-  it("reports an attachment whose driver is not configured instead of losing it", async () => {
+  it("reports an attachment whose driver the product no longer offers instead of losing it", async () => {
     const key = `default/${randomUUID()}/1/report.pdf`;
     storedKeys.push(key);
 
@@ -789,16 +778,16 @@ describe("attachments and avatars on the Installation's own domain", () => {
     });
 
     const report = await auditMediaLibrary({
-      env: { ...process.env, UPLOADTHING_TOKEN: "" },
+      env: { ...process.env },
       localRoot: root,
     });
 
     expect(report.unresolved).toContainEqual({
       id: file.id,
-      reason: "driver-unconfigured",
+      reason: "unknown-driver",
     });
     expect(report.drivers).toContainEqual(
-      expect.objectContaining({ driver: "uploadthing" }),
+      expect.objectContaining({ driver: "unknown" }),
     );
   });
 });
