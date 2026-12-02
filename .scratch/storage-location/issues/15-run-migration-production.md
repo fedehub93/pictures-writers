@@ -4,7 +4,7 @@
 
 **Blocked by:** 11, 12, 14
 
-**Status:** ready-for-human
+**Status:** done
 
 - [x] The sweep reports zero residuals and every existing Media answers on its canonical address.
 - [x] The re-home moves all 720 plus every attachment and avatar, and no key, revision or address changed.
