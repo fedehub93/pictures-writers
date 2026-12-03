@@ -105,7 +105,7 @@
     "@trpc/client": "^11.36.1",
     "@trpc/server": "^11.36.1",
     "@trpc/tanstack-react-query": "^11.36.1",
-    "@xyflow/react": "^12.12.1",
+    "@xyflow/react": "^13.0.3",
     "axios": "^1.22.0",
     "better-auth": "^1.7.25",
     "class-variance-authority": "^0.7.1",
