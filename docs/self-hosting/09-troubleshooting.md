@@ -261,7 +261,7 @@ Non usare `migrate reset` in produzione.
 
 **Causa:** in Coolify una variabile può essere marcata **Locked** per impedirne la copia accidentale; il valore resta disponibile al container ma non è leggibile dalla UI.
 
-**Rimedio:** recuperala dal password manager o dal provider (Stripe, UploadThing, Resend, ecc.) e ruotala se il valore è perso. Vedi `appendice-a-variabili-ambiente.md`.
+**Rimedio:** recuperala dal password manager o dal provider (Stripe, Resend, ecc.) e ruotala se il valore è perso. Vedi `appendice-a-variabili-ambiente.md`.
 
 ---
 
@@ -356,43 +356,49 @@ Webhook non arrivato o fallito. Controlla Stripe → Webhooks → eventi; riprov
 
 ---
 
-## 7. Media e UploadThing
+## 7. Media e storage locale
 
-### 403 / CORS sull'upload
+### Upload rifiutato
 
-- Dominio non consentito nell'app UploadThing.
-- Token errato.
-- Cookie/auth non presenti (route protetta).
+- Sessione admin assente o scaduta: la route è protetta.
+- File oltre il limite: 4 MB per un'immagine, 16 MB per ogni altro tipo.
+- Tipo non classificabile, quota esaurita (`MEDIA_QUOTA_EXCEEDED`) o riserva per l'origine pubblica esaurita (`PUBLIC_ORIGIN_RESERVE_EXCEEDED`).
+- Cartella sparita mentre il dialog era aperto (`MEDIA_FOLDER_NOT_FOUND`).
 
-**Rimedio:** verifica `UPLOADTHING_TOKEN`, allowed origins, sessione admin.
+**Rimedio:** il codice nella risposta dice quale caso è. Per la quota libera spazio con una cancellazione definitiva o alza `mediaQuotaMb`; per il tipo controlla MIME ed estensione.
 
 ### Immagine caricata ma non visibile
 
-- URL `ufs.sh` bloccato da CSP/proxy.
-- Rewrite `/assets/:id` non funzionante.
-- File cancellato.
+- File assente dal volume: root sbagliato o volume non montato.
+- Un file che sparisce dopo un redeploy significa che il volume punta a una directory effimera.
+- Una `Media` senza `StoredFile`: l'audit la riporta come `no-stored-file`.
+- Un indirizzo `/assets/<key>` o di un provider non risolve più: quella forma risponde `404`.
+
+**Rimedio:** controlla il mount con `docker inspect <APP_CONTAINER> --format '{{json .Mounts}}'`, esegui `npm run media:audit` e verifica che `NEXT_PUBLIC_APP_URL` punti a questa istanza se il controllo degli indirizzi interroga il server sbagliato.
 
 ### `sharp` non genera il placeholder
 
-- Errore di rete nel fetch dell'immagine remota.
-- Binario sharp mancante/sbagliato.
+- Binario sharp mancante o sbagliato per linux-arm64.
+- Sorgente locale illeggibile o non decodificabile.
 - L'errore è silenziato (fallback a un pixel): controlla i log.
+
+**Rimedio:** reinstalla le dipendenze per la piattaforma giusta; `npm run media:audit` e `npm run media:repair-checksums` riportano il file illeggibile.
 
 ### Media locale: 404, header o Range sbagliati
 
-- Verifica il driver registrato sulla riga: un Media `local` deve essere servito da `/media/<key>`; un Media storico con indirizzo assoluto non passa dalla route e va direttamente al provider.
 - `404` su un Media locale: file assente dal volume o root sbagliato. Controlla `MEDIA_STORAGE_LOCAL_ROOT` nel container e il mount (`docker inspect <APP_CONTAINER> --format '{{json .Mounts}}'`).
-- Un file caricato che sparisce dopo un redeploy significa che il volume non è montato o punta a una directory effimera.
 - `Range`/`HEAD`: la route locale risponde `Accept-Ranges: bytes` e `206` per una richiesta parziale. Se manca, un proxy davanti all'app sta intercettando la richiesta.
+- Un Media servito con un indirizzo assoluto o con un'altra forma: la route serve solo `/media/<key>`, quindi quel file non è raggiungibile dalla route.
 
 ### L'audit segnala Media non risolti
 
 Esegui `npm run media:audit` e leggi il motivo accanto all'id. Campi e significato completo del report sono in `08-operations-runbook.md` §4bis.6; in sintesi, il rimedio per ogni motivo:
 
-- `driver-unconfigured`: rimetti il token o ripristina la configurazione del driver. Gli URL assoluti rispondono ancora, ma delete e backfill non possono toccare quei file.
+- `unknown-driver`: la riga nomina un driver che questa build non implementa (tipicamente il provider rimosso). Non c'è un token da rimettere: indaga la riga e ripuliscila a mano.
+- `driver-unconfigured`: oggi non può verificarsi, perché l'unico driver è `local` ed è sempre configurato; se compare, la build e il dato non sono allineati.
 - `object-missing`: ripristina il volume o correggi `MEDIA_STORAGE_LOCAL_ROOT`.
 - `no-storage-key`: ispeziona la riga; non cancellarla finché i byte non sono recuperati.
-- `unknown-driver`: torna alla build che conosce il driver o migra la riga.
+- `no-stored-file`: il record della posizione manca; l'audit resta rosso finché la riga non viene ricostruita.
 
 Gli oggetti orfani (`orphaned`) non fanno fallire il comando: sono file sul volume che nessuna riga locale contabilizza. Vanno ispezionati prima di cancellarli.
 
@@ -420,9 +426,9 @@ La fonte è la riga `Integration` nel DB, non solo `NEXT_RESEND_KEY`. Vai in **A
 
 ### Allegati inbound non salvati
 
-- UploadThing token errato.
+- Scrittura sul volume locale fallita: permessi, disco pieno o root sbagliato.
 - Limite dimensione.
-- Errore di rete.
+- Errore di rete nel download dall'URL del provider di posta.
 
 ---
 

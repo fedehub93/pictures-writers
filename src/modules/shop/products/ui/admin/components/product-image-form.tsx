@@ -139,9 +139,9 @@ export const ProductImageForm = ({
             <Button
               type="button"
               disabled={isPending}
-              onClick={() => onOpen("selectAsset", getImage)}
+              onClick={() => onOpen("selectMedia", getImage)}
             >
-              Select asset
+              Select Media
             </Button>
           </div>
         ) : (

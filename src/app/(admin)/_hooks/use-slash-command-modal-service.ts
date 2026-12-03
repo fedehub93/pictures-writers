@@ -20,7 +20,7 @@ export const useAdminSlashCommandModalService =
 
     return {
       openImagePicker: (onSelect) => {
-        onOpen("selectAsset", (media: MediaCover) => {
+        onOpen("selectMedia", (media: MediaCover) => {
           onSelect({ src: media.url, alt: media.altText || "" });
         });
       },

@@ -6,7 +6,7 @@ Questa cartella contiene il piano completo, passo per passo, per spostare **Pict
 >
 > Il documento è stato scritto il **20 ottobre 2026** sullo stato del repository di allora. Rileggi sempre le sezioni "Verifica" prima di eseguire un comando in produzione.
 >
-> **Aggiornamento (novembre 2026):** lo storage dei media non è più solo UploadThing. Il driver `local` è selezionabile da **Admin → Media** e vale per i nuovi upload, mentre ogni file registra il driver che lo ha scritto: la libreria mista è una **transizione**, non lo stato finale. Il percorso documentato (backfill della posizione per le installazioni esistenti, sweep degli indirizzi, relink, riparazione dei checksum, re-home, purge) porta i Media storici su disco e poi libera il provider, nell'ordine descritto in `08-operations-runbook.md` §4bis. Il diagramma racconta la migrazione di ottobre; per lo stato attuale leggi `docs/media.md` e `08-operations-runbook.md` §4bis.
+> **Aggiornamento (dicembre 2026):** la libreria media è interamente sul volume locale della VPS. Il driver del provider è stato rimosso e la consegna passa dalla route dell'applicazione (`GET /media/<key>`); nessun Media dipende più da un servizio esterno. Il percorso con cui i Media storici sono stati spostati, il provider liberato e il token rimosso resta in `08-operations-runbook.md` §4bis e in `docs/media.md`. Il diagramma racconta la migrazione di ottobre e la sua destinazione attuale; per lo stato attuale leggi `docs/media.md`.
 
 ---
 
@@ -22,13 +22,13 @@ Vercel (Next.js serverless)                Traefik / Let's Encrypt (Coolify)
    │                                          │
    ├── NeonDB (Postgres + pooler)             ├── Next.js 16 (container, `next start`)
    ├── UploadThing (file)                     ├── PostgreSQL 18 (container, rete interna)
-   ├── Stripe / Resend / SendGrid             ├── UploadThing (file esterni)
+   ├── Stripe / Resend / SendGrid             ├── Volume media locale (`/data/media`)
    ├── Google Tag Manager / reCAPTCHA         ├── Stripe / Resend / SendGrid (invariati)
    └── cron-job.org (scheduler)               ├── GTM / reCAPTCHA (invariati)
                                               └── cron-job.org oppure cron della VPS
 ```
 
-**Cosa resta esterno e non va migrato:** Stripe (checkout e webhook), Resend/SendGrid (email), Google Tag Manager/Analytics, Google reCAPTCHA e cron-job.org restano invariati. I Media già su UploadThing possono restare lì oppure essere spostati sul volume locale con l'ordine documentato (backfill della posizione, sweep degli indirizzi, re-home, purge); la scelta resta reversibile in entrambe le direzioni (vedi `docs/media.md` e `08-operations-runbook.md` §4bis).
+**Cosa resta esterno e non va migrato:** Stripe (checkout e webhook), Resend/SendGrid (email), Google Tag Manager/Analytics, Google reCAPTCHA e cron-job.org restano invariati. I Media non sono più esterni: stanno sul volume della VPS e la loro copia off-site è l'archivio del volume (vedi `docs/media.md` e `08-operations-runbook.md` §4bis.5).
 
 **Cosa cambia:** il processo Node che esegue Next.js, il database PostgreSQL, il reverse proxy/TLS e il sistema di deploy.
 
@@ -84,7 +84,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 7. **`package-lock.json` è generato con npm 12.0.2, ma su Nixpacks non puoi installare npm 12.** npm 12 richiede Node ≥ 24.15 e il nixpkgs pinnato da Nixpacks fornisce 24.10.0: `npm install -g npm@12.0.2` fallisce con `EBADENGINE`. Usa l'npm incluso in Node con `npm ci --include=dev` (il lockfile è `lockfileVersion: 3`). Inoltre Nixpacks imposta `NODE_ENV=production`: `--include=dev` è necessario, altrimenti il build non trova TypeScript/Tailwind e a runtime manca la Prisma CLI. `NPM_CONFIG_PRODUCTION=false` non serve.
 8. **Una sola istanza.** La cache ISR di Next è locale (`in-memory` + disco). Con più repliche senza cache handler condiviso vedresti contenuti vecchi. Tieni **1 replica** (vedi ADR-0001).
 9. **Server Actions + rolling update.** L'app usa le Server Actions. Imposta una `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` stabile in build, altrimenti durante un deploy con due container sovrapposti le action della vecchia pagina possono fallire.
-10. **I Media non richiedono una migrazione.** Lo storage è selezionabile: i Media esistenti restano su UploadThing con i loro indirizzi, i nuovi possono andare su un volume locale. Se scegli `local`, il volume va montato e incluso nel backup (vedi `08-operations-runbook.md` §4bis.4–4bis.5).
+10. **I Media vivono sul volume locale della VPS.** Non c'è più un provider di storage: la libreria è interamente su disco, la consegna passa da `GET /media/<key>` e il volume va incluso nel backup (vedi `08-operations-runbook.md` §4bis.4–4bis.5). Un'Installazione nata prima del passaggio ha spostato i Media con il percorso documentato in §4bis.
 
 ---
 
@@ -97,7 +97,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 | [`00-step-by-step.md`](./00-step-by-step.md) | **La guida lineare da seguire: fase 0 → 9, comandi, gate e collegamenti** | **Per primo** |
 | [`01-analisi-e-piano.md`](./01-analisi-e-piano.md) | Inventario completo di cosa gira oggi, dipendenze, segreti, decisioni, cronologia | Come reference, non è un passo operativo |
 | [`02-vps-hardening.md`](./02-vps-hardening.md) | Creazione CAX21, SSH, firewall, swap, Docker, hardening | Fase 1 |
-| [`03-coolify-postgres.md`](./03-coolify-postgres.md) | Installazione Coolify, dashboard, progetto, PostgreSQL 18, backup | Fase 2–3 |
+| [`03-coolify-postgres.md`](./03-coolify-postgres.md) | Installazione Coolify, dashboard, progetto, PostgreSQL 18, dump notturno off-site e restore dal bucket | Fase 2–3 |
 | [`04-deploy-applicazione.md`](./04-deploy-applicazione.md) | Deploy Next.js su Coolify, Nixpacks, env, migrazioni, build, ARM | Fase 4 |
 | [`05-migrazione-database.md`](./05-migrazione-database.md) | Dump da Neon, restore su Postgres locale, verifica, switch | Fase 8 |
 | [`06-cutover-dns.md`](./06-cutover-dns.md) | Timeline, DNS, TLS, Vercel, Cloudflare, rollback | Fase 6 |
@@ -119,7 +119,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 - Accesso al pannello Vercel (per esportare le variabili d'ambiente di produzione).
 - Accesso al pannello Neon (per il dump e il branch di test).
 - Accesso al DNS del dominio (Cloudflare, Aruba, Register, ecc.).
-- Accesso a Stripe, Resend, UploadThing, Google reCAPTCHA (per verificare le configurazioni).
+- Accesso a Stripe, Resend, Google reCAPTCHA (per verificare le configurazioni).
 - Una chiave SSH (meglio se già esistente).
 - Un password manager dove mettere le variabili sensibili.
 - Possibilmente una finestra di basso traffico per la fase C (database).
@@ -142,7 +142,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 ## 8. Aspetti legali e privacy (GDPR)
 
 - Hetzner diventa un **nuovo sub-processor**: se la privacy policy del sito elenca Vercel/Neon come fornitori, va aggiornata (Hetzner Cloud, location Germania/Finlandia, UE).
-- I backup del database contengono dati personali (utenti, contatti email, submission): vanno cifrati a riposo e conservati con accesso limitato. Preferisci bucket S3 privati e, se possibile, cifratura lato client.
+- I backup del database contengono dati personali (utenti, contatti email, submission): vanno cifrati a riposo e conservati con accesso limitato. Oggi il dump sta in un bucket R2 privato con token limitato al bucket e retention di 14 giorni: la cifratura è quella at-rest di R2, quella lato client non è implementata, e il rischio residuo (utenti, contatti e token di sessione in chiaro) è scritto in `03-coolify-postgres.md` §4.6.
 - Conserva il DPA/accordo di trattamento con Hetzner e con gli altri provider.
 - Non conservare dump contenenti PII sul disco della VPS più del necessario.
 

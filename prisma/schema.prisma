@@ -53,9 +53,9 @@ model Settings {
   /// src/modules/media/lib/quota.ts; the migration carries the same literal.
   publicOriginReserveMb Int @default(512)
 
-  /// Active storage driver for new uploads ("local" or "uploadthing"). NULL
-  /// means no choice was made yet and the environment decides, so an existing
-  /// Installation keeps writing where it always has.
+  /// Active storage driver for new uploads. Only "local" is known today; a
+  /// stored value this build no longer offers is treated as absent, so an
+  /// upgrade never breaks uploads. NULL means no choice was made.
   storageDriver String?
 
   /// [Scripts]

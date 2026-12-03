@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import sharp from "sharp";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MediaType, ProductType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
@@ -29,51 +29,6 @@ import {
   StorageObjectNotFoundError,
   type StorageDriver,
 } from "../storage/types";
-import { createUploadThingStorageDriver } from "../storage/uploadthing";
-
-const uploadThing = vi.hoisted(() => ({
-  fake: undefined as
-    | {
-        api: import("../storage/uploadthing").UploadThingApi;
-        fetch: typeof fetch;
-        putLegacyObject: (
-          key: string,
-          bytes: Uint8Array<ArrayBuffer>,
-          contentType: string,
-        ) => void;
-      }
-    | undefined,
-}));
-
-// Deletion resolves a legacy row through the provider, so the fake is injected
-// at the same seam the storage contract suite uses: the UploadThing client.
-vi.mock("uploadthing/server", async () => {
-  const { createFakeUploadThingApi } = await import(
-    "@/modules/media/server/storage/__tests__/fake-uploadthing"
-  );
-  const fake = createFakeUploadThingApi();
-  uploadThing.fake = fake;
-
-  return {
-    UTApi: class {
-      uploadFiles = fake.api.uploadFiles;
-      deleteFiles = fake.api.deleteFiles;
-      getFileUrls = fake.api.getFileUrls;
-      listFiles = fake.api.listFiles;
-    },
-  };
-});
-
-function remoteDriver(): StorageDriver {
-  if (!uploadThing.fake) {
-    throw new Error("The fake UploadThing client was not installed.");
-  }
-
-  return createUploadThingStorageDriver(
-    uploadThing.fake.api,
-    uploadThing.fake.fetch,
-  );
-}
 
 async function createPng(
   background = { r: 40, g: 120, b: 200 },
@@ -240,83 +195,6 @@ describe("media archive, restore and deletion", () => {
     ).resolves.toBeNull();
   });
 
-  it("removes the renditions of a legacy row whose original is a provider file key", async () => {
-    const mediaId = randomUUID();
-    const originalKey = `legacy-${randomUUID()}`;
-    const renditionKey = `${mediaId}/1/320.avif`;
-    const originalBytes = new Uint8Array([1, 2, 3]);
-    const renditionBytes = new Uint8Array([4, 5, 6]);
-
-    uploadThing.fake!.putLegacyObject(originalKey, originalBytes, "image/png");
-    // A rendition written by the app is addressed by its customId; the
-    // pre-seam original has none, so only its exact key can find it.
-    await remoteDriver().put(renditionKey, renditionBytes, "image/avif");
-
-    const media = await db.media.create({
-      data: {
-        id: mediaId,
-        name: "Legacy image with renditions",
-        type: MediaType.IMAGE,
-        revision: 1,
-        archivedAt: new Date(),
-        renditions: [
-          {
-            key: renditionKey,
-            width: 320,
-            height: 200,
-            bytes: renditionBytes.byteLength,
-            format: "avif",
-          },
-        ],
-        storedFile: {
-          create: {
-            key: originalKey,
-            driver: "uploadthing",
-            remoteUrl: `https://fake-app.ufs.sh/f/${originalKey}`,
-            contentType: "image/png",
-            size: originalBytes.byteLength,
-          },
-        },
-      },
-    });
-    mediaIds.push(media.id);
-
-    const result = await deleteMediaPermanentlyBatch({
-      active: { driver, name: "local" },
-      mediaIds: [media.id],
-      env: { UPLOADTHING_TOKEN: "fake-token" },
-    });
-
-    expect(result.cleanup).toEqual([{ mediaId, status: "removed" }]);
-    const remote = remoteDriver();
-    await expect(remote.get(originalKey)).rejects.toBeInstanceOf(
-      StorageObjectNotFoundError,
-    );
-    await expect(remote.get(renditionKey)).rejects.toBeInstanceOf(
-      StorageObjectNotFoundError,
-    );
-  });
-
-  it("removes a legacy original by its provider file key", async () => {
-    const key = `legacy-${randomUUID()}`;
-    const media = await createLegacyMedia(key);
-
-    const result = await deleteMediaPermanentlyBatch({
-      active: { driver, name: "local" },
-      mediaIds: [media.id],
-      env: { UPLOADTHING_TOKEN: "fake-token" },
-    });
-
-    expect(result.deleted).toBe(1);
-    expect(result.cleanup).toEqual([{ mediaId: media.id, status: "removed" }]);
-    await expect(
-      db.media.findUnique({ where: { id: media.id } }),
-    ).resolves.toBeNull();
-    await expect(remoteDriver().get(key)).rejects.toBeInstanceOf(
-      StorageObjectNotFoundError,
-    );
-  });
-
   it("refuses permanent deletion when content still references the Media", async () => {
     const { media } = await createImageMedia();
     const post = await createPostVersion(media.id);
@@ -376,7 +254,7 @@ describe("media archive, restore and deletion", () => {
     ).rejects.toBeInstanceOf(MediaNotFoundError);
   });
 
-  it("deletes a mixed selection through the driver recorded on each row", async () => {
+  it("removes the whole revision directory of a local Media", async () => {
     const { media: local } = await createImageMedia();
     await archiveMedia(local.id);
 
@@ -385,35 +263,18 @@ describe("media archive, restore and deletion", () => {
     const staleKey = `default/${local.id}/2/original`;
     await driver.put(staleKey, new Uint8Array([9, 9, 9]), "image/png");
 
-    const flat = await createLegacyMedia(`legacy-flat-${randomUUID()}`);
-    const namespaced = await createLegacyMedia(
-      `${randomUUID()}/1/original`,
-    );
-
     const result = await deleteMediaPermanentlyBatch({
       active: { driver, name: "local" },
-      mediaIds: [local.id, flat.id, namespaced.id],
-      env: { UPLOADTHING_TOKEN: "fake-token" },
+      mediaIds: [local.id],
+      env: {},
     });
 
-    expect(result.deleted).toBe(3);
-    expect(
-      new Map(result.cleanup.map((entry) => [entry.mediaId, entry.status])),
-    ).toEqual(
-      new Map([
-        [local.id, "removed"],
-        [flat.id, "removed"],
-        [namespaced.id, "removed"],
-      ]),
-    );
-
+    expect(result.deleted).toBe(1);
+    expect(result.cleanup).toEqual([{ mediaId: local.id, status: "removed" }]);
     await expect(
-      db.media.findMany({
-        where: { id: { in: [local.id, flat.id, namespaced.id] } },
-      }),
-    ).resolves.toEqual([]);
+      db.media.findUnique({ where: { id: local.id } }),
+    ).resolves.toBeNull();
 
-    // Every byte under the local Media's prefix is gone...
     await expect(driver.deletePrefix(`default/${local.id}/`)).resolves.toBe(0);
     await expect(driver.get(local.key!)).rejects.toBeInstanceOf(
       StorageObjectNotFoundError,
@@ -421,25 +282,16 @@ describe("media archive, restore and deletion", () => {
     await expect(driver.get(staleKey)).rejects.toBeInstanceOf(
       StorageObjectNotFoundError,
     );
-
-    // ...and both legacy key shapes were removed from the provider.
-    const remote = remoteDriver();
-    for (const legacy of [flat, namespaced]) {
-      await expect(remote.get(legacy.key!)).rejects.toBeInstanceOf(
-        StorageObjectNotFoundError,
-      );
-    }
   });
 
-  it("deletes the rows and reports the object when the legacy provider is not configured", async () => {
+  it("skips a Media whose record names the removed provider without aborting the batch", async () => {
     const { media: local } = await createImageMedia();
     await archiveMedia(local.id);
-    const legacy = await createLegacyMedia(`legacy-${randomUUID()}`);
+    const legacy = await createRemovedProviderMedia(`legacy-${randomUUID()}`);
 
     const result = await deleteMediaPermanentlyBatch({
       active: { driver, name: "local" },
       mediaIds: [local.id, legacy.id],
-      // No UploadThing token: the row's driver cannot be reached here.
       env: {},
     });
 
@@ -451,16 +303,13 @@ describe("media archive, restore and deletion", () => {
       result.cleanup.find((entry) => entry.mediaId === legacy.id),
     ).toMatchObject({
       status: "skipped",
-      reason: expect.stringContaining("not configured"),
+      reason: expect.stringContaining('unknown storage driver "uploadthing"'),
     });
 
     await expect(
       db.media.findMany({ where: { id: { in: [local.id, legacy.id] } } }),
     ).resolves.toEqual([]);
     await expect(driver.deletePrefix(`default/${local.id}/`)).resolves.toBe(0);
-
-    // The provider object stays behind on purpose, and the report says so.
-    await expect(remoteDriver().get(legacy.key!)).resolves.toBeDefined();
   });
 
   it("skips a Media whose recorded driver is unknown without aborting the batch", async () => {
@@ -569,25 +418,22 @@ describe("media archive, restore and deletion", () => {
     return { ...media, key };
   }
 
-  async function createLegacyMedia(
-    key: string,
-    bytes = new Uint8Array([1, 2, 3]),
-  ) {
-    uploadThing.fake!.putLegacyObject(key, bytes, "application/pdf");
+  async function createRemovedProviderMedia(key: string) {
+    const bytes = new Uint8Array([1, 2, 3]);
 
     const media = await db.media.create({
       data: {
-        name: "Legacy provider document",
+        name: "Removed provider document",
         type: MediaType.FILE,
         revision: 1,
         archivedAt: new Date(),
-        // The one-time location backfill recorded a pre-seam row as an
-        // UploadThing file with the absolute address it still carries.
+        // A row from before the provider was removed still records its name
+        // and the absolute address it carried.
         storedFile: {
           create: {
             key,
             driver: "uploadthing",
-            remoteUrl: `https://fake-app.ufs.sh/f/${encodeURIComponent(key)}`,
+            remoteUrl: `https://cdn.example.test/f/${encodeURIComponent(key)}`,
             contentType: "application/pdf",
             size: bytes.byteLength,
           },

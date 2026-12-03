@@ -93,22 +93,6 @@ export function mediaDeliveryAddress(
 }
 
 /**
- * The provider address of one rendition, read from the manifest entry that
- * names its key. Delivery redirects a remote rendition through this, so it
- * never asks the provider to resolve a key.
- */
-export function mediaRenditionAddress(
-  row: Pick<MediaAddressRow, "renditions">,
-  key: string,
-): string | null {
-  return (
-    mediaRenditionLocations(row.renditions).find(
-      (rendition) => rendition.key === key,
-    )?.url ?? null
-  );
-}
-
-/**
  * The projection a content surface needs: the address composer's columns plus
  * the identity and facts a card renders. A caller maps it through
  * `withMediaUrl`, so the composer's inputs never reach a component.

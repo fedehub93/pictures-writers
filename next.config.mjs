@@ -5,20 +5,10 @@ import {
   MEDIA_DEVICE_SIZES,
   MEDIA_IMAGE_SIZES,
   MEDIA_IMAGE_QUALITIES,
-  UPLOADTHING_FILE_ORIGIN,
-  UPLOADTHING_FILE_PATH,
 } from "./src/modules/media/lib/image-ladder.mjs";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async rewrites() {
-    return [
-      {
-        source: "/assets/:id",
-        destination: `${UPLOADTHING_FILE_ORIGIN}${UPLOADTHING_FILE_PATH}:id`,
-      },
-    ];
-  },
   async redirects() {
     return [
       {
@@ -39,7 +29,7 @@ const nextConfig = {
     ];
   },
   images: {
-    // Media is delivered from the storage provider's CDN by a pure loader: no
+    // Media is delivered from the local volume by a pure loader: no
     // `/_next/image` route, no remote patterns and no on-VPS resizing. The
     // ladder is shared with the media processor so the loader only ever asks
     // for widths that exist.

@@ -1,6 +1,6 @@
 # Spec: Media library browsing — single control row, load-more and sorting
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Problem Statement
 
@@ -142,3 +142,17 @@ Not automated: the scroll-to-top on sort change, the remount-driven selection re
 - Sorting by name should be case-insensitive so that a filename's casing does not split the alphabet; sorting by size must use the stored-file record, because the Media row no longer stores size.
 - The header's count read intentionally ignores the sort. The grid's read includes it, so changing the order starts a new list from the first block while the count stays warm.
 - Verification for the implementer: the repository's lint, typecheck, test suite, production agent build and documentation-citation check all pass, and the manual browser probe covers the sort scroll, the selection reset and the URL round-trip.
+
+## Comments
+
+**2026-12-03 — closed.**
+
+Delivered by the six tickets in this spec, from the single header row (`9be2bda4`) to the
+documentation pass and browser probe (`6f75ed5b`, `c25028d2`). Ticket 01's rehome-banner box stays
+unboxed: the agent database had no pending rehome, so the banner rendered `null` and the check did
+not run; the reason is recorded in that ticket. Status set to done so an epic whose tickets are all
+complete no longer reads as open work.
+
+Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
+`npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
+305 files / 2728 tests passed. The feature's browser probe is in ticket 06.

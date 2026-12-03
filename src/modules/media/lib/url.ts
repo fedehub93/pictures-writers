@@ -1,12 +1,4 @@
-import {
-  LEGACY_ASSET_PREFIX,
-  MEDIA_PATH_PREFIX,
-  UPLOADTHING_APP_PATH,
-  UPLOADTHING_FILE_ORIGIN,
-  UPLOADTHING_FILE_PATH,
-} from "./image-ladder.mjs";
-
-const UPLOADTHING_HOST_SUFFIXES = [".ufs.sh", "utfs.io"];
+import { MEDIA_PATH_PREFIX } from "./image-ladder.mjs";
 
 export interface ParsedSrc {
   url: URL;
@@ -27,37 +19,6 @@ export function serializeSrc(url: URL, absolute: boolean): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-function matchesHost(
-  hostname: string,
-  suffixes: readonly string[],
-): boolean {
-  const host = hostname.toLowerCase();
-
-  return suffixes.some(
-    (suffix) => host === suffix.replace(/^\./, "") || host.endsWith(suffix),
-  );
-}
-
-export function isUploadThingUrl(url: URL): boolean {
-  return matchesHost(url.hostname, UPLOADTHING_HOST_SUFFIXES);
-}
-
-/**
- * Origin a browser will actually fetch an UploadThing image from. Legacy
- * relative `/assets/<key>` URLs are rewritten by the loader to the `.ufs.sh`
- * origin, while modern images use either `.ufs.sh` or `utfs.io`; callers must
- * preconnect to the effective origin instead of assuming a single hostname.
- */
-export function getUploadThingOrigin(src: string): string | null {
-  const { url, absolute } = parseSrc(src);
-
-  if (!absolute && url.pathname.startsWith(LEGACY_ASSET_PREFIX)) {
-    return UPLOADTHING_FILE_ORIGIN;
-  }
-
-  return absolute && isUploadThingUrl(url) ? url.origin : null;
-}
-
 /**
  * Only browser-fetchable rendition URLs are allowed into an `<img src>`. The
  * token that carries them is client input, so reject data/blob/javascript
@@ -74,11 +35,6 @@ export function isSafeRenditionUrl(value: string): boolean {
   }
 }
 
-/**
- * Legacy Media rows may not carry a `key`. Their URL still identifies the
- * object when it is one of the shapes the storage seam understands, which is
- * enough to read them back during the metadata backfill.
- */
 function safeDecode(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -87,29 +43,16 @@ function safeDecode(value: string): string {
   }
 }
 
+/**
+ * The storage key an address names. Every stored file is addressed through the
+ * canonical `/media/<key>` shape; an address in another shape is not one of the
+ * Installation's files.
+ */
 export function storageKeyFromMediaUrl(src: string): string | null {
-  const { url, absolute } = parseSrc(src);
+  const { url } = parseSrc(src);
 
   if (url.pathname.startsWith(MEDIA_PATH_PREFIX + "/")) {
     return safeDecode(url.pathname.slice(MEDIA_PATH_PREFIX.length + 1));
-  }
-
-  if (url.pathname.startsWith(LEGACY_ASSET_PREFIX)) {
-    return safeDecode(url.pathname.slice(LEGACY_ASSET_PREFIX.length));
-  }
-
-  if (absolute && isUploadThingUrl(url)) {
-    if (url.pathname.startsWith(UPLOADTHING_FILE_PATH)) {
-      return safeDecode(url.pathname.slice(UPLOADTHING_FILE_PATH.length));
-    }
-
-    // The older `/a/<appId>/<fileKey>` shape names the same file key.
-    if (url.pathname.startsWith(UPLOADTHING_APP_PATH)) {
-      const segments = url.pathname.split("/");
-      const key = segments[3];
-
-      if (segments.length === 4 && key) return safeDecode(key);
-    }
   }
 
   return null;

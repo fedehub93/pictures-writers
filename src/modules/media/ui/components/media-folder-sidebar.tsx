@@ -208,7 +208,7 @@ export const MediaFolderSidebar = () => {
             </AlertDialogTitle>
             <AlertDialogDescription>
               Only an empty folder can be deleted. Move its Media and remove its
-              subfolders first; this refusal protects organized assets.
+              subfolders first; this refusal keeps the library organized.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

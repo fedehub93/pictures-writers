@@ -27,15 +27,13 @@ import { storedFilePath } from "@/modules/media/lib/file-path";
 import { mediaRenditionLocations } from "@/modules/media/lib/renditions";
 import { parseSrc } from "@/modules/media/lib/url";
 
-import { auditMediaLibrary, mediaAuditExitCode } from "../media-audit";
 import {
   addressSweepExitCode,
   formatAddressSweepReport,
   sweepStorageAddresses,
 } from "../address-sweep";
-import type { StorageEnvironment } from "../storage/driver";
 
-const PROVIDER_ORIGIN = "https://fake-app.ufs.sh/f/";
+const PROVIDER_ORIGIN = "https://cdn.example.test/f/";
 
 function providerUrl(key: string): string {
   return `${PROVIDER_ORIGIN}${key}`;
@@ -62,7 +60,6 @@ interface RemoteAttachment {
 
 describe("sweepStorageAddresses", () => {
   let root: string;
-  let env: StorageEnvironment;
   let mediaIds: string[];
   let pageRootIds: string[];
   let regionIds: string[];
@@ -80,10 +77,6 @@ describe("sweepStorageAddresses", () => {
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), "media-address-sweep-"));
-    env = {
-      MEDIA_STORAGE_LOCAL_ROOT: root,
-      UPLOADTHING_TOKEN: "fake-token",
-    };
 
     mediaIds = [];
     pageRootIds = [];
@@ -824,14 +817,6 @@ describe("sweepStorageAddresses", () => {
       orderBy: { id: "asc" },
     });
     expect(filesAfter).toEqual(filesBefore);
-
-    const audit = await auditMediaLibrary({
-      env,
-      localRoot: root,
-      mediaIds: [media.mediaId],
-    });
-    expect(audit.unresolved).toEqual([]);
-    expect(mediaAuditExitCode(audit)).toBe(0);
   });
 
   it("reports zero changes on a second run", async () => {
@@ -1070,7 +1055,7 @@ describe("sweepStorageAddresses", () => {
   it("reports an address it cannot resolve by field and count", async () => {
     await seedEveryField();
     const missingKey = `missing-${randomUUID()}`;
-    const missing = providerUrl(missingKey);
+    const missing = `/media/${missingKey}`;
 
     const unresolvedRoot = await db.pageRoot.create({
       data: { slug: `sweep-unresolved-${randomUUID()}` },

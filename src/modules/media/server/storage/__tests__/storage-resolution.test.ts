@@ -15,30 +15,18 @@ afterEach(async () => {
 });
 
 describe("resolveActiveStorageDriver", () => {
-  it("uses the saved setting over the environment", async () => {
+  it("resolves the one implementation the product offers", async () => {
     await setStorageDriverSetting("local");
 
     const resolved = await resolveActiveStorageDriver({
-      MEDIA_STORAGE_DRIVER: "uploadthing",
       MEDIA_STORAGE_LOCAL_ROOT: "/tmp/media",
     });
 
     expect(resolved.name).toBe("local");
   });
 
-  it("uses the environment when the owner never touched the setting", async () => {
-    await setStorageDriverSetting(null);
-
-    const resolved = await resolveActiveStorageDriver({
-      MEDIA_STORAGE_DRIVER: "local",
-      MEDIA_STORAGE_LOCAL_ROOT: "/tmp/media",
-    });
-
-    expect(resolved.name).toBe("local");
-  });
-
-  it("uses local disk when neither the setting nor the environment names one", async () => {
-    await setStorageDriverSetting(null);
+  it("treats a removed driver setting as absent rather than failing uploads", async () => {
+    await setStorageDriverSetting("uploadthing");
 
     const resolved = await resolveActiveStorageDriver({});
 
@@ -61,20 +49,11 @@ describe("resolveActiveStorageDriver", () => {
 });
 
 describe("getStorageDriverChoice", () => {
-  it("reports UploadThing unavailable while no token is configured", async () => {
+  it("reports the active driver", async () => {
     await setStorageDriverSetting(null);
 
-    await expect(getStorageDriverChoice({})).resolves.toEqual({
+    await expect(getStorageDriverChoice()).resolves.toEqual({
       active: "local",
-      uploadThingAvailable: false,
     });
-  });
-
-  it("reports UploadThing available once a token is configured", async () => {
-    await setStorageDriverSetting("local");
-
-    await expect(
-      getStorageDriverChoice({ UPLOADTHING_TOKEN: "secret" }),
-    ).resolves.toEqual({ active: "local", uploadThingAvailable: true });
   });
 });

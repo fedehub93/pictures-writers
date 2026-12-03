@@ -1,6 +1,6 @@
 # Spec: Scalable free digital download
 
-**Status:** ready-for-agent  
+**Status:** done
 **Feature slug:** `scalable-digital-download`
 
 ---
@@ -78,3 +78,17 @@ The public modal renders the linked form through the form builder's visual field
 - The `EmailContactInteraction` table has a unique constraint on `[contactId, interactionType]`. Choosing distinct interaction types per form is what allows one contact to download multiple assets.
 - The public download API (`/api/products/download`) already accepts any `EBOOK` format, so it can be reused without change.
 - The thank-you/download page under `/shop/[categorySlug]/download` is already generic enough to be reused; only copy may need to be generalized.
+
+## Comments
+
+**2026-12-03 — closed.**
+
+Delivered by the five tickets in this spec, from the database and admin plumbing (`f0792c71`) to
+the form-builder fields in the modal (`ad7e94bb`). The legacy ebook flow was removed in
+`5acb9222`; no ticket in the epic remains open. Status set to done so an epic whose tickets are all
+complete no longer reads as open work.
+
+Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
+`npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
+305 files / 2728 tests passed. The feature's last ticket recorded 158 files / 1311 tests at its own
+landing.

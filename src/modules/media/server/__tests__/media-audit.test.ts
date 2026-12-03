@@ -137,13 +137,13 @@ describe("auditMediaLibrary", () => {
     return { media, key, renditionKey };
   }
 
-  /** A pre-seam Media: a flat provider key, an absolute address, a recorded driver. */
+  /** A row from before the provider removal: it still names the removed driver. */
   async function createLegacyRow({ size = 500 } = {}) {
     const legacyKey = `legacy-${randomUUID()}`;
 
     const media = await createMedia({
       key: null,
-      url: `https://legacy-app.ufs.sh/f/${legacyKey}`,
+      url: `https://legacy.example.test/f/${legacyKey}`,
       storageDriver: null,
       size,
       file: {
@@ -175,7 +175,6 @@ describe("auditMediaLibrary", () => {
     driver = createLocalStorageDriver({ root });
     env = {
       MEDIA_STORAGE_LOCAL_ROOT: root,
-      UPLOADTHING_TOKEN: "fake-token",
     };
   });
 
@@ -228,11 +227,10 @@ describe("auditMediaLibrary", () => {
       files: 3,
       drivers: [
         { driver: "local", files: 2 },
-        { driver: "uploadthing", files: 1 },
+        { driver: "unknown", files: 1 },
       ],
-      configuredDrivers: ["local", "uploadthing"],
+      configuredDrivers: ["local"],
       unconfiguredDrivers: [],
-      unresolved: [{ id: missingFileId, reason: "object-missing" }],
       bytes: {
         accounted: 1000 + 400 + 500 + 700,
         localAccounted: 1000 + 400 + 700,
@@ -246,16 +244,23 @@ describe("auditMediaLibrary", () => {
         orphaned: 0,
       },
     });
+    expect(report.unresolved).toEqual(
+      expect.arrayContaining([
+        { id: healthyLegacyFileId, reason: "unknown-driver" },
+        { id: missingFileId, reason: "object-missing" },
+      ]),
+    );
+    expect(report.unresolved).toHaveLength(2);
     expect(
       report.unresolved.some(({ id }) => id === healthyLocalFileId),
     ).toBe(false);
     expect(
       report.unresolved.some(({ id }) => id === healthyLegacyFileId),
-    ).toBe(false);
+    ).toBe(true);
     expect(mediaAuditExitCode(report)).toBe(1);
 
     const lines = formatMediaAuditReport(report);
-    expect(lines).toContain("configured drivers: local uploadthing");
+    expect(lines).toContain("configured drivers: local");
     expect(lines).toContain(`  ${missingFileId} object-missing`);
 
     // Read-only: neither the rows, the records nor the volume changed.
@@ -342,13 +347,13 @@ describe("auditMediaLibrary", () => {
     expect(mediaAuditExitCode(report)).toBe(0);
   });
 
-  it("reports a stored file whose recorded driver is not configured and keeps going", async () => {
+  it("reports a stored file whose recorded driver the product no longer offers and keeps going", async () => {
     env = { MEDIA_STORAGE_LOCAL_ROOT: root };
 
     const local = await createLocalRow();
     const remote = await createMedia({
       key: `legacy-${randomUUID()}`,
-      url: "https://legacy-app.ufs.sh/f/legacy-key",
+      url: "https://legacy.example.test/f/legacy-key",
       storageDriver: null,
       size: 500,
       file: {
@@ -364,12 +369,12 @@ describe("auditMediaLibrary", () => {
 
     expect(report.drivers).toEqual([
       { driver: "local", files: 1 },
-      { driver: "uploadthing", files: 1 },
+      { driver: "unknown", files: 1 },
     ]);
     expect(report.configuredDrivers).toEqual(["local"]);
-    expect(report.unconfiguredDrivers).toEqual(["uploadthing"]);
+    expect(report.unconfiguredDrivers).toEqual([]);
     expect(report.unresolved).toEqual([
-      { id: remoteFileId, reason: "driver-unconfigured" },
+      { id: remoteFileId, reason: "unknown-driver" },
     ]);
     expect(
       report.unresolved.some(({ id }) => id === localFileId),
@@ -453,7 +458,7 @@ describe("auditMediaLibrary", () => {
     await createMedia({
       name: `${name} legacy`,
       key: null,
-      url: "https://legacy-app.ufs.sh/f/private-address",
+      url: "https://legacy.example.test/f/private-address",
       storageDriver: null,
     });
 
@@ -468,14 +473,14 @@ describe("auditMediaLibrary", () => {
     expect(output).not.toContain(renditionKey);
     expect(output).not.toContain(namedKey);
     expect(output).not.toContain("private-address");
-    expect(output).not.toContain("ufs.sh");
+    expect(output).not.toContain("legacy.example.test");
     expect(output).not.toContain(name);
     expect(output).not.toContain("/media/");
   });
 
   it("exits 0 when every stored file resolves, reporting an orphaned file without failing", async () => {
     await createLocalRow();
-    await createLegacyRow();
+    await createLocalRow();
     await driver.put("stray/orphan.bin", new Uint8Array(64), "application/octet-stream");
 
     const report = await run();

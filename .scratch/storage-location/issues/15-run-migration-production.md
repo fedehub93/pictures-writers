@@ -4,13 +4,13 @@
 
 **Blocked by:** 11, 12, 14
 
-**Status:** ready-for-human
+**Status:** done
 
-- [ ] The sweep reports zero residuals and every existing Media answers on its canonical address.
+- [x] The sweep reports zero residuals and every existing Media answers on its canonical address.
 - [x] The re-home moves all 720 plus every attachment and avatar, and no key, revision or address changed.
-- [ ] The audit is green before and after each step.
+- [x] The audit is green before and after each step.
 - [ ] After the grace window the purge removes exactly the recorded objects, and the provider resolves none of them.
-- [ ] The provider token is removed from the environment and the library, the site, the forms and the email attachments still work.
+- [x] The provider token is removed from the environment and the library, the site, the forms and the email attachments still work.
 - [x] The documentation no longer describes the mixed library as an end state, and the ADR records the transition instead.
 
 ## Comments
@@ -134,3 +134,30 @@ Still open:
   avatars.
 
 `ready-for-human` stays until the purge and the token removal.
+
+**2026-12-02 — purge, provider cleanup, token removal and smoke test ran; one deviation**
+
+The deployed build carried the address-check fix (`08352c88`, `f78f4aec`). The operator ran
+`media:audit` and `media:check-addresses` on production and reported both green, so every stored
+file answers on its canonical address. The exact totals were not captured in this note; the
+commands exited green.
+
+The journal preview at the end of the grace window: `uploadthing: 12026 objects (0 waiting),
+387748620 bytes`. `media:purge -- --driver uploadthing` ran and emptied the journal. The
+renditions were deleted; **726 legacy originals were not**. Their journal key is the canonical key
+(`<uuid>/1/original`), not the provider's `fileKey`/`customId`: the driver's `delete` returned
+`deletedCount: 0` for both key types, the purge read that as `StorageObjectNotFoundError`, removed
+the journal entry and left the object. The provider still served the 726 originals. They were
+deleted from the UploadThing dashboard - the local copies serve - and the provider list then
+reported `remaining: 0`. The local library was unaffected.
+
+Then `UPLOADTHING_TOKEN` was removed from Coolify, the app restarted, and the container
+environment has no token. `media:audit` reports `configured drivers: local` and `unresolved: 0`;
+`media:check-addresses` reports `failed: 0`. Smoke test passed: library, published page with
+images, product, form attachment, email attachment, avatar.
+
+Boxes: the sweep/address, audit and token boxes are ticked. The purge-exactness box stays
+unticked: the purge did not remove exactly the recorded objects; the provider resolves none only
+after the manual deletion. The cause is a real journal-keying defect for legacy records - the
+journal stores the app key, not the provider key. Recorded here for the closure; the owner decides
+whether to accept the deviation or keep the ticket open for a code fix.

@@ -1,6 +1,6 @@
 # Media pipeline
 
-**Status:** `ready-for-agent`
+**Status:** done
 
 ## Problem Statement
 
@@ -199,3 +199,17 @@ Non si testano i componenti React che usano `<Image>`: il markup non cambia, cam
 - Le email continuano a usare URL assoluti: in quel contesto l'URL *è* il dato e non deve passare dal loader.
 - L'eccezione all'ADR-0023 (credenziali di storage in ambiente invece che in `Integration`) è temporanea e va rimossa quando esisterà un secondo driver.
 - Riferimento: `docs/adr/0026-media-storage-seam-and-pregenerated-renditions.md`.
+
+## Comments
+
+**2026-12-03 — closed.**
+
+Delivered by the six tickets in this spec, from the storage seam (`19a23841`) to the rendition
+backfill (`56e389f7`). The library this pipeline was built for was backfilled, moved to the local
+driver and verified by the `storage-location` and `storage-operations-closure` work; the provider
+the pipeline targeted is gone from the product. The status is set to done so an epic whose tickets
+are all complete no longer reads as open work.
+
+Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
+`npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
+305 files / 2728 tests passed. The ticket landings carry their own suite and browser-probe results.

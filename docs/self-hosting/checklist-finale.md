@@ -19,7 +19,7 @@ Data: ________  Operatore: ________  Dominio: ________  VPS IP: ________
 - [ ] `Settings.siteUrl` verificato: ______________________________
 - [ ] Finestra di manutenzione scelta: __________________________
 - [ ] Backup Hetzner attivo (se previsto).
-- [ ] Bucket S3 per backup creato e validato in Coolify.
+- [ ] Bucket S3 per i backup creati e validati in Coolify: `pw-media-backup` per il volume media e `pw-db-backup` per il dump del database.
 
 ---
 

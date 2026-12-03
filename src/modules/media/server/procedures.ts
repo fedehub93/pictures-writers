@@ -40,9 +40,9 @@ import {
 import {
   archiveMediaBatch,
   deleteMediaPermanentlyBatch,
-  MediaNotFoundError,
   moveMediaToFolder,
   restoreMediaBatch,
+  updateMedia,
 } from "./media-service";
 import { getMediaStorageDetails } from "./media-quota";
 import { pendingRehome, planRehomeRun } from "./rehome";
@@ -359,27 +359,15 @@ export const mediaRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
-      const existing = await db.media.findUnique({
-        where: { id: input.id },
-        select: { id: true },
-      });
-
-      if (!existing) {
-        throw toMediaTrpcError(new MediaNotFoundError(input.id));
-      }
-
-      // Only the editable identity fields: the old REST update spread the
-      // whole body, which let a caller rewrite url, key or archivedAt.
-      const updated = await db.media.update({
-        where: { id: input.id },
-        data: {
+      try {
+        return await updateMedia({
+          id: input.id,
           name: input.name,
-          altText: input.altText || null,
-        },
-        select: mediaLibraryRowSelect,
-      });
-
-      return mediaLibraryItem(updated);
+          altText: input.altText,
+        });
+      } catch (error) {
+        throw toMediaTrpcError(error);
+      }
     }),
 
   archive: permissionProcedure(PERMISSIONS.MEDIA_UPDATE)

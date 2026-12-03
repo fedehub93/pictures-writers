@@ -109,7 +109,7 @@ describe("POST /api/media", () => {
     const response = await POST(
       request({
         key: "uploads/legacy.pdf",
-        url: "https://ghhc7ejbae.ufs.sh/f/legacy.pdf",
+        url: "https://cdn.example.test/f/legacy.pdf",
         name: "Legacy",
         type: MediaType.FILE,
         size: 1234,

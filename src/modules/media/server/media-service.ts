@@ -6,6 +6,7 @@ import { MediaType, StoredFileKind, type Prisma } from "@/generated/prisma";
 
 import { db } from "@/shared/lib/db";
 import { isForeignKeyConstraintError } from "@/shared/lib/prisma-errors";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 
 import {
   mediaLibraryItem,
@@ -639,8 +640,8 @@ export async function createMediaFromUpload({
     );
 
     // The uploaded object was only the processing input. Best-effort removal
-    // keeps the storage tier clean; legacy UploadThing file keys are not
-    // addressable by customId and simply stay behind.
+    // keeps the storage tier clean; a pre-seam key that cannot be addressed by
+    // the current driver simply stays behind.
     if (!source.key.startsWith(prefix)) {
       await driver.delete(source.key).catch(() => undefined);
     }
@@ -1084,6 +1085,56 @@ export async function moveMediaToFolder({
   }
 
   return media.length;
+}
+
+export interface UpdateMediaInput {
+  id: string;
+  name: string;
+  /** A string sets the alt text, `null` clears it, `undefined` leaves it as it is. */
+  altText?: string | null;
+}
+
+/**
+ * Edits the fields an editor may change on a Media: its name and its alt text.
+ *
+ * The alt text is published, so a change revalidates the pages that embed it
+ * through the same path every other content update uses: a published relation
+ * (a post cover, a product cover) reads the Media's alt text on every render,
+ * and a Media can sit on any surface, so the whole site is invalidated. A
+ * rename, or an edit that sends no alt text, stays in the library and
+ * invalidates nothing.
+ */
+export async function updateMedia({
+  id,
+  name,
+  altText,
+}: UpdateMediaInput): Promise<MediaLibraryItem> {
+  const existing = await db.media.findUnique({
+    where: { id },
+    select: { id: true, altText: true },
+  });
+
+  if (!existing) throw new MediaNotFoundError(id);
+
+  // An absent alt text keeps the stored one; only an explicit empty string or
+  // null clears it. A caller that renames cannot wipe a published description.
+  const previousAltText = existing.altText || null;
+  const nextAltText =
+    altText === undefined ? previousAltText : altText || null;
+
+  // Only the editable identity fields: the old REST update spread the whole
+  // body, which let a caller rewrite url, key or archivedAt.
+  const updated = await db.media.update({
+    where: { id },
+    data: { name, altText: nextAltText },
+    select: mediaLibraryRowSelect,
+  });
+
+  if (previousAltText !== nextAltText) {
+    revalidateContent("all");
+  }
+
+  return mediaLibraryItem(updated);
 }
 
 /**

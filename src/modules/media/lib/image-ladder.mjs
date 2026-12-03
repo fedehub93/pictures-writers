@@ -56,17 +56,5 @@ export const MEDIA_MAX_SOURCE_EDGE = 1920;
 /** Width of the generated blur placeholder. */
 export const MEDIA_BLUR_WIDTH = 20;
 
-/** UploadThing CDN origin used to resolve legacy `/assets/<id>` URLs. */
-export const UPLOADTHING_FILE_ORIGIN = "https://ghhc7ejbae.ufs.sh";
-
-export const UPLOADTHING_FILE_PATH = "/f/";
-
-/**
- * UploadThing's older address shape: `/a/<appId>/<fileKey>`. The current shape
- * is `/f/<fileKey>`; both name the same object by its provider file key.
- */
-export const UPLOADTHING_APP_PATH = "/a/";
-
-export const LEGACY_ASSET_PREFIX = "/assets/";
-
+/** The one public prefix a stored Media answers under. */
 export const MEDIA_PATH_PREFIX = "/media";

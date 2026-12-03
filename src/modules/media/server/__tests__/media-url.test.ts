@@ -16,7 +16,7 @@ describe("isOwnMediaUrl", () => {
     expect(isOwnMediaUrl("https://other.test/media/cover.jpg", SITE)).toBe(
       false,
     );
-    expect(isOwnMediaUrl("https://fake-app.ufs.sh/f/abc", SITE)).toBe(false);
+    expect(isOwnMediaUrl("https://cdn.example.test/f/abc", SITE)).toBe(false);
   });
 });
 
@@ -39,8 +39,8 @@ describe("absoluteMediaUrl", () => {
     expect(absoluteMediaUrl(src, SITE)).toBe(src);
   });
 
-  it("leaves a provider URL untouched, because it answers directly", () => {
-    const src = "https://fake-app.ufs.sh/f/abc";
+  it("leaves an external absolute address untouched, because it answers directly", () => {
+    const src = "https://cdn.example.test/f/abc";
 
     expect(absoluteMediaUrl(src, SITE)).toBe(src);
   });

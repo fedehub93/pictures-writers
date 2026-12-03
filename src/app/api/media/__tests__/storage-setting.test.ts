@@ -109,15 +109,9 @@ describe("the storage choice in the media library", () => {
     root = await mkdtemp(path.join(tmpdir(), "media-storage-setting-"));
     previousEnv = {
       MEDIA_STORAGE_LOCAL_ROOT: process.env.MEDIA_STORAGE_LOCAL_ROOT,
-      MEDIA_STORAGE_DRIVER: process.env.MEDIA_STORAGE_DRIVER,
-      UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
     };
 
     process.env.MEDIA_STORAGE_LOCAL_ROOT = root;
-    // The environment still names UploadThing, so only the saved choice can
-    // make the upload land on disk.
-    process.env.MEDIA_STORAGE_DRIVER = "uploadthing";
-    process.env.UPLOADTHING_TOKEN = "";
   });
 
   afterEach(async () => {
@@ -135,7 +129,6 @@ describe("the storage choice in the media library", () => {
 
   it("writes a new upload to local disk when the Installation never chose a driver", async () => {
     await resetStorageDriverSetting();
-    delete process.env.MEDIA_STORAGE_DRIVER;
 
     const response = await postMedia(
       multipartRequest(await createPng(), "Fresh installation"),
@@ -190,7 +183,7 @@ describe("the storage choice in the media library", () => {
     expect(bytes.byteLength).toBe(media.size);
   });
 
-  it("replaces a file on local disk while the environment still names UploadThing", async () => {
+  it("replaces a file on local disk", async () => {
     await setStorageDriverSetting("local");
 
     const created = await postMedia(
@@ -390,8 +383,7 @@ describe("the storage choice in the media library", () => {
     const media = await response.json();
     mediaIds.push(media.id);
 
-    // The environment still names UploadThing with no token: only the setting
-    // saved a moment earlier can make this upload land on disk.
+    // The setting saved a moment earlier is what the next upload reads.
     expect(response.status).toBe(200);
     expect(media.storageDriver).toBe("local");
   });
@@ -405,8 +397,9 @@ describe("the storage choice in the media library", () => {
     const media = await response.json();
     mediaIds.push(media.id);
 
-    // The owner now chooses UploadThing: new uploads would go there, but the
-    // Media stored a second earlier must keep resolving through local disk.
+    // The owner saves the removed provider: it is treated as absent, so new
+    // uploads stay on local disk and the Media stored a second earlier keeps
+    // resolving through it.
     await setStorageDriverSetting("uploadthing");
 
     const served = await getMedia(

@@ -6,23 +6,20 @@
  * truth for what "a driver" means.
  */
 
-export const STORAGE_DRIVERS = ["local", "uploadthing"] as const;
+export const STORAGE_DRIVERS = ["local"] as const;
 
 export type StorageDriverName = (typeof STORAGE_DRIVERS)[number];
 
 /** Human labels for the admin-facing choice. */
 export const STORAGE_DRIVER_LABELS: Record<StorageDriverName, string> = {
   local: "Local disk",
-  uploadthing: "UploadThing",
 };
 
 /**
- * The media library's view of the choice: the driver the next upload will use,
- * and whether UploadThing can be offered at all.
+ * The media library's view of the choice: the driver the next upload will use.
  */
 export interface StorageDriverChoice {
   active: StorageDriverName;
-  uploadThingAvailable: boolean;
 }
 
 /**
@@ -36,4 +33,14 @@ export function parseStorageDriver(value: unknown): StorageDriverName | null {
     (STORAGE_DRIVERS as readonly string[]).includes(value)
     ? (value as StorageDriverName)
     : null;
+}
+
+/**
+ * The driver an Installation writes with, read from the setting it stored. A
+ * name this build no longer offers — including a provider removed from the
+ * product — is treated as absent, so an upgrade never strands uploads on a
+ * driver that is gone.
+ */
+export function storageDriverNameFromSetting(value: unknown): StorageDriverName {
+  return parseStorageDriver(value) ?? STORAGE_DRIVERS[0];
 }

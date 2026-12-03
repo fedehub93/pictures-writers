@@ -6,10 +6,10 @@ import {
   rewriteAddressesInString,
 } from "../address-rewrite";
 
-const PROVIDER = "https://fake-app.ufs.sh/f/";
+const RECORDED_ORIGIN = "https://cdn.example.test/f/";
 
-function providerUrl(key: string): string {
-  return `${PROVIDER}${key}`;
+function recordedUrl(key: string): string {
+  return `${RECORDED_ORIGIN}${key}`;
 }
 
 describe("canonicalMediaAddress", () => {
@@ -24,7 +24,7 @@ describe("canonicalMediaAddress", () => {
           height: 480,
           bytes: 400,
           format: "webp",
-          url: "https://fake-app.ufs.sh/f/default/media-1/1/720.webp",
+          url: recordedUrl("default/media-1/1/720.webp"),
         },
       ],
     });
@@ -32,7 +32,7 @@ describe("canonicalMediaAddress", () => {
     expect(address).toMatch(
       /^\/media\/default\/media-1\/1\/original\?mt=/,
     );
-    expect(address).not.toContain("ufs.sh");
+    expect(address).not.toContain("cdn.example.test");
   });
 
   it("leaves out a rendition the original key cannot own", () => {
@@ -46,7 +46,7 @@ describe("canonicalMediaAddress", () => {
           height: 480,
           bytes: 400,
           format: "webp",
-          url: "https://fake-app.ufs.sh/f/media-1/1/720.webp",
+          url: recordedUrl("media-1/1/720.webp"),
         },
       ],
     });
@@ -65,13 +65,13 @@ describe("canonicalMediaAddress", () => {
           height: 480,
           bytes: 400,
           format: "webp",
-          url: "https://fake-app.ufs.sh/f/media-1/1/720.webp",
+          url: recordedUrl("media-1/1/720.webp"),
         },
       ],
     });
 
     expect(address).toMatch(/^\/media\/media-1\/1\/original\?mt=/);
-    expect(address).not.toContain("ufs.sh");
+    expect(address).not.toContain("cdn.example.test");
   });
 });
 
@@ -81,7 +81,7 @@ describe("rewriteAddressesInString", () => {
       fileId: "file-1",
       key: "default/media-1/1/original",
       role: "MEDIA",
-      remoteUrl: providerUrl("default/media-1/1/original"),
+      remoteUrl: recordedUrl("default/media-1/1/original"),
       media: {
         revision: 1,
         archived: false,
@@ -90,9 +90,9 @@ describe("rewriteAddressesInString", () => {
     },
   ]);
 
-  it("rewrites a provider address and leaves an external link alone", () => {
+  it("rewrites a recorded address and leaves an external link alone", () => {
     const result = rewriteAddressesInString(
-      `<img src="${providerUrl("default/media-1/1/original")}"><a href="https://example.com/about">About</a>`,
+      `<img src="${recordedUrl("default/media-1/1/original")}"><a href="https://example.com/about">About</a>`,
       index,
     );
 
@@ -106,25 +106,25 @@ describe("rewriteAddressesInString", () => {
 
   it("leaves a canonical address alone and reports an unknown one", () => {
     const result = rewriteAddressesInString(
-      `/media/default/media-1/1/original and ${providerUrl("missing-key")}`,
+      "/media/default/media-1/1/original and /media/missing-key",
       index,
     );
 
     expect(result.value).toBe(
-      `/media/default/media-1/1/original and ${providerUrl("missing-key")}`,
+      "/media/default/media-1/1/original and /media/missing-key",
     );
     expect(result.rewritten).toBe(0);
     expect(result.unresolved).toBe(1);
   });
 
   it("rewrites the address each rendition was written with", () => {
-    const renditionProviderUrl = providerUrl("opaque-provider-id");
+    const renditionRecordedUrl = recordedUrl("opaque-provider-id");
     const renditionIndex = buildStoredAddressIndex([
       {
         fileId: "file-1",
         key: "default/media-1/1/original",
         role: "MEDIA",
-        remoteUrl: providerUrl("default/media-1/1/original"),
+        remoteUrl: recordedUrl("default/media-1/1/original"),
         media: {
           revision: 1,
           archived: false,
@@ -135,7 +135,7 @@ describe("rewriteAddressesInString", () => {
               height: 480,
               bytes: 400,
               format: "webp",
-              url: renditionProviderUrl,
+              url: renditionRecordedUrl,
             },
           ],
         },
@@ -143,7 +143,7 @@ describe("rewriteAddressesInString", () => {
     ]);
 
     const result = rewriteAddressesInString(
-      `<img src="${providerUrl("default/media-1/1/original")}" srcset="${renditionProviderUrl} 720w">`,
+      `<img src="${recordedUrl("default/media-1/1/original")}" srcset="${renditionRecordedUrl} 720w">`,
       renditionIndex,
     );
 
@@ -153,7 +153,7 @@ describe("rewriteAddressesInString", () => {
     expect(result.value).toContain(
       'srcset="/media/default/media-1/1/720.webp 720w"',
     );
-    expect(result.value).not.toContain("fake-app.ufs.sh");
+    expect(result.value).not.toContain("cdn.example.test");
     expect(result.rewritten).toBe(2);
     expect(result.unresolved).toBe(0);
     expect(result.fileIds).toEqual(["file-1", "file-1"]);
@@ -167,13 +167,13 @@ describe("rewriteAddressesInString", () => {
     expect(second.value).toBe(result.value);
   });
 
-  it("rewrites the legacy /assets/ shape and a flat key", () => {
+  it("no longer rewrites the removed legacy /assets/ shape", () => {
     const legacyIndex = buildStoredAddressIndex([
       {
         fileId: "file-flat",
         key: "flat-provider-key",
         role: "MEDIA",
-        remoteUrl: providerUrl("flat-provider-key"),
+        remoteUrl: recordedUrl("flat-provider-key"),
         media: {
           revision: 1,
           archived: false,
@@ -187,8 +187,8 @@ describe("rewriteAddressesInString", () => {
       legacyIndex,
     );
 
-    expect(result.value).toBe("/media/flat-provider-key");
-    expect(result.rewritten).toBe(1);
+    expect(result.value).toBe("/assets/flat-provider-key");
+    expect(result.rewritten).toBe(0);
     expect(result.unresolved).toBe(0);
   });
 });

@@ -28,7 +28,7 @@ export const MediaCreateAction = ({
   return (
     <Button
       className={className}
-      onClick={() => onOpen("createMediaAsset", undefined, { folderId })}
+      onClick={() => onOpen("createMedia", undefined, { folderId })}
     >
       <Plus />
       Upload Media

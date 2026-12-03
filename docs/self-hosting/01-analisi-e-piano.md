@@ -2,7 +2,7 @@
 
 > **Storico:** questo è lo snapshot pre-migrazione (Vercel + Neon). La produzione attuale è su Hetzner + Coolify con PostgreSQL locale. Tieni questo file solo per capire il contesto della migrazione.
 >
-> **Aggiornamento (novembre 2026):** lo storage dei media non è più solo UploadThing. Il driver `local` è selezionabile e i nuovi upload possono stare su un volume della VPS; ogni file registra il driver che lo ha scritto, quindi la libreria mista è una **transizione** e i Media storici si spostano con un percorso documentato (backfill della posizione, sweep degli indirizzi, re-home, purge). Vale per le voci su UploadThing qui sotto; per lo stato attuale vedi `docs/media.md` e `08-operations-runbook.md` §4bis.
+> **Aggiornamento (dicembre 2026):** lo storage dei media è interamente sul volume locale della VPS e il driver del provider è stato rimosso. La consegna passa da `GET /media/<key>`; i Media storici sono stati spostati e il provider liberato con il percorso documentato in `08-operations-runbook.md` §4bis. Le voci su UploadThing qui sotto sono lo snapshot storico; per lo stato attuale vedi `docs/media.md`.
 
 Questo documento fotografa **tutto ciò che Pictures Writers usava prima della migrazione** e stabilisce cosa andava migrato, cosa resta esterno e cosa poteva rompersi.
 
@@ -84,9 +84,9 @@ Questo documento fotografa **tutto ciò che Pictures Writers usava prima della m
 | `/api/media/*`, `/api/files/*`, `/api/forms/<id>/attachments`, `/api/admin/*`, `/api/settings/*`, `/api/users/*`, `/api/posts`, `/api/products/*`, `/api/invitations/*`, `/api/newsletter/*` | * | sessione/admin | admin e sito |
 | `/api/database/backup/` | GET | **nessuna** | ⚠️ vedi sicurezza |
 
-> **Novembre 2026:** `/api/uploadthing/` non esiste più. Gli upload passano da `/api/media`,
-> `/api/files/*` e `/api/forms/<id>/attachments`; UploadThing sopravvive solo come driver
-> server-side per i Media storici.
+> **Dicembre 2026:** `/api/uploadthing/` non esiste più, e con esso il driver del provider. Gli
+> upload passano da `/api/media`, `/api/files/*` e `/api/forms/<id>/attachments`; lo storage è
+> il volume locale della VPS.
 
 > ⚠️ **Problema di sicurezza preesistente:** l'endpoint `/api/database/backup/` era **pubblico** ed esportava in JSON diverse tabelle (incluse `User` e contatti email). ✅ Risolto: la route è stata rimossa in `a200ba67`. Su Vercel è già raggiungibile. Inoltre, essendo un `GET` senza `dynamic`, Next potrebbe **prerenderizzarlo** durante il build e servirne una fotografia statica. Va rimosso, protetto con `authAdmin()` o marcato `force-dynamic` **prima** del deploy. Non è un problema causato dalla VPS, ma un'occasione per sistemarlo. Vedi §9.
 
@@ -114,10 +114,10 @@ Conseguenza: **il container di build deve raggiungere PostgreSQL**. Non è un de
 - ISR (`revalidate = 86400`) + `revalidatePath` on-demand (ADR-0001). Cache locale dell'istanza.
 - `revalidateContent()` chiama `revalidatePath` su path e layout.
 - Scheduler e automazioni girano **solo** quando un cron chiama gli endpoint. Non ci sono processi in background nel container (il pump di sviluppo è disattivato in produzione).
-- UploadThing: all'epoca il browser caricava i file **direttamente** su UploadThing; il server riceveva solo i metadati. Oggi il browser non carica mai file verso un provider di storage: la libreria media usa il trasporto multipart dell'applicazione (`POST /api/media`), allegati e avatar usano `POST /api/files/*` e i moduli pubblici `POST /api/forms/<id>/attachments`, mentre il server scrive con il driver attivo. Gli allegati inbound di Resend vengono copiati dal server nello stesso storage. UploadThing resta solo come driver server-side finché `UPLOADTHING_TOKEN` è configurato, e i Media storici possono ancora essere letti dal browser sul dominio del provider.
+- Storage media: all'epoca il browser caricava i file **direttamente** su UploadThing; il server riceveva solo i metadati. Oggi il browser non carica mai file verso un provider: la libreria media usa il trasporto multipart dell'applicazione (`POST /api/media`), allegati e avatar usano `POST /api/files/*` e i moduli pubblici `POST /api/forms/<id>/attachments`, mentre il server scrive sul volume locale. Gli allegati inbound di Resend vengono copiati dal server nello stesso storage. Il driver del provider e il suo token non esistono più.
 - Le email escono verso SendGrid/Resend.
 - Stripe: checkout verso Stripe, webhook in ingresso.
-- `sharp` viene usato **solo nei job di processing** (backfill dei metadati ora; generazione delle rendition al momento dell'upload in seguito). Durante una visita la VPS non tocca le immagini: un loader custom di `next/image` serve la rendition già presente sul CDN e ripiega sull'originale.
+- `sharp` viene usato **solo nei job di processing** (backfill dei metadati e generazione delle rendition al momento dell'upload). Durante una visita la VPS non tocca le immagini: un loader custom di `next/image` serve la rendition già presente sul volume locale e ripiega sull'originale.
 - `date-fns-tz` + `Settings.timezone` per scheduling e automazioni.
 
 ### 3.3 Cosa non esiste (e quindi non va migrato)
@@ -125,7 +125,7 @@ Conseguenza: **il container di build deve raggiungere PostgreSQL**. Non è un de
 - Nessun `vercel.json`, nessun Vercel Cron.
 - Nessun uso di `waitUntil`, `after()`, `unstable_cache`, Edge Runtime.
 - Nessun WebSocket/queue esterna.
-- All'epoca nessun filesystem persistente era usato per gli upload (tutto su UploadThing). Oggi il driver `local` può scrivere su un volume della VPS.
+- All'epoca nessun filesystem persistente era usato per gli upload (tutto su UploadThing). Oggi la libreria sta su un volume persistente della VPS.
 - `@vercel/speed-insights` era installato ma commentato; è stato rimosso con la migrazione.
 - `maxDuration` è dichiarato in due route ma su self-hosting viene ignorato (nessun limite serverless: i job possono durare di più).
 - Il vecchio modulo Vercel che esponeva `triggerWebhookBuild` non aveva chiamanti; è stato rimosso. Il pulsante admin "Build website" usa `revalidateContent("all")`. Il campo `Settings.deployWebhookUrl` resta vestigiale: puoi lasciarlo o svuotarlo, non influenza il deploy.
@@ -145,7 +145,6 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `BETTER_AUTH_SECRET` | firma sessioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `SECRETS_ENCRYPTION_KEY` | cifratura credenziali integrazioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `AUTOMATION_CREDENTIALS_KEY` | decrypt credenziali legacy automazioni | ❌ | ✅ | ✅ | copiare identica |
-| `UPLOADTHING_TOKEN` | UploadThing e Media storici | ❌ | ✅ | ✅ | richiesto anche con driver `local` per i Media già sul provider |
 | `STRIPE_API_KEY` | Stripe server | ❌ | ✅ | ✅ | invariato |
 | `STRIPE_WEBHOOK_SECRET` | verifica webhook | ❌ | ✅ | ✅ | invariato se l'endpoint non cambia |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe client | ✅ | ✅ | ❌ | |
@@ -166,8 +165,8 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `NODE_OPTIONS` | memoria build | ✅ | ❌ | ❌ | `--max-old-space-size=3072` |
 | `NIXPACKS_NODE_VERSION` | versione Node | ✅ | ❌ | ❌ | `24` |
 
-> `NEXT_RUNTIME` e `VERCEL_URL` sono variabili interne: non vanno impostate.
-> `VERCEL_URL` è usata solo in `src/trpc/client.tsx`; senza di essa il client usa l'URL relativo nel browser e `http://localhost:3000` sul server. Su una singola VPS `localhost:3000` è corretto dentro il container. Vedi §8 per l'hardening opzionale.
+> `NEXT_RUNTIME` e `VERCEL_URL` erano variabili interne della piattaforma e non vanno impostate.
+> `VERCEL_URL` non è più letta: il client usa l'URL relativo nel browser e `NEXT_PUBLIC_APP_URL` (o `http://localhost:3000`) sul server. Su una singola VPS `localhost:3000` è corretto dentro il container. Vedi §8 per l'hardening opzionale.
 
 ---
 
@@ -233,7 +232,7 @@ Un DB di blog/CMS con qualche migliaio di contatti e immagini remote è tipicame
 - Schema completo + dati.
 - La tabella `_prisma_migrations` (fondamentale: dice a Prisma quali migrazioni sono già applicate).
 - Enum, indici, vincoli, foreign key.
-- **Non** contiene i file dei Media: quelli su UploadThing sono esterni, quelli del driver `local` stanno sul volume e vanno salvati a parte (`08-operations-runbook.md` §4bis.5).
+- **Non** contiene i file dei Media: stanno sul volume locale e vanno salvati a parte (`08-operations-runbook.md` §4bis.5).
 - **Non** contiene i segreti cifrati in chiaro: contiene i blob cifrati con `SECRETS_ENCRYPTION_KEY`.
 
 ### 6.4 Estensioni
@@ -259,11 +258,11 @@ Questo è il modo più sicuro per provare l'app senza duplicare subito il DB.
 |---|---|---|
 | Orchestratore | **Coolify self-hosted** | Interfaccia web, deploy Git, TLS automatico, backup DB, log, rollback. |
 | Build | **Nixpacks** (fallback Dockerfile) | Nessuna modifica al repo, `node_modules` completo (Prisma CLI, sharp, handlebars), meno sorprese. |
-| DB | **PostgreSQL 18** in container Coolify | Coolify 4.4.6 non offre più la 15; Neon (15.19) si migra con dump/restore; rete interna; backup schedulati. |
+| DB | **PostgreSQL 18** in container Coolify | Coolify 4.7.10 non offre più la 15; Neon (15.19) si migra con dump/restore; rete interna; backup schedulati. |
 | DB esposto? | **No** | Solo rete Docker interna. Accesso eccezionale via tunnel SSH. |
 | App replicas | **1** | Cache ISR locale; scheduler con lease ma inutile rischiare. |
 | Cache | **Locale, nessun Redis** | ADR-0001. Redis si aggiunge solo se si scala. |
-| File | **UploadThing o driver locale** | Nessuna migrazione dei Media esistenti; i nuovi upload possono andare su disco. |
+| File | **Volume locale della VPS** | La libreria è su disco; il provider è stato purgato e il suo driver rimosso. |
 | Cron | **cron-job.org invariato** (poi opzionale cron VPS) | Il dominio resta lo stesso: nessuna modifica ai job. |
 | Dominio | **Invariato** | Cookie, webhook, email, SEO, reCAPTCHA. |
 | TLS | **Let's Encrypt via Traefik (Coolify)** | Automatico, rinnovo incluso. |
@@ -328,7 +327,7 @@ Queste modifiche si possono fare **prima** del cutover, in un branch separato, e
 - [ ] Creare un branch Neon `staging` (o `pre-migration`).
 - [ ] Verificare quale dominio è canonical: apex o `www` (guarda `Settings.siteUrl` nel DB e la configurazione Vercel).
 - [ ] Lasciare il TTL dei record DNS a **900 s** (nessuna modifica prima del cutover; propagazione e rollback fino a ~15 minuti).
-- [ ] Verificare le credenziali di Stripe, Resend, UploadThing, reCAPTCHA.
+- [ ] Verificare le credenziali di Stripe, Resend, reCAPTCHA.
 - [ ] Decidere la finestra per il cutover DB (orario di basso traffico).
 - [ ] Leggere `07-test-e-verifica.md` e stampare `checklist-finale.md`.
 - [ ] Non toccare ancora Vercel/Neon.

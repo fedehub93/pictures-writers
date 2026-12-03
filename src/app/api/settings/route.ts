@@ -11,7 +11,6 @@ import {
   parsePublicOriginReserveMb,
 } from "@/modules/media/lib/quota";
 import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
-import { isUploadThingConfigured } from "@/modules/media/server/storage";
 
 export async function PATCH(req: Request) {
   try {
@@ -63,17 +62,7 @@ export async function PATCH(req: Request) {
 
       if (storageDriver === null) {
         return NextResponse.json(
-          { error: 'The storage driver must be "local" or "uploadthing".' },
-          { status: 400 },
-        );
-      }
-
-      if (storageDriver === "uploadthing" && !isUploadThingConfigured()) {
-        return NextResponse.json(
-          {
-            error:
-              "UploadThing cannot be selected while UPLOADTHING_TOKEN is not configured.",
-          },
+          { error: 'The storage driver must be "local".' },
           { status: 400 },
         );
       }

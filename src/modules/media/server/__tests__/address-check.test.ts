@@ -233,55 +233,6 @@ describe("checkMediaAddresses", () => {
     );
   });
 
-  it("counts a remote record's redirect as an answer on its canonical address", async () => {
-    const id = randomUUID();
-    const key = `default/${id}/1/original`;
-    const remoteUrl = "https://cdn.example.test/files/original.png";
-
-    const media = await db.media.create({
-      data: {
-        id,
-        name: "Remote address check fixture",
-        type: MediaType.IMAGE,
-        revision: 1,
-        storedFile: {
-          create: {
-            key,
-            driver: "uploadthing",
-            remoteUrl,
-            contentType: "image/png",
-          },
-        },
-      },
-      include: { storedFile: { select: { id: true } } },
-    });
-    mediaIds.push(media.id);
-
-    const seen: SeenRequest[] = [];
-
-    const report = await checkMediaAddresses({
-      request: deliveryTransport(seen),
-      origin: "http://localhost",
-      storedFileIds: [media.storedFile!.id],
-    });
-
-    expect(report).toEqual({
-      origin: "http://localhost",
-      files: 1,
-      succeeded: 1,
-      failed: 0,
-      firstFailure: null,
-    });
-    expect(seen).toEqual([
-      {
-        address: `/media/${key}`,
-        method: "HEAD",
-        status: 302,
-        contentType: null,
-      },
-    ]);
-  });
-
   it("follows a same-origin redirect to the address that answers", async () => {
     const media = await createLocalMedia();
     const seen: string[] = [];

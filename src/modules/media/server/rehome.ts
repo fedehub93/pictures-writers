@@ -38,6 +38,15 @@ import {
 const DEFAULT_CONTENT_TYPE = "application/octet-stream";
 
 /**
+ * A plain predicate, not a type guard: with one driver the compiler would
+ * otherwise narrow the other branch to `never`, and the seam must keep the
+ * branch a second driver will use.
+ */
+function isLocalDriverName(name: string): boolean {
+  return name === "local";
+}
+
+/**
  * A disk preflight that cannot start must not even copy a byte. These errors
  * carry the plan so the interface can explain the refusal with the same
  * numbers it rendered.
@@ -192,7 +201,7 @@ export async function planRehomeRun({
 }: RehomePlanOptions = {}): Promise<RehomePlan> {
   const active = target ?? (await resolveActiveStorageDriver(env));
   const pending = await pendingRehome(active.name, { fileIds });
-  const configured = isStorageDriverConfigured(active.name, env);
+  const configured = isStorageDriverConfigured(active.name);
 
   // Only a local target can run out of the Installation's own disk. A
   // provider has no volume here; an unknown volume is not "clearly
@@ -232,7 +241,7 @@ export interface RehomeReport {
   failed: RehomeFailure[];
   /** Bytes copied, originals plus renditions. */
   bytesMoved: number;
-  /** Provider objects the run journaled for a later purge. */
+  /** Objects a move abandons on another driver for a later purge. With one driver the run journals none. */
   abandoned: number;
   /** The active driver changed mid-run; the rest are left for the next run. */
   superseded: boolean;
@@ -373,7 +382,7 @@ async function moveStoredFile({
   supplied?: Partial<Record<StorageDriverName, StorageDriver>>;
   fetchImpl: typeof fetch;
 }): Promise<MovedFile | FailedFile> {
-  const nameResolution = resolveMediaDriverName(file.driver, env);
+  const nameResolution = resolveMediaDriverName(file.driver);
   if (!nameResolution.resolved) {
     return { ok: false, reason: "source-unconfigured" };
   }
@@ -498,7 +507,7 @@ async function moveStoredFile({
   const renditionUrls = new Map<string, string>();
 
   try {
-    if (active.name === "local") {
+    if (isLocalDriverName(active.name)) {
       remoteUrl = null;
       for (const rendition of renditions) {
         renditionUrls.set(rendition.key, storedFilePath("MEDIA", rendition.key));
@@ -517,24 +526,24 @@ async function moveStoredFile({
     return { ok: false, reason: "copy-failed" };
   }
 
-  // A local source is removed once the record no longer points at it; a
-  // provider object must survive the redirect hop's cache and the grace
+  // A local source is removed once the record no longer points at it; a source
+  // on another driver must survive the redirect hop's cache and the grace
   // window, so it goes to the journal instead.
-  const abandonedObjects =
-    nameResolution.name === "local"
-      ? []
-      : [
-          {
-            driver: nameResolution.name,
-            key: file.key,
-            size: file.size ?? original.byteLength,
-          },
-          ...renditions.map((rendition, index) => ({
-            driver: nameResolution.name,
-            key: rendition.key,
-            size: rendition.bytes || renditionBytes[index]!.byteLength,
-          })),
-        ];
+  const sourceIsLocal = isLocalDriverName(nameResolution.name);
+  const abandonedObjects = sourceIsLocal
+    ? []
+    : [
+        {
+          driver: nameResolution.name,
+          key: file.key,
+          size: file.size ?? original.byteLength,
+        },
+        ...renditions.map((rendition, index) => ({
+          driver: nameResolution.name,
+          key: rendition.key,
+          size: rendition.bytes || renditionBytes[index]!.byteLength,
+        })),
+      ];
 
   try {
     await db.$transaction(async (tx) => {
@@ -558,7 +567,7 @@ async function moveStoredFile({
         }
       }
 
-      if (active.name !== "local" && copied.length > 0) {
+      if (!isLocalDriverName(active.name) && copied.length > 0) {
         // The key is live on the target again: a journal entry naming it would
         // let the purge delete bytes the library now serves.
         await tx.storagePurgeEntry.deleteMany({
@@ -566,18 +575,16 @@ async function moveStoredFile({
         });
       }
 
-      if (abandonedObjects.length > 0) {
-        for (const object of abandonedObjects) {
-          // A key abandoned twice must take the newer stamp, or the purge's
-          // grace window would start at the first move and expire early.
-          await tx.storagePurgeEntry.upsert({
-            where: {
-              driver_key: { driver: object.driver, key: object.key },
-            },
-            create: object,
-            update: { size: object.size, createdAt: new Date() },
-          });
-        }
+      for (const object of abandonedObjects) {
+        // A key abandoned twice must take the newer stamp, or the purge's
+        // grace window would start at the first move and expire early.
+        await tx.storagePurgeEntry.upsert({
+          where: {
+            driver_key: { driver: object.driver, key: object.key },
+          },
+          create: object,
+          update: { size: object.size, createdAt: new Date() },
+        });
       }
     });
   } catch {
@@ -585,7 +592,7 @@ async function moveStoredFile({
     return { ok: false, reason: "record-failed" };
   }
 
-  if (nameResolution.name === "local") {
+  if (sourceIsLocal) {
     for (const key of copied) {
       try {
         await source.delete(key);
@@ -646,7 +653,7 @@ export async function rehomeStoredFiles({
 
   const supersededCheck =
     isSuperseded ??
-    (async () => (await getActiveStorageDriverName(env)) !== active.name);
+    (async () => (await getActiveStorageDriverName()) !== active.name);
 
   const files = await db.storedFile.findMany({
     where: {

@@ -98,11 +98,11 @@ export const MediaCard = ({
   };
 
   const onHandleEdit = () => {
-    onOpen("editMediaAsset", undefined, { id, name, altText: altText || "" });
+    onOpen("editMedia", undefined, { id, name, altText: altText || "" });
   };
 
   const onHandleReplace = () => {
-    onOpen("replaceMediaAsset", undefined, { id, name, type });
+    onOpen("replaceMedia", undefined, { id, name, type });
   };
 
   const runAction = async <T,>(

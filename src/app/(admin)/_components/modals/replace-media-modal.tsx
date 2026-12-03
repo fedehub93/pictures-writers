@@ -32,7 +32,7 @@ export const ReplaceMediaModal = () => {
   const [isLoading, setIsLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const isModalOpen = isOpen && type === "replaceMediaAsset";
+  const isModalOpen = isOpen && type === "replaceMedia";
 
   const updateFile = (next: File | null) => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -66,7 +66,7 @@ export const ReplaceMediaModal = () => {
       setIsLoading(true);
 
       // The bytes go through the application transport: the server chooses the
-      // active driver, so replacing never needs the UploadThing dropzone.
+      // active driver, so replacing never needs a storage dropzone.
       const formData = new FormData();
       formData.append("file", file);
 

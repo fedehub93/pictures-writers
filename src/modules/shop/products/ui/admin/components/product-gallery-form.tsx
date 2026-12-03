@@ -176,7 +176,7 @@ export const ProductGalleryForm = ({
                   variant="ghost"
                   type="button"
                   size="icon"
-                  onClick={() => onOpen("selectAsset", getImage)}
+                  onClick={() => onOpen("selectMedia", getImage)}
                   disabled={isPending}
                 >
                   <PlusCircle className="h-12 w-12" />

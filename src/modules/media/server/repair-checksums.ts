@@ -19,7 +19,7 @@ import {
 export interface ChecksumRepairFailure {
   /** The stored file's id. Never its key or address. */
   fileId: string;
-  /** The driver the record names, or `uploadthing` for a record that named none. */
+  /** The driver the record names, or `unknown` for a record that named none. */
   driver: string;
   reason: string;
 }

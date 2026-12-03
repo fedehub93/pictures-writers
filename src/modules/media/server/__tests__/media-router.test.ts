@@ -525,8 +525,7 @@ describe("mediaRouter", () => {
       expect(meta.quota.usedBytes).toBeGreaterThanOrEqual(0);
       expect(meta.quota.totalBytes).toBeGreaterThan(0);
       expect(meta.quota.percent).toBeGreaterThanOrEqual(0);
-      expect(["local", "uploadthing"]).toContain(meta.storage.active);
-      expect(typeof meta.storage.uploadThingAvailable).toBe("boolean");
+      expect(meta.storage.active).toBe("local");
       expect(meta.rehome.files).toBeGreaterThanOrEqual(0);
       expect(meta.rehome.bytes).toBeGreaterThanOrEqual(0);
       expect(meta.rehome.unknownFiles).toBeGreaterThanOrEqual(0);

@@ -4,12 +4,11 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import sharp from "sharp";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { MediaType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
-import { MEDIA_RENDITION_WIDTHS } from "@/modules/media/lib/image-ladder.mjs";
 import { resolveMediaImageSource } from "@/modules/media/lib/image-loader";
 import { mediaDeliveryAddress } from "@/modules/media/lib/media-address";
 import {
@@ -27,40 +26,6 @@ import type {
 } from "../storage/driver";
 import { createLocalStorageDriver } from "../storage/local";
 import type { StorageDriver } from "../storage/types";
-import { createUploadThingStorageDriver } from "../storage/uploadthing";
-
-const uploadThing = vi.hoisted(() => ({
-  fake: undefined as
-    | {
-        api: import("../storage/uploadthing").UploadThingApi;
-        fetch: typeof fetch;
-        putLegacyObject: (
-          key: string,
-          bytes: Uint8Array<ArrayBuffer>,
-          contentType: string,
-        ) => void;
-      }
-    | undefined,
-}));
-
-// The backfill resolves a legacy row through the provider, so the fake is
-// injected at the same seam the storage contract suite uses: the client.
-vi.mock("uploadthing/server", async () => {
-  const { createFakeUploadThingApi } = await import(
-    "@/modules/media/server/storage/__tests__/fake-uploadthing"
-  );
-  const fake = createFakeUploadThingApi();
-  uploadThing.fake = fake;
-
-  return {
-    UTApi: class {
-      uploadFiles = fake.api.uploadFiles;
-      deleteFiles = fake.api.deleteFiles;
-      getFileUrls = fake.api.getFileUrls;
-      listFiles = fake.api.listFiles;
-    },
-  };
-});
 
 function sha256(bytes: Uint8Array<ArrayBuffer>): string {
   return createHash("sha256").update(bytes).digest("hex");
@@ -107,7 +72,6 @@ function delay(ms: number): Promise<void> {
 describe("backfillMediaRenditions", () => {
   let root: string;
   let localDriver: StorageDriver;
-  let remoteDriver: StorageDriver;
   let active: ResolvedStorageDriver;
   let env: StorageEnvironment;
   let mediaIds: string[];
@@ -160,27 +124,6 @@ describe("backfillMediaRenditions", () => {
     return media;
   }
 
-  /** A pre-seam row: a flat provider key, an absolute URL and no recorded driver. */
-  async function createLegacyRemoteImage(bytes: Uint8Array<ArrayBuffer>) {
-    const legacyKey = `legacy-${randomUUID()}`;
-    uploadThing.fake!.putLegacyObject(legacyKey, bytes, "image/png");
-
-    const media = await createMedia({
-      key: null,
-      url: `/assets/${legacyKey}`,
-      storageDriver: null,
-      record: {
-        key: legacyKey,
-        driver: "uploadthing",
-        remoteUrl: `https://fake-app.ufs.sh/f/${encodeURIComponent(legacyKey)}`,
-        contentType: "image/png",
-        size: bytes.byteLength,
-      },
-    });
-
-    return { media, legacyKey };
-  }
-
   /** A row the local driver wrote: namespaced key, relative address. */
   async function createLocalImage(bytes: Uint8Array<ArrayBuffer>) {
     const id = randomUUID();
@@ -213,23 +156,8 @@ describe("backfillMediaRenditions", () => {
     mediaIds = [];
     root = await mkdtemp(path.join(tmpdir(), "media-renditions-"));
     localDriver = createLocalStorageDriver({ root });
-    remoteDriver = createUploadThingStorageDriver(
-      uploadThing.fake!.api,
-      uploadThing.fake!.fetch,
-    );
     active = { name: "local", driver: localDriver };
-    env = { MEDIA_STORAGE_LOCAL_ROOT: root, UPLOADTHING_TOKEN: "fake-token" };
-  });
-
-  beforeAll(() => {
-    if (!uploadThing.fake) {
-      throw new Error("The fake UploadThing client was not installed.");
-    }
-    vi.stubGlobal("fetch", uploadThing.fake.fetch);
-  });
-
-  afterAll(() => {
-    vi.unstubAllGlobals();
+    env = { MEDIA_STORAGE_LOCAL_ROOT: root };
   });
 
   afterEach(async () => {
@@ -237,92 +165,6 @@ describe("backfillMediaRenditions", () => {
       await db.media.deleteMany({ where: { id: { in: mediaIds } } });
     }
     await rm(root, { recursive: true, force: true });
-  });
-
-  it("generates the full ladder for a legacy image and delivers it through the loader", async () => {
-    const bytes = await createPng();
-    const { media, legacyKey } = await createLegacyRemoteImage(bytes);
-
-    const pending = await db.media.findUniqueOrThrow({
-      where: { id: media.id },
-      include: { storedFile: { select: { key: true } } },
-    });
-    expect(pending.renditions).toBeNull();
-    expect(
-      decodeMediaManifest(
-        new URL(mediaDeliveryAddress(pending), "http://localhost").searchParams.get(
-          MEDIA_MANIFEST_PARAM,
-        ),
-      ),
-    ).toBeNull();
-    expect(resolveMediaImageSource(mediaDeliveryAddress(pending), 720)).toBe(
-      `/media/${legacyKey}`,
-    );
-
-    const report = await run();
-
-    expect(report).toMatchObject({
-      scanned: 1,
-      processed: 1,
-      skipped: 0,
-      failed: [],
-      dryRun: false,
-    });
-
-    const row = await db.media.findUniqueOrThrow({
-      where: { id: media.id },
-      include: { storedFile: { select: { key: true } } },
-    });
-    const record = await db.storedFile.findUniqueOrThrow({
-      where: { mediaId: media.id },
-    });
-    const manifest = row.renditions as MediaRendition[];
-
-    expect(record.key).toBe(`default/${media.id}/1/original`);
-    expect(record.contentType).toBe("image/png");
-    expect(row.metadata).toMatchObject({ width: 1000, height: 600 });
-    expect(manifest).toHaveLength(MEDIA_RENDITION_WIDTHS.length * 2);
-    expect(
-      manifest.every((rendition) =>
-        rendition.key.startsWith(`default/${media.id}/1/`),
-      ),
-    ).toBe(true);
-
-    const avif720 = manifest.find(
-      (rendition) => rendition.width === 720 && rendition.format === "avif",
-    );
-    const avif480 = manifest.find(
-      (rendition) => rendition.width === 480 && rendition.format === "avif",
-    );
-
-    expect(avif720).toBeDefined();
-    expect(avif480).toBeDefined();
-    const address = mediaDeliveryAddress(row);
-    expect(resolveMediaImageSource(address, 720)).toBe(
-      await remoteDriver.url(avif720!.key),
-    );
-    expect(resolveMediaImageSource(address, 800)).toBe(
-      await remoteDriver.url(avif720!.key),
-    );
-    expect(resolveMediaImageSource(address, 500)).toBe(
-      await remoteDriver.url(avif480!.key),
-    );
-
-    // The row was written through the provider, so the manifest keeps the
-    // provider addresses while the original address stays canonical.
-    const delivered = decodeMediaManifest(
-      new URL(address, "http://localhost").searchParams.get(MEDIA_MANIFEST_PARAM),
-    );
-    expect(
-      delivered!.renditions.every((rendition) =>
-        rendition.url.startsWith("https://fake-app.ufs.sh/f/"),
-      ),
-    ).toBe(true);
-
-    for (const rendition of manifest) {
-      await expect(remoteDriver.get(rendition.key)).resolves.toBeDefined();
-    }
-    await expect(remoteDriver.get(record.key)).resolves.toBeDefined();
   });
 
   it("reads the source from the stored-file record and records the facts it learns", async () => {
@@ -363,33 +205,6 @@ describe("backfillMediaRenditions", () => {
     });
     expect(record.checksum).not.toBe(sha256(bytes));
     expect(record.size).toBe(written.byteLength);
-  });
-
-  it("moves a legacy record's key into the revision and keeps its remote address true", async () => {
-    const bytes = await createPng(640, 320);
-    const { media, legacyKey } = await createLegacyRemoteImage(bytes);
-    const expectedKey = `default/${media.id}/1/original`;
-
-    const report = await run();
-
-    expect(report).toMatchObject({ scanned: 1, processed: 1, failed: [] });
-
-    const record = await db.storedFile.findUniqueOrThrow({
-      where: { mediaId: media.id },
-    });
-
-    expect(record).toMatchObject({
-      key: expectedKey,
-      driver: "uploadthing",
-      remoteUrl: await remoteDriver.url(expectedKey),
-      contentType: "image/png",
-      checksum: sha256(await remoteDriver.get(expectedKey)),
-      size: (await remoteDriver.get(expectedKey)).byteLength,
-    });
-    expect(record.checksum).not.toBe(sha256(bytes));
-
-    // The legacy object is content's own address and survives the backfill.
-    await expect(remoteDriver.get(legacyKey)).resolves.toBeDefined();
   });
 
   it("generates the ladder for a local image and keeps relative addresses", async () => {
@@ -435,76 +250,6 @@ describe("backfillMediaRenditions", () => {
     }
   });
 
-  it("processes a mixed library, writing each row through its own driver", async () => {
-    const { media: local } = await createLocalImage(await createPng());
-    const { media: legacy, legacyKey } = await createLegacyRemoteImage(
-      await createPng(900, 500),
-    );
-
-    const report = await run();
-
-    expect(report).toMatchObject({
-      scanned: 2,
-      processed: 2,
-      skipped: 0,
-      failed: [],
-    });
-
-    const localRow = await db.media.findUniqueOrThrow({
-      where: { id: local.id },
-      include: { storedFile: { select: { key: true } } },
-    });
-    const legacyRow = await db.media.findUniqueOrThrow({
-      where: { id: legacy.id },
-      include: { storedFile: { select: { key: true } } },
-    });
-    const localManifest = localRow.renditions as MediaRendition[];
-    const legacyManifest = legacyRow.renditions as MediaRendition[];
-
-    // The local row's objects exist only on disk, the legacy row's only on the
-    // provider: neither half could have been written by the other driver.
-    function deliveredUrls(row: Parameters<typeof mediaDeliveryAddress>[0]): string[] {
-      const manifest = decodeMediaManifest(
-        new URL(mediaDeliveryAddress(row), "http://localhost").searchParams.get(
-          MEDIA_MANIFEST_PARAM,
-        ),
-      );
-      return manifest!.renditions.map((rendition) => rendition.url);
-    }
-
-    expect(
-      deliveredUrls(localRow).every((url) => url.startsWith("/media/")),
-    ).toBe(true);
-    expect(
-      deliveredUrls(legacyRow).every((url) =>
-        url.startsWith("https://fake-app.ufs.sh/"),
-      ),
-    ).toBe(true);
-
-    for (const rendition of localManifest) {
-      await expect(localDriver.get(rendition.key)).resolves.toBeDefined();
-      await expect(remoteDriver.get(rendition.key)).rejects.toBeDefined();
-    }
-    for (const rendition of legacyManifest) {
-      await expect(remoteDriver.get(rendition.key)).resolves.toBeDefined();
-      await expect(localDriver.get(rendition.key)).rejects.toBeDefined();
-    }
-
-    // The legacy provider object is the content's own address and survives.
-    await expect(remoteDriver.get(legacyKey)).resolves.toBeDefined();
-  });
-
-  it("keeps the legacy source reachable for content that stored its absolute URL", async () => {
-    const { media, legacyKey } = await createLegacyRemoteImage(await createPng());
-
-    await run();
-
-    await expect(remoteDriver.get(legacyKey)).resolves.toBeDefined();
-    await expect(
-      db.storedFile.findUniqueOrThrow({ where: { mediaId: media.id } }),
-    ).resolves.toMatchObject({ key: `default/${media.id}/1/original` });
-  });
-
   it("can be run twice without creating new objects or touching processed rows", async () => {
     await createLocalImage(await createPng());
 
@@ -536,7 +281,6 @@ describe("backfillMediaRenditions", () => {
 
   it("lists pending work in dry-run without writing storage or the database", async () => {
     const { media: local } = await createLocalImage(await createPng());
-    const { media: legacy } = await createLegacyRemoteImage(await createPng(640, 320));
     const before = await db.media.findUniqueOrThrow({
       where: { id: local.id },
       include: { storedFile: true },
@@ -546,23 +290,18 @@ describe("backfillMediaRenditions", () => {
     const report = await run({ dryRun: true });
 
     expect(report).toMatchObject({
-      scanned: 2,
+      scanned: 1,
       processed: 0,
       skipped: 0,
       failed: [],
       dryRun: true,
     });
-    expect(report.pending).toEqual(
-      expect.arrayContaining([
-        { mediaId: local.id, name: local.name },
-        { mediaId: legacy.id, name: legacy.name },
-      ]),
-    );
+    expect(report.pending).toEqual([
+      { mediaId: local.id, name: local.name },
+    ]);
 
-    for (const id of [local.id, legacy.id]) {
-      const after = await db.media.findUniqueOrThrow({ where: { id } });
-      expect(after.renditions).toBeNull();
-    }
+    const after = await db.media.findUniqueOrThrow({ where: { id: local.id } });
+    expect(after.renditions).toBeNull();
     const afterLocal = await db.media.findUniqueOrThrow({
       where: { id: local.id },
       include: { storedFile: true },
@@ -599,7 +338,7 @@ describe("backfillMediaRenditions", () => {
       {
         mediaId: unconfigured.id,
         name: unconfigured.name,
-        reason: 'storage driver "uploadthing" is not configured',
+        reason: 'unknown storage driver "uploadthing"',
       },
     ]);
     expect(report.pending.map((item) => item.mediaId).sort()).toEqual(
@@ -621,7 +360,7 @@ describe("backfillMediaRenditions", () => {
     const localBytes = await createPng(800, 480);
     const { media: healthy } = await createLocalImage(localBytes);
 
-    // The record names a driver this instance has no credential for.
+    // The record names a driver this build no longer offers.
     const unconfiguredKey = `missing-${randomUUID()}`;
     const unconfigured = await createMedia({
       key: `stale-${randomUUID()}`,
@@ -637,7 +376,7 @@ describe("backfillMediaRenditions", () => {
       {
         mediaId: unconfigured.id,
         name: unconfigured.name,
-        reason: 'storage driver "uploadthing" is not configured',
+        reason: 'unknown storage driver "uploadthing"',
       },
     ]);
     await expect(
@@ -649,7 +388,7 @@ describe("backfillMediaRenditions", () => {
   });
 
   it("reports a row with no stored-file record and keeps the run going", async () => {
-    await createLegacyRemoteImage(await createPng());
+    await createLocalImage(await createPng());
     const orphan = await createMedia({ record: null });
 
     const report = await run();
@@ -671,7 +410,7 @@ describe("backfillMediaRenditions", () => {
   });
 
   it("reports an unreachable source and keeps processing the rest", async () => {
-    const { media: healthy } = await createLegacyRemoteImage(await createPng());
+    const { media: healthy } = await createLocalImage(await createPng());
     const broken = await createMedia({
       key: `missing-${randomUUID()}`,
       url: "https://example.test/missing.png",

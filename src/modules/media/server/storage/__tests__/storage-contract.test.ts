@@ -4,13 +4,15 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { STORAGE_DRIVERS, type StorageDriverName } from "@/modules/media/lib/storage-driver";
+
 import { createLocalStorageDriver } from "../local";
 import { StorageObjectNotFoundError, type StorageDriver } from "../types";
-import { createUploadThingStorageDriver } from "../uploadthing";
-import { createFakeUploadThingApi } from "./fake-uploadthing";
 
 interface Harness {
   driver: StorageDriver;
+  /** The public address this driver's own contract promises for a key. */
+  address: (key: string) => string;
   cleanup: () => Promise<void>;
 }
 
@@ -19,23 +21,28 @@ async function createLocalHarness(): Promise<Harness> {
 
   return {
     driver: createLocalStorageDriver({ root }),
+    address: (key) => `/media/${key}`,
     cleanup: () => rm(root, { recursive: true, force: true }),
   };
 }
 
-async function createUploadThingHarness(): Promise<Harness> {
-  const fake = createFakeUploadThingApi();
+/**
+ * One harness per driver name. The record is keyed by the driver list's type,
+ * so adding a driver without a harness fails to compile instead of silently
+ * running another driver's suite.
+ */
+const harnessByDriver: Record<StorageDriverName, () => Promise<Harness>> = {
+  local: createLocalHarness,
+};
 
-  return {
-    driver: createUploadThingStorageDriver(fake.api, fake.fetch),
-    cleanup: async () => {},
-  };
-}
-
-const harnesses = [
-  ["local", createLocalHarness],
-  ["uploadthing", createUploadThingHarness],
-] as const;
+/**
+ * The contract every driver must satisfy. It is parameterised from the driver
+ * list, so adding a driver runs the same behaviour suite against it and
+ * removing one shrinks the suite to the implementations that remain.
+ */
+const harnesses = STORAGE_DRIVERS.map(
+  (name) => [name, harnessByDriver[name]] as const,
+);
 
 describe.each(harnesses)("%s storage driver", (_name, createHarness) => {
   let harness: Harness;
@@ -57,30 +64,15 @@ describe.each(harnesses)("%s storage driver", (_name, createHarness) => {
     await expect(driver.get("media-1/1/original")).resolves.toEqual(bytes);
   });
 
-  it("addresses a written object by a public URL", async () => {
-    const { driver } = harness;
+  it("addresses a written object by its canonical URL", async () => {
+    const { driver, address } = harness;
 
     await driver.put("media-1/1/original", new Uint8Array([1, 2, 3]), "image/png");
 
     const url = await driver.url("media-1/1/original");
 
     expect(() => new URL(url, "https://example.test/")).not.toThrow();
-    expect(url).toContain("original");
-  });
-
-  it("returns the canonical relative address for local storage and the provider origin for remote storage", async () => {
-    const { driver } = harness;
-
-    await driver.put("media-1/1/original", new Uint8Array([1, 2, 3]), "image/png");
-
-    const url = await driver.url("media-1/1/original");
-
-    if (_name === "local") {
-      expect(url).toBe("/media/media-1/1/original");
-    } else {
-      expect(url).toMatch(/^https:\/\//);
-      expect(url).not.toContain("/media/");
-    }
+    expect(url).toBe(address("media-1/1/original"));
   });
 
   it("fails with a typed error when reading a missing object", async () => {

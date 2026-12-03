@@ -94,13 +94,7 @@ openssl rand -base64 32
 
 > Senza queste chiavi, un backup del DB non basta a recuperare le credenziali delle integrazioni. Vanno conservate **insieme** al backup. Vedi `docs/integrations-runbook.md`.
 
-### 3.5 UploadThing
-
-| Variabile | Esempio | Build | Runtime | Segreta | Note |
-|---|---|:---:|:---:|:---:|---|
-| `UPLOADTHING_TOKEN` | `<token>` | ❌ | ✅ | ✅ | Serve ai Media storici e ad UploadThing come driver. Senza token l'opzione UploadThing è visibile ma disabilitata, e l'audit segnala le righe non raggiungibili. |
-
-### 3.6 Stripe
+### 3.5 Stripe
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
@@ -108,7 +102,7 @@ openssl rand -base64 32
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` | ❌ | ✅ | ✅ | Deve corrispondere all'endpoint |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_live_...` | ✅ | ✅ | ❌ | Pubblica |
 
-### 3.7 Email
+### 3.6 Email
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
@@ -116,7 +110,7 @@ openssl rand -base64 32
 | `NEXT_RESEND_KEY` | — | — | — | — | **Obsoleta**: non è letta dal codice. La fonte è solo `Integration` nel DB (ADR-0023) |
 | `NEXT_RESEND_WEBHOOK_SECRET` | — | — | — | — | **Obsoleta**: il webhook secret è in `Integration` |
 
-### 3.8 reCAPTCHA
+### 3.7 reCAPTCHA
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
@@ -125,7 +119,7 @@ openssl rand -base64 32
 
 Google Tag Manager non è più una variabile d'ambiente: il container id si configura da **Integrations** (`gtm`), con validazione e audit come gli altri provider (ADR-0031), e viene letto dalla riga `Integration` sul server; il layout pubblico viene rivalidato al salvataggio (ADR-0036). `NEXT_GA_TRACKING_ID` non è letta da nessun punto del codice: GA4 resta un tag dentro il container.
 
-### 3.9 Scheduler e automazioni
+### 3.8 Scheduler e automazioni
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
@@ -133,7 +127,7 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 | `AUTOMATIONS_DEV_PUMP` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
 | `AUTOMATIONS_DEV_PUMP_INTERVAL_MS` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
 
-### 3.10 Build (Nixpacks)
+### 3.9 Build (Nixpacks)
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
@@ -141,16 +135,14 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 | `NODE_OPTIONS` | `--max-old-space-size=3072` | ✅ | ❌ | ❌ | Evita OOM |
 | `NEXT_TELEMETRY_DISABLED` | `1` | ✅ | ✅ | ❌ | |
 
-### 3.11 Media storage
+### 3.10 Media storage
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
-| `MEDIA_STORAGE_DRIVER` | `local` / `uploadthing` | ❌ | ✅ | ❌ | Fallback per i nuovi upload quando nessun driver è stato scelto in Admin → Media. Il driver attivo è un'impostazione dell'Installazione e ha la precedenza. Default `local`, così un'Installazione nuova carica senza account provider; un'Installazione già sul provider deve registrare `uploadthing` esplicitamente. |
 | `MEDIA_STORAGE_LOCAL_ROOT` | `/data/media` | ❌ | ✅ | ❌ | Percorso nel container dove il driver locale scrive i file. Default `.media-storage` nella directory del progetto (sviluppo). In produzione deve stare su un volume persistente. |
 | `INSTALLATION_SLUG` | `tenant-xyz` | ❌ | ✅ | ❌ | Segmento iniziale di ogni nuova storage key. Default `default` se assente. |
-| `UPLOADTHING_TOKEN` | `<token>` | ❌ | ✅ | ✅ | Vedi §3.5. Richiesto per i Media storici e per scegliere UploadThing dal backoffice: senza token l'opzione è visibile ma disabilitata nella libreria media. |
 
-> Il driver `local` richiede un **volume persistente** montato su `MEDIA_STORAGE_LOCAL_ROOT`. Senza di esso, un redeploy cancellerebbe i file caricati. Il volume va incluso nel backup insieme al database: procedura in `08-operations-runbook.md` §4bis.5.
+> Il driver `local` è l'unico implementato e richiede un **volume persistente** montato su `MEDIA_STORAGE_LOCAL_ROOT`. Senza di esso, un redeploy cancellerebbe i file caricati. Il volume va incluso nel backup insieme al database: procedura in `08-operations-runbook.md` §4bis.5. Il driver attivo si legge in **Admin → Settings → General (sezione Storage)**, in sola lettura; `MEDIA_STORAGE_DRIVER` non è più letta.
 
 > I file serviti dal driver `local` hanno sempre l'indirizzo canonico `/media/<key>`, servito dalla route di delivery. Non esiste una variabile per cambiare il prefisso: un eventuale `MEDIA_STORAGE_LOCAL_PUBLIC_URL` rimasto in un file di ambiente viene ignorato.
 
@@ -175,8 +167,6 @@ SECRETS_ENCRYPTION_KEY=<DAL_PASSWORD_MANAGER>
 AUTOMATION_CREDENTIALS_KEY=<DAL_PASSWORD_MANAGER>
 NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=<GENERATA>
 
-UPLOADTHING_TOKEN=<DAL_PASSWORD_MANAGER>
-
 STRIPE_API_KEY=<DAL_PASSWORD_MANAGER>
 STRIPE_WEBHOOK_SECRET=<DAL_PASSWORD_MANAGER>
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=<DAL_PASSWORD_MANAGER>
@@ -191,13 +181,11 @@ RECAPTCHA_SECRET_KEY=<DAL_PASSWORD_MANAGER>
 
 SCHEDULED_PUBLICATION_SECRET=<DAL_PASSWORD_MANAGER>
 
-# Media storage. Il driver attivo per i nuovi upload si sceglie in Admin → Media;
-# queste variabili restano il fallback per un'Installazione che non ha ancora scelto.
-# Per i nuovi upload su disco, monta un volume persistente e imposta il root:
-# MEDIA_STORAGE_DRIVER=local
+# Media storage. La libreria sta sul volume locale e il driver attivo si legge
+# in Admin → Settings → General (sezione Storage), in sola lettura. Monta un volume persistente
+# e imposta il root:
 # MEDIA_STORAGE_LOCAL_ROOT=/data/media
 # INSTALLATION_SLUG=default
-# Tieni UPLOADTHING_TOKEN anche con local: serve ai Media storici e alla loro pulizia.
 
 NIXPACKS_NODE_VERSION=24
 NODE_OPTIONS=--max-old-space-size=3072

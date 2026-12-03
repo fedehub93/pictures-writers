@@ -19,8 +19,8 @@ upload    browser -> POST /api/media (multipart)
 
 deliver   GET /media/<key>
           -> findDeliveryFile
-          -> stored-file record: driver, remote address, content type
-          -> local: stream from disk | remote: 302 to the recorded address
+          -> stored-file record: driver and content type
+          -> local: stream from disk | any other driver: 404
 ```
 
 Attachments and avatars are other roles on the same record. The email composer
@@ -62,20 +62,22 @@ audit gate — remains in `docs/self-hosting/08-operations-runbook.md` §4bis.8 
 the record of that gate.
 
 Delivery reads that record. A local file streams from disk with its recorded
-content type; a remote file redirects to the address the record carries and
-performs no provider API call. A rendition has no record of its own: delivery
-proves it belongs to its Media's revision prefix and reads the address its
-manifest entry recorded when the bytes were written. A Media without a record
+content type. A row whose record names a driver this build does not know — the
+removed provider, or a future driver added without its delivery branch — is a
+`404` rather than a redirect. A rendition has no record of its own: delivery
+proves it belongs to its Media's revision prefix. A Media without a record
 has no location to answer with, so it is a `404`; the audit reports it as
 `no-stored-file`.
 
-The active driver decides where **new** uploads go. Resolution is the saved setting, then
-`MEDIA_STORAGE_DRIVER`, then local disk, which is what lets a fresh Installation upload with no
-provider account. Delivery never asks the active driver: it asks the row, so switching storage
-affects only new files. Replace and permanent deletion read the stored-file record too: the
-revision a replace supersedes is cleaned through the driver recorded on the file, and the key's
-shape decides whether the unit is a prefix or the provider's exact file key, so a backfilled
-pre-seam row is still removed by the key it has.
+The active driver decides where **new** uploads go. It is read from the stored setting and shown
+read-only in **Admin → Settings → General → Storage**; there is no selector, because `local` is the only driver the
+build implements. `MEDIA_STORAGE_DRIVER` is ignored, and a stored name this build does not know
+falls back to Local disk, which is what lets a fresh Installation upload with no provider account.
+Delivery never asks the active driver: it asks the row, so a change of setting affects only new
+files. Replace and permanent deletion read the stored-file record too: the revision a replace
+supersedes is cleaned through the driver recorded on the file, and the key's shape decides whether
+the unit is a prefix or the file's exact key, so a backfilled flat-key row is still removed by the
+key it has.
 
 The admin library reads the record's key, size, content type, checksum and driver, and composes
 the row's address from that key through the one composer in `media/lib/file-path.ts`. The Media no
@@ -89,28 +91,28 @@ that field existed carried the same addresses in the token of its old `Media.url
 dropped, so the command is retired with it and the start script no longer runs it. The metadata and
 rendition backfills read the stored-file record — its
 key, its driver, its size, content type and checksum — and never a Media column. They resolve the
-recorded driver per row for reads and writes, so a library that mixes legacy provider Media and
-local Media is processed in one run; a row whose driver is not configured here is reported and the
-run continues. Both backfills keep the record true: the metadata run writes back the size, content
-type and checksum it discovers, and the rendition run moves the record's key and provider address
-when a legacy flat key becomes a namespaced one and records the checksum of the normalised original
-it writes.
+recorded driver per row for reads and writes, so a row written by a driver this build does not
+offer is reported and the run continues rather than failing the batch. Both backfills keep the
+record true: the metadata run writes back the size, content type and checksum it discovers, and the
+rendition run moves the record's key and remote address when a legacy flat key becomes a namespaced
+one and records the checksum of the normalised original it writes.
 
-A mixed library is a transition, not a target: the Media that predate the seam stay on
-UploadThing until the owner chooses to move them, and a Media uploaded with the local driver
-active goes to disk. The library shows how many stored files remain on another driver and offers
-the move; nothing moves automatically. Deletion, replacement, both backfills, the re-home and
-the audit resolve the driver recorded on each file; no batch operation may resolve one driver
-for a whole selection.
+This Installation's library is unmixed: every stored file records `local`. A mixed library is a
+legal state of the software, not of this Installation: a row can still name a driver this build
+no longer offers, from a library written by an older version, and such a row answers `404` and is
+reported by the audit as `unknown` rather than resolved to a provider that is not there. The
+library still reports the stored files that remain on another driver; nothing moves
+automatically. Deletion, replacement, the backfills, the re-home and the audit resolve the driver
+recorded on each file; no batch operation may resolve one driver for a whole selection.
 
 Every Media type enters through the same multipart transport. An image is normalised and cut
 into the rendition ladder; a document, audio file or video is copied untouched to
 `<revision>/original` and has no renditions. `classifyMediaType` decides the kind from the MIME
 type: images keep the 4 MB transport limit, every other type gets 16 MB, and a type it cannot
-classify is refused before any byte is written. The browser ships no storage provider client:
-the library, attachments and avatars, public forms and inbound email all reach storage through
-an application transport, and the provider survives only as a server-side driver while its
-token is configured. `POST /api/media` accepts only multipart: any other body answers
+classify is refused before any byte is written. The browser ships no storage provider client,
+and the server has no provider driver either: the library, attachments and avatars, public
+forms and inbound email all reach storage through an application transport and the local driver.
+`POST /api/media` accepts only multipart: any other body answers
 `UNSUPPORTED_CONTENT_TYPE`, because the JSON branch that recorded a provider object as it
 arrived is gone.
 
@@ -190,7 +192,7 @@ count ignores the order, so a reorder does not refetch it.
 The URL carries the scope and the order as `search`, `view`, `folderId` and `sort`, so a shared
 link opens the same list; each parameter is cleared when it holds its default.
 
-`recent` stays in the server enum because the asset picker and the Recent box read it as the
+`recent` stays in the server enum because the Media picker and the Recent box read it as the
 flat, newest-first active list. An old `?view=recent` URL is normalized to My Drive on the client
 so it lands on the active view with the Recent preview showing; it does not render an error or an
 empty page.
@@ -242,15 +244,14 @@ clicking a folder card still opens it.
 | Key grammar: compose, parse, revision prefix | `src/modules/media/server/media-key.ts` |
 | Stored file -> owning Media (originals and renditions) | `src/modules/media/server/media-delivery.ts` |
 | Driver interface and factory | `src/modules/media/server/storage/driver.ts` |
-| Local and UploadThing drivers | `src/modules/media/server/storage/local.ts`, `src/modules/media/server/storage/uploadthing.ts` |
+| Local driver | `src/modules/media/server/storage/local.ts` |
 | Active driver: setting -> env -> default | `src/modules/media/server/storage/active.ts` |
 | Driver names the admin and the API share | `src/modules/media/lib/storage-driver.ts` |
 | MIME type -> Media type (image, video, audio, document) | `src/modules/media/lib/media-type.ts` |
 | Rendition manifest and the `?mt=` token | `src/modules/media/lib/manifest.ts` |
 | Read-only library audit | `src/modules/media/server/media-audit.ts`, `scripts/audit-media.ts` |
 | Address check of every stored file | `src/modules/media/server/address-check.ts`, `scripts/check-media-addresses.ts` |
-| Address sweep for legacy provider URLs | `src/modules/media/server/address-sweep.ts`, `scripts/sweep-media-addresses.ts` |
-| Relink of content objects to the Media that owns their bytes | `src/modules/media/server/relink-content.ts`, `scripts/relink-media-content.ts` |
+| Address sweep for recorded and own-domain addresses | `src/modules/media/server/address-sweep.ts`, `scripts/sweep-media-addresses.ts` |
 | Perceptual (difference) hash for a re-encoded copy | `src/modules/media/server/perceptual-hash.ts` |
 | Re-home preflight arithmetic | `src/modules/media/lib/rehome.ts` |
 | Re-home job, preflight and journal | `src/modules/media/server/rehome.ts`, `scripts/rehome-media.ts` |
@@ -258,7 +259,7 @@ clicking a folder card still opens it.
 | Library move panel | `src/modules/media/ui/components/media-rehome-panel.tsx` |
 | Purge job, guards, grace window and confirmation | `src/modules/media/server/purge.ts`, `scripts/purge-media.ts` |
 | Purge journal | `StoragePurgeEntry` in `prisma/schema.prisma` |
-| Parsing addresses and recognizing provider URLs | `src/modules/media/lib/url.ts` |
+| Parsing an address into a storage key | `src/modules/media/lib/url.ts` |
 | Absolute form and own-host check | `src/modules/media/server/media-url.ts` |
 | Quota arithmetic (pure vs database) | `src/modules/media/lib/quota.ts`, `src/modules/media/server/media-quota.ts` |
 | Storage details widget and its per-type breakdown | `src/modules/media/ui/components/media-storage-details.tsx`, `src/modules/media/server/media-quota.ts` |
@@ -298,11 +299,12 @@ returns `null` for a legacy flat key, which is how the delivery route tells the 
 The delivery token in `src/modules/media/lib/manifest.ts` is read by the browser's image loader;
 the server never parses a storage key out of it.
 
-Legacy keys are flat (`<provider-key>` or `<mediaId>/<revision>/<file>`) and are never renamed.
-The record's driver says where the bytes are; a pre-seam record names `uploadthing` and carries
-the absolute address the row still serves. The provider addresses the same file key as `/f/<key>`
-or, on its older host, `/a/<appId>/<fileKey>`; `storageKeyFromMediaUrl` reads both, because content
-copied before the rename still carries the second shape.
+Legacy keys are flat: a three-segment `<mediaId>/<revision>/<file>` from before the installation
+slug, or a pre-seam key that has no directory. They are never renamed. The record's driver says
+where the bytes are; this build implements only `local`, so a row that names another driver is
+unresolvable and answers `404`. The address grammar recognises only the canonical `/media/<key>`
+shape: a provider address is not one of the Installation's files and `storageKeyFromMediaUrl`
+returns `null` for it.
 
 ## A rendition has no row
 
@@ -317,10 +319,10 @@ That is what makes `/media/<slug>/<id>/<revision>/720.avif` work. A key that par
 belong to the resolved row is a 404, not a stream. Do not "simplify" the route to an exact-key
 lookup: local renditions stop resolving.
 
-For a remote Media, the rendition's provider address is read from the entry its Media's rendition
-manifest recorded, so the redirect never asks the provider. A manifest with no address for the
-requested rendition answers 404 rather than falling back to a provider read; so does an address
-that points back at `/media/`, which a manifest written while the file was local still carries.
+A rendition is delivered through the same route as its original: it has no record of its own, so the
+route proves the key belongs to the Media's revision prefix and streams the object from the local
+volume. A manifest address is no longer needed for delivery, because no recorded driver redirects
+a rendition somewhere else.
 
 ## Addresses
 
@@ -334,24 +336,18 @@ The local driver composes exactly this address through the same composer; there 
 variable for a local public prefix, so a configuration mistake cannot produce addresses the
 delivery route does not serve.
 
-The path carries no domain. The `?mt=` token is the exception: for a remote row it embeds the
-provider's rendition addresses, which is the debt recorded below. The absolute form is composed
+The path carries no domain. The `?mt=` token carries only the Installation's own rendition
+addresses, because no new row can record a provider any more. The absolute form is composed
 only at a boundary that cannot use a relative URL: social metadata, JSON-LD, Stripe checkout
 images and email HTML, through `absoluteMediaUrl` in `src/modules/media/server/media-url.ts`.
 
-The route's `302` hop serves any file whose recorded driver is not local. A pre-seam row's bytes
-are still on the provider, but its address is now canonical, so a browser asks `/media/<key>` and
-the route redirects to the recorded provider address. Serving those bytes on this Installation's
-domain therefore requires the address sweep (`npm run media:sweep-addresses`) for the content that
-still names the provider, not the hop.
+The route serves only the local driver. A row whose record names another driver — including the
+removed provider — answers `404`; there is no redirect hop any more, so a visitor is never sent to
+an object the Installation no longer owns. `immutable` remains on the `200` response, whose bytes
+never change under a key because a replace bumps the revision.
 
-The hop carries `Cache-Control: public, max-age=300`, never `immutable`: the redirect points at
-bytes a later move can take away, so caching it as if it were the file would leave a visitor
-requesting a deleted object. `immutable` remains on the `200` response, whose bytes never change
-under a key because a replace bumps the revision.
-
-The legacy `/assets/<key>` address is a build-time rewrite to the provider in
-`next.config.mjs`. It stays for URLs stored before `/media/` existed; new Media never use it.
+The legacy `/assets/<key>` rewrite is gone from `next.config.mjs`: an address in that shape no
+longer resolves anywhere and answers `404`.
 
 ## Address sweep
 
@@ -372,73 +368,31 @@ it holds is not a dependency of the Installation and the run leaves it exactly a
 
 The canonical address comes from one index built from every Stored file: a Media answers with
 `/media/<key>`, an attachment or avatar with `/files/<key>`. A rendition's own recorded address —
-the provider address its manifest stores for it — resolves to that rendition's `/media/<key>`, so
+the address its manifest stored at write time — resolves to that rendition's `/media/<key>`, so
 content that names a generated file (typically a `srcset` copied with the article) is rewritten
 entry by entry instead of reported as unresolved; it never collapses to the original's address,
 which would lose the width and the format the content asked for. A content reference gets a
-rendition
-token whose rendition URLs are themselves `/media/<key>` paths, so a later move cannot leave a
-provider URL inside a page; the Media's manifest keeps the address delivery reads, because that
-entry is what lets the delivery route redirect a remote rendition before the bytes move. A provider
-URL, the legacy `/assets/` shape and an absolute address the library already recorded all resolve
-through the index. An ordinary external link is left alone. Running the command again reports zero
-changes, because an address already in canonical form is never touched.
+rendition token whose rendition URLs are themselves `/media/<key>` paths, so a later move cannot
+leave a provider URL inside a page; the manifest keeps each rendition's recorded address, which is
+what delivery reads. A provider URL, the legacy `/assets/` shape and an absolute address the
+library already recorded all resolve through the index. An ordinary external link is left alone.
+Running the command again reports zero changes, because an address already in canonical form is
+never touched.
 
 The sweep moves no byte and writes no Stored file: keys, revisions, drivers and remote locations
-are read, never changed. It only rewrites addresses, so it can run while the site serves: the
-provider addresses it replaces still answer until the purge, and a cached page keeps them until its
-normal revalidation (the 24h ISR backstop or the next deploy), so no visitor sees a broken picture.
-It must run first: the move no longer refuses a row by its address, because a Media carries none,
-so sweep-before-move is an operating rule rather than a run guard. Moving a file whose published
-content still links the provider object would journal that object for the purge, so the runbook
-orders the sweep before the re-home.
+are read, never changed. It only rewrites addresses, so it can run while the site serves: a cached
+page keeps the old address until its normal revalidation (the 24h ISR backstop or the next deploy).
+On a library whose bytes are still remote, the provider address answers until the purge; on this
+Installation the strings were already rewritten and the provider is gone. It must run first: the
+move no longer refuses a row by its address, because a Media carries none, so sweep-before-move is
+an operating rule rather than a run guard. Moving a file whose published content still links the
+provider object would journal that object for the purge, so the runbook orders the sweep before the
+re-home.
 
 `npm run media:sweep-addresses:dry-run` (or `--dry-run`) reports the same work without writing.
 The report names each field with the rows, addresses and unresolved counts; it never prints a key,
 an address or a provider host. An address no Stored file owns is left exactly as it was, and the
 command exits `1` so the next storage step can be gated on it.
-
-## Relink
-
-The sweep can only rewrite an address some Stored file owns. An Installation whose content names
-provider objects that no record knows — images copied into an article before the seam, an ad item
-or a submission upload the backfill never saw — leaves those addresses unresolved by definition.
-`npm run media:relink-content` closes that residue by matching the object, not by trusting the
-string: it collects every address the sweep cannot resolve (with the field and count it appeared
-in), fetches each object from the address content names — falling back to the same provider key on
-the current provider host the library records, because a retired host may answer only there — and
-compares its sha256 with the checksum every Media's record carries.
-
-- **One owner:** the content address becomes that Media's canonical address. No Media, no Stored
-  file and no byte is written; the run only rewrites content.
-- **Several owners** — six checksums are shared inside the current library: the visible Media wins
-  over an archived one, then the oldest `createdAt`, then the lowest id. The address is counted as
-  ambiguous in the report, in total and in each field it appears in, so an operator can see the
-  choice was not unique.
-- **No owner:** the object is compared perceptually with every image the library holds before it is
-  adopted. The hash is a 9x8 difference hash and the match threshold is six of sixty-four bits, so
-  a re-encoded copy of a picture is relinked instead of duplicated. A genuinely new object becomes
-  a Media and a Stored file recording the provider key as the storage key and the address that
-  answered as the remote location — the pre-seam shape — and still moves no byte; the re-home
-  copies those bytes later through the recorded driver. Two addresses that name the same new object, by
-  identical bytes or by a re-encoded copy, add one Media, not two.
-- **Unreachable:** an object the provider no longer serves is reported by field and count, left
-  exactly as it was, and fails the command.
-
-The run ends with an ordinary address sweep carrying its decisions as extra address targets, so
-the sweep's own contract still holds: only live content is read, the run is idempotent, and
-`--dry-run` (or `MEDIA_RELINK_DRY_RUN=1`) fetches, hashes, compares and reports the plan without
-writing a row, a file or an address. The report gives each group by field and count, plus the
-sweep's rewritten and residual totals; it never carries an address, a key or a provider host. The
-expected end state is `unresolved: 0` from `npm run media:sweep-addresses:dry-run`, with no Media
-added for an object the library already held.
-
-The relink leaned on `StoredFile.checksum` describing the **source** bytes, not the normalised copy
-the record's size and object describe. That is why it ran **before** the checksum repair: on the
-production library the content objects were exactly those sources, so their bytes hashed to the
-recorded checksum. After the repair a future relink would have to compare against a normalised copy
-instead; this was a one-off command whose contract is written here rather than a permanent
-invariant.
 
 ## Checksum repair
 
@@ -450,10 +404,10 @@ a picture the library already holds.
 
 `npm run media:repair-checksums` reads every stored file again and writes the sha256, byte length and
 content type those bytes prove. A remote file is read from the record's own `remoteUrl` first — the
-address delivery actually redirects to — and from the recorded driver's `get` only as the fallback,
-because the provider's key API may not resolve pre-seam keys while their addresses still serve the
-bytes; a local file is read from the volume, because the same backfill could have written a local
-row from a different source. A file whose bytes cannot be read is reported by id and driver and left
+address the record carries — and from the recorded driver's `get` only as the fallback, because a
+provider's key API may not resolve pre-seam keys while their addresses still serve the bytes; a
+local file is read from the volume, because the same backfill could have written a local row from a
+different source. A file whose bytes cannot be read is reported by id and driver and left
 exactly as it was, so it keeps serving and a later run can retry it.
 
 The command is idempotent and has a dry run. A second run reports every file as unchanged and writes
@@ -464,16 +418,18 @@ write, and the duplicate detector compares the same bytes — with the source by
 an adopted Media, whose original is the provider object and was never normalised — so a re-upload of
 a picture the library holds is refused even when the source was encoded differently.
 
-It is a one-off, and its order is fixed: **relink first, then repair, then re-home.** The relink
-needs the source checksum the column still carries; the re-home verifies each source against the
-repaired checksum. After the repair the library's checksums describe the bytes a visitor is served,
-which is what the re-home and the duplicate detector assume.
+It is a one-off. The order of the one-off commands was **relink first, then repair, then re-home**,
+and the relink and the backfill that produced the disagreement are both retired: a library that
+still needs this repair runs the repair and then the re-home. The re-home verifies each source
+against the repaired checksum, and after the repair the library's checksums describe the bytes a
+visitor is served, which is what the duplicate detector assumes.
 
 ## Re-home
 
-Switching the active driver changes where the next upload is written. **Re-home** moves the
-bytes of every stored file that is not on the active driver there, so the library becomes one
-driver's again. It is an explicit, resumable job; it never runs on its own.
+A change of active driver changes where the next upload is written. **Re-home** moves the bytes of
+every stored file that is not on the active driver there, so the library becomes one driver's
+again. With one driver implemented there is no change to make and nothing to move; the job remains
+a seam consumer for the next driver. It is an explicit, resumable job; it never runs on its own.
 
 The goal is recomputed from the database at every start: every stored file sits on the active
 driver. The job copies one file at a time — a Media's original and every rendition in its
@@ -485,12 +441,12 @@ and uses the recorded driver's `get` only as the fallback: the provider's key AP
 resolve a pre-seam key while its address still serves the bytes. The key, the revision and the
 original's canonical address never change; only a Media's `?mt=` token learns the new rendition
 addresses. A failure before the flip removes the target copy and leaves the source serving, so no
-failure path can break an address. A local source is removed after the flip; a provider object is
-not deleted, because the redirect hop may still be cached.
+failure path can break an address. A local source is removed after the flip; an object on another
+driver is journaled for the purge instead, because a cached redirect may still point at it.
 
 The move has no `address-not-canonical` refusal to apply: with the Media's address columns gone
-there is no stored address left to inspect. Moving a file whose published content still links the
-provider object would journal that object for removal, so running the address sweep
+there is no stored address left to inspect. Moving a file whose published content still links an
+object on the old driver would journal that object for removal, so running the address sweep
 (`npm run media:sweep-addresses`) first is a rule for the operator, recorded in the runbook, not a
 guard in the job. Attachments and avatars carry no address on their role; the strings their owners
 hold are what the sweep rewrites before they move.
@@ -505,15 +461,15 @@ Before starting, the preflight estimates the bytes the move copies (originals pl
 manifests) and reserves `10%` headroom. When the volume can hold the copies but not the headroom,
 the owner must confirm; when it cannot hold even the copies, the run is refused. A file whose
 recorded size is unknown makes the estimate incomplete, so that too needs a confirmation. A
-provider target has no volume here and never warns.
+remote target has no local volume here and never warns.
 
-Every provider object the move abandons is written to the **purge journal**
+Every object the move abandons is written to the **purge journal**
 (`StoragePurgeEntry`): the driver, the exact key and its size, stamped with the flip's time.
 Pre-seam keys are not namespaced, so the journal, not a prefix scan, is what lets a later purge
 remove exactly what a move left. A key that becomes live again on a driver has its journal entry
 removed in the same flip, so the purge is never pointed at bytes the library serves. The journal
 is consumed by `npm run media:purge --driver <name>` after a grace window (seven days by default);
-the move never deletes a provider object.
+the move never deletes an object on another driver.
 
 `npm run media:rehome` runs the same job from the command line. It prints the plan, needs `--yes`
 for a warning-level plan, refuses an impossible one, and exits non-zero when a file could not be
@@ -524,33 +480,33 @@ a restart loses only the progress display, never the files already flipped.
 
 ## Purge
 
-`npm run media:purge --driver <name>` deletes exactly the provider objects the purge journal
-recorded, and nothing else. It is the only irreversible step in the storage lifecycle and it
-never runs on its own. The recovery window is seven days by default; `--grace-days` shortens or
-lengthens it.
+`npm run media:purge --driver <name>` deletes exactly the objects the purge journal recorded for
+that driver, and nothing else. With one driver implemented the journal is empty on this
+Installation, so the command has nothing to delete; it remains the seam's consumer for the next
+driver. It is the only irreversible step in the storage lifecycle and it never runs on its own.
+The recovery window is seven days by default; `--grace-days` shortens or lengthens it.
 
 Before deleting a byte the command proves the move is complete. It refuses while any stored file
-still records that driver, while the audit is not green, and while this instance has no
-credentials for the driver; nothing is deleted on a refusal. With nothing older than the window
-for that driver it reports zero and touches nothing, so a later run after the token is gone still
-succeeds. The operator must then type the driver's name: any other answer leaves the journal
+still records that driver, while the audit is not green, and while this build has no
+implementation for the driver; nothing is deleted on a refusal. With nothing older than the window
+for that driver it reports zero and touches nothing, so a later run after the driver is
+unconfigured still succeeds. The operator must then type the driver's name: any other answer leaves the journal
 untouched. Objects younger than the grace window are left alone and reported as waiting, so a
 mistaken move still has a recovery path.
 
 The deletes happen one object at a time. Before each delete the command re-reads the journal
-entry, so a newer move that made the key live again removes it from this run. A provider failure
-is reported by journal entry and the rest of the batch continues; an object the provider no
-longer has is treated as removed, because the provider already resolves none of it. A deleted
-object's journal entry goes with it, so the same run cannot delete twice and a second run reports
-zero. Without `--driver` the command prints
+entry, so a newer move that made the key live again removes it from this run. A driver failure is
+reported by journal entry and the rest of the batch continues; an object the driver no longer has
+is treated as removed, because it resolves none of it. A deleted object's journal entry goes with
+it, so the same run cannot delete twice and a second run reports zero. Without `--driver` the command prints
 the journal grouped by driver; an empty journal is nothing to do and exits zero, while a populated
 one exits non-zero so the choice is explicit. `pendingPurge` backs that summary. The report
 carries journal entry ids and aggregates, never storage keys, addresses or a provider host.
 
-The grace window covers the redirect hop's five-minute cache and the 24h ISR backstop with room to
-spare. Email HTML that was already sent still embeds the provider's address and is the one
-accepted casualty of a purge after that window; the alternative is keeping those objects alive
-indefinitely.
+When a remote driver existed, the grace window covered its redirect hop's five-minute cache and
+the 24h ISR backstop with room to spare. Email HTML that was already sent still embeds the
+provider's address and is the one accepted casualty of a purge after that window; the alternative
+is keeping those objects alive indefinitely.
 
 ## Quota
 
@@ -589,9 +545,8 @@ budget reasons.
 `npm run media:audit` is a read-only check of the whole library after a storage change. It reads
 every Stored file, resolves the driver recorded on it and reports:
 
-- how many files each driver wrote (`local`, `uploadthing`, and `unknown` for a name this build
-  does not know);
-- the drivers this Installation can reach, and the recorded drivers it has no credentials for;
+- how many files each driver wrote (`local`, and `unknown` for a name this build does not know);
+- the drivers this build implements, and the recorded drivers it does not;
 - every file that does not resolve, by id, with a reason (`unknown-driver`,
   `driver-unconfigured`, `no-storage-key`, `no-stored-file`, `object-missing`);
 - the bytes the database accounts for, the bytes local files account for, and the bytes actually
@@ -600,13 +555,13 @@ every Stored file, resolves the driver recorded on it and reports:
 
 A Media with no stored-file record is reported as `no-stored-file`, so the audit fails until the
 one-time location backfill has run. Local objects are checked file by file against the volume,
-using the key the record carries; remote files are checked through their driver's configuration
-and the presence of a readable key only, because a read-only command must not fetch every
-provider object. The command exits `1` when any file is unresolved, so it can gate a deployment;
-orphaned files are reported but do not fail it. After a re-home every file records the target
-driver, so the report names one driver and no unresolved file; a file the move could not read is
-exactly what its unresolved list names. The report carries file ids and aggregates, never keys,
-addresses or names, so it is safe to paste into a deployment log.
+using the key the record carries. A row whose record names a driver this build does not know —
+including the removed provider — is reported as `unknown` and fails the run rather than resolving
+to something that no longer exists. The command exits `1` when any file is unresolved, so it can
+gate a deployment; orphaned files are reported but do not fail it. After a re-home every file
+records the target driver, so the report names one driver and no unresolved file; a file the move
+could not read is exactly what its unresolved list names. The report carries file ids and
+aggregates, never keys, addresses or names, so it is safe to paste into a deployment log.
 
 ## Address check
 
@@ -614,12 +569,12 @@ addresses or names, so it is safe to paste into a deployment log.
 canonical address. It walks the Stored files in id order and requests each address a visitor's
 browser would ask for - `/media/<key>` for a Media, `/files/<key>` for an attachment or an
 avatar - with `HEAD`, so it learns the status without transferring the object. A status below
-400 is a success: a local file answers `200`, and a remote record answers `302` to the address it
-recorded. A same-origin redirect is followed, because the router's trailing-slash hop would
-otherwise hide a missing object behind a `308`; a chain longer than three hops, or a redirect with
-no target, is a failure. The provider hop is not followed, because the command proves this
-Installation's addresses and a provider read is not its question. It takes no arguments and writes
-nothing, so it can run while the site serves.
+400 is a success: a local file answers `200`; a row recorded on a driver this build does not
+implement answers `404` and fails. A same-origin redirect is followed, because the router's
+trailing-slash hop would otherwise hide a missing object behind a `308`; a chain longer than three
+hops, or a redirect with no target, is a failure. A redirect to another origin is not followed,
+because the command proves this Installation's addresses, not an external host. It takes no
+arguments and writes nothing, so it can run while the site serves.
 
 The report starts with the origin it asked, then gives the number of files, successes and
 failures, then the first failure in stored-file id order: the file, its canonical address and the
@@ -646,13 +601,14 @@ visitor uses. `failed: 0` and `first failure: none` is the green state.
 5. Extend `storage-contract.test.ts`; the same suite must pass for every driver.
 6. Keep keys driver-agnostic: a driver never appears in the image loader or in a stored absolute
    URL.
+7. Add the delivery branch. `src/app/media/[...path]/route.ts` and `src/app/files/[...path]/route.ts`
+   serve only `local` today and answer `404` for any other recorded name; a remote driver needs its
+   own read there (or an address the browser may follow). The Settings selector returns only when
+   there is a real choice, so add it with the second driver, not before.
 
-## Known debt (2026-11)
+## Known debt (2026-11, closed)
 
-- The composed delivery address carries the `?mt=` token, and for remote rows that token embeds
-  provider URLs. Re-home rewrites the manifest in the same transaction as the flip, so a move keeps
-  delivery working; deriving the token at render time remains the cleaner shape and is not done.
-  The `Media.url` column that used to hold it is gone.
-- Updating `altText` changes published output but does not revalidate it
-  (`revalidateContent` is not called).
-- The picker copy still says "asset"; the glossary term is Media.
+- The composed delivery address carries the `?mt=` token. It used to embed provider URLs for a
+  remote row; with one driver and no way to write a remote record, the token can never encode a
+  provider address, so the debt is closed by removal. A second driver should derive the token at
+  render time rather than copying an address into it.

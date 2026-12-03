@@ -150,18 +150,16 @@ Ripeti almeno le sezioni 1–8 dopo la fase C (database locale).
 - [x] Upload da un form pubblico (submission).
 - [x] Upload di un allegato email (composer).
 
-### Driver locale (novembre 2026)
+### Storage locale (dicembre 2026)
 
-- [ ] Upload di immagine, PDF, audio e video con `local` attivo.
+- [ ] Upload di immagine, PDF, audio e video sul driver `local`.
 - [ ] Immagine e documento serviti da `/media/<key>` con `Content-Type`, cache e `Range`.
-- [ ] Replace con `local` attivo, senza dropzone UploadThing.
-- [ ] Cancellazione di una selezione mista (legacy + locale) senza oggetti residui.
-- [ ] Passaggio `local` → `uploadthing` → `local` senza URL rotti.
+- [ ] Replace e cancellazione senza oggetti residui nel volume.
 - [x] Il backfill della posizione (`media:backfill-files`, ora ritirato) ha registrato un record per ogni Media (`created: 725` alla misura del 20 novembre 2026) e al secondo run ha riportato `created: 0` con tutti i Media in `skipped` (4bis.8).
 - [ ] `npm run media:audit` riporta `unresolved: 0`; una Media senza record resta un errore.
 - [ ] Un file locale resta servibile dopo un redeploy (volume persistente).
 
-> Se il dominio di staging è diverso, verifica che UploadThing consenta l'origine. In caso di errore CORS/403, aggiungi il dominio nelle impostazioni dell'app UploadThing. I Media storici usano ancora UploadThing anche quando il driver attivo è `local`.
+> Il browser non carica mai file verso un provider: ogni upload passa da un trasporto dell'applicazione e il server scrive sul volume locale.
 
 ---
 
@@ -392,11 +390,19 @@ done
 ## 17. Backup e restore (test reale)
 
 - [x] Il backup schedulato è partito.
-- [x] Il file su S3 esiste ed è > 0.
 - [x] Scarica il file e ripristinalo in un DB usa-e-getta.
 - [x] L'app in staging punta al DB ripristinato e funziona.
 - [x] Cancella il DB di test.
 - [x] Annota data, dimensione e durata del restore nel runbook.
+
+> **2026-12-01 — una spunta tolta.** La voce «Il file su S3 esiste ed è > 0» è stata rimossa: era
+> stata spuntata il 2026-10-23 (`a6240ecb`) senza un'esecuzione dietro, e fino al 1° dicembre 2026
+> la schedule del dump era **solo locale** — il file esisteva, ma sul disco della VPS, cioè sulla
+> macchina che il backup serve a sopravvivere. Il dump off-site su `pw-db-backup` è partito quel
+> giorno, con il primo restore del dump off-site — attestato dall'operatore, perché la provenienza
+> del file non è osservabile dalla macchina: procedura in `03-coolify-postgres.md` §4, prove in
+> `.scratch/off-site-db-backup/issues/01-off-site-database-dump.md`. Questa sezione resta la storia
+> del collaudo: per la verifica corrente il punto di riferimento è il capitolo 03 §4.3.
 
 ---
 

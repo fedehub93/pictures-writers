@@ -76,21 +76,9 @@ describe("planRehome", () => {
     expect(plan.blockedReason).toBe("disk");
   });
 
-  it("never warns for a provider target, which has no local volume", () => {
-    const plan = planRehome({
-      target: "uploadthing",
-      files: 4,
-      bytes: 1000,
-      availableBytes: null,
-    });
-
-    expect(plan.level).toBe("ok");
-    expect(plan.availableBytes).toBeNull();
-  });
-
   it("refuses a target this instance cannot reach, whatever the disk says", () => {
     const plan = planRehome({
-      target: "uploadthing",
+      target: "local",
       files: 1,
       bytes: 10,
       availableBytes: GB,

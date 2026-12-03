@@ -27,7 +27,7 @@ folder.
 | [0012](./0012-taxonomy-is-not-versioned.md) | Taxonomy is not versioned | accepted |
 | [0013](./0013-root-plus-version-for-post.md) | Split the Post model into `PostRoot` + `PostVersion` | accepted |
 | [0014](./0014-root-plus-version-for-product.md) | Split Product into `ProductRoot` + `ProductVersion`, and take `ProductCategory` out of versioning | accepted |
-| [0026](./0026-media-storage-seam-and-pregenerated-renditions.md) | Media storage seam and pregenerated renditions | accepted (revised 2026-11: delivery is an application route, driver recorded per Media, mixed library accepted) |
+| [0026](./0026-media-storage-seam-and-pregenerated-renditions.md) | Media storage seam and pregenerated renditions | accepted (revised 2026-12: bytes stream from the local volume through the application route, provider removed, manifest canonical) |
 
 ## Forms and public bundle
 
@@ -103,6 +103,7 @@ folder.
 | [0023](./0023-integration-is-the-only-credential-source.md) | The Integration row is the only credential source | — |
 | [0032](./0032-self-hosted-hetzner-coolify.md) | Self-host the application on a Hetzner VPS with Coolify | accepted |
 | [0036](./0036-one-image-runtime-configuration.md) | Build one image and configure each Installation at runtime | accepted |
+| [0048](./0048-off-site-database-dump.md) | The nightly database dump leaves the Host for its own private R2 bucket, server-side encryption only | accepted |
 
 ## Adding an ADR
 

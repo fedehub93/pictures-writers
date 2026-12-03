@@ -7,9 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStorageDriver,
   driverForStorageDriver,
-  isUploadThingConfigured,
   storageConfigFromEnv,
-  storageDriverNameFromSetting,
 } from "../driver";
 
 describe("storageConfigFromEnv", () => {
@@ -20,22 +18,15 @@ describe("storageConfigFromEnv", () => {
     });
   });
 
-  it("does not select the provider from a token alone", () => {
-    expect(storageConfigFromEnv({ UPLOADTHING_TOKEN: "secret" })).toEqual({
-      driver: "local",
-      root: path.resolve(".media-storage"),
-    });
-  });
-
-  it("passes the UploadThing credential to the UploadThing driver only", () => {
+  it("ignores a leftover provider selection and token", () => {
     expect(
       storageConfigFromEnv({
         MEDIA_STORAGE_DRIVER: "uploadthing",
         UPLOADTHING_TOKEN: "secret",
       }),
     ).toEqual({
-      driver: "uploadthing",
-      token: "secret",
+      driver: "local",
+      root: path.resolve(".media-storage"),
     });
   });
 
@@ -64,55 +55,10 @@ describe("storageConfigFromEnv", () => {
       root: "/var/media",
     });
   });
-
-  it("rejects an unknown driver instead of silently falling back", () => {
-    expect(() =>
-      storageConfigFromEnv({ MEDIA_STORAGE_DRIVER: "s3" }),
-    ).toThrowError(/s3/);
-  });
-});
-
-describe("storageDriverNameFromSetting", () => {
-  it("lets the saved setting win over the environment", () => {
-    expect(
-      storageDriverNameFromSetting("local", {
-        MEDIA_STORAGE_DRIVER: "uploadthing",
-      }),
-    ).toBe("local");
-    expect(
-      storageDriverNameFromSetting("uploadthing", {
-        MEDIA_STORAGE_DRIVER: "local",
-      }),
-    ).toBe("uploadthing");
-  });
-
-  it("falls back to the environment when no setting was saved", () => {
-    expect(
-      storageDriverNameFromSetting(null, { MEDIA_STORAGE_DRIVER: "local" }),
-    ).toBe("local");
-  });
-
-  it("falls back to local disk when neither the setting nor the environment names one", () => {
-    expect(storageDriverNameFromSetting(undefined, {})).toBe("local");
-  });
-
-  it("ignores a stored value the application does not know", () => {
-    expect(
-      storageDriverNameFromSetting("s3", { MEDIA_STORAGE_DRIVER: "local" }),
-    ).toBe("local");
-  });
-});
-
-describe("isUploadThingConfigured", () => {
-  it("is available only while a token is configured", () => {
-    expect(isUploadThingConfigured({ UPLOADTHING_TOKEN: "secret" })).toBe(true);
-    expect(isUploadThingConfigured({ UPLOADTHING_TOKEN: "  " })).toBe(false);
-    expect(isUploadThingConfigured({})).toBe(false);
-  });
 });
 
 describe("createStorageDriver", () => {
-  it("writes through the local driver when local storage is configured", async () => {
+  it("writes through the local driver", async () => {
     const root = await mkdtemp(path.join(tmpdir(), "media-storage-config-"));
 
     try {
@@ -151,5 +97,11 @@ describe("createStorageDriver", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("refuses a driver name the product no longer implements", () => {
+    expect(() => driverForStorageDriver("uploadthing", {})).toThrowError(
+      /Unknown storage driver/,
+    );
   });
 });

@@ -35,7 +35,7 @@ Prima di creare il DB, controlla la versione di Neon:
 SHOW server_version;
 ```
 
-Questa guida è stata aggiornata con **Coolify 4.4.6**, che nel selettore offre PostgreSQL **16, 17 e 18** (non più la 15). Per questo progetto si usa **PostgreSQL 18**: è il default, ha il supporto più lungo ed è una major **superiore** a Neon 15.19, quindi il dump si ripristina senza `pg_upgrade`.
+Questa guida è stata aggiornata con **Coolify 4.7.10**, che nel selettore offre PostgreSQL **16, 17 e 18** (non più la 15). Per questo progetto si usa **PostgreSQL 18**: è il default, ha il supporto più lungo ed è una major **superiore** a Neon 15.19, quindi il dump si ripristina senza `pg_upgrade`.
 
 Regola generale:
 
@@ -93,7 +93,7 @@ Atteso: `UTF8 | C | C`.
 In Coolify:
 
 - **Name**: `pictures-writers-db`
-- **Image**: `postgres:18-alpine` (default di Coolify 4.4.6; la 15 non è più nel selettore)
+- **Image**: `postgres:18-alpine` (default di Coolify 4.7.10; la 15 non è più nel selettore)
 - **Server**: `localhost`
 - **Destination network**: la stessa che userà l'app
 - **Ports**: **nessuna** pubblicazione. Non abilitare "Public port" / "Accessible over the internet".
@@ -313,75 +313,125 @@ Se `_prisma_migrations` è vuota o manca, il dump non è completo: non proseguir
 
 ---
 
-## 4. Backup schedulati (fondamentale)
+## 4. Backup del database, off-site (fondamentale)
 
-Neon offre point-in-time recovery; un Postgres self-hosted no. Devi costruire tu la rete di sicurezza.
+Neon offre point-in-time recovery; un Postgres self-hosted no. Devi costruire tu la rete di sicurezza, e deve **uscire dalla VPS**: un dump sul disco del server è la copia che sparisce con la macchina che il backup esiste per sopravvivere.
 
-### 4.1 S3 compatibile
+La schedule del servizio database fa questo, ogni notte:
 
-Puoi partire con i soli backup **locali** e aggiungere S3 alla stessa schedule quando il bucket è pronto: non serve ricreare nulla. I backup locali però non sopravvivono alla perdita della VPS, quindi S3 va aggiunto prima del cutover.
+1. `pg_dump` del database applicativo;
+2. upload dell'oggetto su un bucket R2 privato, `pw-db-backup`;
+3. cancellazione della copia locale dopo un upload riuscito;
+4. conservazione off-site di 14 giorni, con un avviso quando un run manca.
 
-Crea un bucket su uno di questi:
+**Il dump e l'archivio dei media sono una coppia.** Il dump non contiene file, l'archivio del volume non contiene il database: una libreria si ricostruisce solo dai due, e devono venire **dalla stessa finestra notturna**. Il dump gira alle `03:00` e l'archivio alle `03:30` (appendice E §E.4): stesso giorno, dump per primo. Un restore che mescola due notti è un errore, non una scorciatoia.
 
-- **Cloudflare R2** — 10 GB gratis, poi ~$0,015/GB/mese. Ottimo per un DB piccolo.
-- **Backblaze B2** — ~$6/TB/mese, pochi centesimi per questo DB.
-- **Hetzner Object Storage** — comodo se vuoi tutto su Hetzner.
+### 4.1 La destinazione S3: `pw-db-backup` / `r2-db-backup`
 
-Crea un bucket **privato** e credenziali con permessi di lettura/scrittura solo su quel bucket.
+Il provider è **Cloudflare R2**; nel pannello di Coolify si chiama «S3» perché è il protocollo. Il confronto con AWS S3 e Backblaze B2 è in appendice E §E.3: cambiare fornitore cambia solo questa sezione, non la schedule. Bucket e token sono **separati** da quelli del volume media (`pw-media-backup` / `r2-media-backup`, appendice E §E.3): una credenziale condivisa, o una regola di conservazione condivisa, attraverserebbe un confine che non ha motivo di essere attraversato.
 
-In Coolify: **S3 Storage → New storage**:
+1. R2 → **Create bucket**: nome `pw-db-backup`, regione europea. **Non** attivare l'accesso pubblico e non collegare un dominio.
+2. R2 → **Manage API tokens** → **Create API token**: permesso **Object Read & Write**, **Only for specific buckets** → `pw-db-backup`. Copia **Access Key ID**, **Secret Access Key** e l'**Account ID**.
+3. Facoltativo ma consigliato: bucket → **Settings** → **Object Lifecycle Rules** → regola che cancella gli oggetti dopo **14** giorni. È una cintura: la retention vera è quella della schedule (§4.2).
+4. Coolify → **Settings** → **S3 Storages** → **Add**: nome `r2-db-backup`, endpoint `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, bucket `pw-db-backup`, access key e secret. **Validate** deve rispondere verde: `403` è un token sbagliato o scoped su un altro bucket, `SignatureDoesNotMatch` un endpoint senza l'`ACCOUNT_ID` giusto.
 
-- Name: `pictures-writers-backups`
-- Bucket, Region, Endpoint, Access Key, Secret Key
-- **Validate Connection & Continue**
+Il token vive in due posti: il password manager e la configurazione S3 di Coolify. Mai nel `.env` dell'applicazione, mai nel repository. Prova:
 
-### 4.2 Schedule di backup
+```bash
+docker exec <APP_CONTAINER> printenv | grep -iE 'r2|aws|backup|s3'
+# atteso: nessuna riga
+```
 
-Apri il database → **Backups → + Add**:
+### 4.2 La schedule del dump
 
-- Frequency: `0 3 * * *` (ogni giorno alle 03:00, ora del server).
-- Database selection: **Specific databases** → **Databases to back up**: `pictures_writers`. Non scegliere "All databases" se vuoi un dump per l'app: con PostgreSQL selezionato, "All databases" usa `pg_dumpall`.
-- **Enable S3**: seleziona lo storage creato (quando disponibile).
-- **Local copy**: puoi tenerla 2–3 giorni e cancellarla dopo l'upload S3.
-- Retention:
-  - S3: 7–14 giorni (o 7 daily + 4 weekly se disponibile).
-  - Locale: 7 copie / 7 giorni (0 = nessun limite).
-- Timeout: 3600 s (default) va bene.
+Apri il database → **Backups** → **+ Add** (o modifica quella esistente):
 
-Esegui **Back up now** e verifica:
+| Campo | Valore |
+|---|---|
+| Frequency | `0 3 * * *` |
+| Database selection | **Specific databases** → `pictures_writers` |
+| S3 | `r2-db-backup`, abilitato |
+| Local copy | **Delete after S3 upload** |
+| Retention locale | `0` |
+| Retention S3 | `Days to keep` = **14**; `Backups to keep` = `0`; `Maximum storage (GB)` = `0` |
+| Missing backup alert after | `1` giorno |
+| Timeout | `3600` s |
 
-- stato **Success**;
-- dimensione > 0;
-- upload S3 riuscito (se abilitato);
-- il file è presente nel bucket.
+Note:
 
-I backup locali finiscono in `/data/coolify/backups/<team>/<database>/...`. Per trovare il più recente:
+- **Specific databases**, non "All databases": con PostgreSQL selezionato, "All databases" usa `pg_dumpall`, che porta con sé ruoli e database di manutenzione che il restore non vuole.
+- La copia locale si cancella **solo dopo un upload riuscito**: finché resta, è il segnale che l'upload non è andato, non una seconda sicurezza.
+- `Maximum storage (GB)` resta a `0`: il tetto di Coolify cancella gli archivi più vecchi senza avvisare, quindi usarlo come budget accorcia la finestra in silenzio.
+- Quattordici giorni sono la finestra della coppia: oltre, il dump non avrebbe più l'archivio della stessa notte. Una storia più lunga è WAL archiving/PITR (runbook §4.4, RPO/RTO), non una retention più lunga su questa schedule.
+- Le notifiche del team sono quelle di Coolify: runbook §5.1.
+- La schedule del volume media è `30 3 * * *`: appendice E §E.4.
+
+Poi **Back up now** e verifica, nell'ordine:
+
+- **Executions**: l'esecuzione è **Success**;
+- **Backup Availability**: c'è il badge `r2-db-backup`;
+- R2 → `pw-db-backup` → **Objects**: c'è l'oggetto datato, sotto `data/coolify/backups/databases/...` e con l'estensione `.dmp`. Coolify può aggiungere un suffisso casuale: usa il nome che leggi, non quello ipotizzato;
+- sul disco della VPS **non** è rimasta la copia locale.
+
+`S3 warning` significa dump creato e upload rifiutato: la copia off-site **non** esiste, e la procedura non è finita.
+
+La copia locale, finché c'è, finisce in `/data/coolify/backups/<team>/<database>/...`. Per trovare il più recente:
 
 ```bash
 find /data/coolify/backups -type f -printf '%TY-%Tm-%Td %TH:%TM  %s  %p\n' | sort
 ```
 
-### 4.3 Test di restore (obbligatorio)
+### 4.3 Il primo dump si legge dal bucket
 
-Un backup non testato non è un backup. Almeno una volta:
+Un dump che nessuno ha ripristinato non è un backup. Almeno una volta, e poi ogni tre mesi:
 
-1. Scarica il dump dal bucket (o dalla cartella locale `/data/coolify/backups`, finché S3 non è attivo).
-2. Crea un database **usa-e-getta** (anche un altro container Postgres temporaneo `postgres:18`).
-3. Ripristinalo con `pg_restore`.
-4. Apri l'app in staging puntandola a quel DB e verifica login + una pagina + un prodotto.
-5. Cancella il DB di test.
+1. **Scarica l'oggetto dal bucket.** R2 → `pw-db-backup` → l'oggetto datato → **Download**. Non usare **Download** di Coolify **Executions** per questo passo: può servire la copia locale, e il punto è che il dump sia leggibile dal bucket. Il browser salva il file con il percorso appiattito e l'estensione `.dmp`: tienilo fuori dal repository, e i byte devono coincidere con quelli che segna la dashboard.
+2. **Guarda dimensione e forma.**
 
-Ripeti il test ogni 3 mesi o dopo ogni cambio importante di schema.
+   ```bash
+   ls -lh pg-dump-pictures_writers-<TS>
+   pg_restore -l pg-dump-pictures_writers-<TS> | head -20
+   ```
+
+   Atteso: qualche MB (mai pochi KB) e un TOC con `Format: CUSTOM`, `dbname: pictures_writers`, le tabelle `User`, `PageRoot`, `Media` e `_prisma_migrations`. Il TOC stampa gli identificativi **senza virgolette**: cercare `TABLE public "Media"` trova solo le voci ACL, non la tabella.
+3. **Ripristinalo in un `postgres:18` usa-e-getta**, con la procedura di appendice E §E.7.2 — container nuovo e volume dedicato, `pg_restore --no-owner --no-privileges --clean --if-exists --single-transaction --exit-on-error`. L'applicazione non si avvia e nessuna variabile di produzione si copia.
+4. **Verifica i conteggi** con le query di §3.5: `_prisma_migrations` non vuota e i numeri delle tabelle plausibili rispetto alla produzione.
+5. **Smonta** container e volume, e cancella dal PC il file scaricato quando non serve più.
+6. **Annota** data, dimensione, voci del TOC, durata del restore e conteggi.
+
+Il primo dump off-site, il **1° dicembre 2026**, scaricato dal bucket e ispezionato su attestazione
+dell'operatore: 9.262.762 byte, 568 voci di TOC, restore in 1,39 s con exit 0, `_prisma_migrations`
+100, `User` 2, `PageRoot` 4, `Media` 736. I numeri di oggi saranno più alti: quello che deve tornare
+è che il TOC elenca le tabelle e che il restore esce `0`.
+
+Il restore in **produzione** è un'altra operazione, distruttiva e con l'app ferma: runbook §4.2.
 
 ### 4.4 Secondo livello: backup Hetzner
 
 Se hai attivato i backup Hetzner, hai anche uno snapshot dell'intera VPS (disco, Docker, volumi). Non sostituisce il dump SQL (ripristinare un'intera VPS è più lento), ma copre il caso "ho rotto il server".
 
-### 4.5 Cosa NON è coperto
+### 4.5 Se un run fallisce
 
-- File dei Media: quelli su UploadThing restano esterni (verifica la politica di backup/retention del provider); quelli del driver `local` stanno nel volume montato su `/data/media` e vanno inclusi nel backup con la stessa pianificazione del DB. Procedura: `08-operations-runbook.md` §4bis.5.
-- Segreti cifrati nel DB: servono `SECRETS_ENCRYPTION_KEY` e `AUTOMATION_CREDENTIALS_KEY` **insieme** al dump. Senza, le integrazioni non si decifrano.
-- Configurazione di Coolify: `/data/coolify/source/.env` e il volume di Coolify. Salvali a parte.
+Guarda **Executions**, poi il messaggio della singola esecuzione e dello storage.
+
+| Sintomo | Causa probabile | Rimedio |
+|---|---|---|
+| `Failed` | il dump non è stato creato: database fermo, disco pieno, timeout | `df -h /` e `docker system df`; il container del DB è **Running / Healthy**? Alza il `Timeout` se il database è molto cresciuto |
+| `S3 warning` | dump creato, upload rifiutato; la copia locale può restare | leggi il badge del destino: token scaduto o revocato, endpoint senza `ACCOUNT_ID`, bucket sbagliato. Correggi e rilancia: finché non è verde la copia off-site non esiste |
+| `Needs attention` | il recupero non è andato: il dump va guardato prima di fidarsi della schedule | leggi il motivo, correggi, usa **Retry**; i run nuovi non sono bloccati |
+| nessuna esecuzione da giorni | schedule disattivata o istanza ferma | la schedule è `enabled`? `systemctl status coolify` e il monitor uptime; con **Missing backup alert after** a 1 giorno dovrebbe essere arrivato un avviso |
+| nessuna notifica arrivata | canale del team non configurato | runbook §5.1 |
+| copia locale ancora su disco dopo un giorno | upload fallito: è il residuo di un `S3 warning` | §4.2, la copia locale è `Delete after S3 upload`; finché c'è, la copia off-site della notte non è stata scritta |
+| il dump più vecchio nel bucket ha più di 15 giorni | retention S3 più lunga della finestra, o `0` che non cancella nulla | §4.2, `Days to keep` = 14 |
+
+Un run fallito non cancella il dump precedente: la copia off-site resta quella dell'ultima notte riuscita. Il tempo che passa senza un run verde è la misura del rischio.
+
+### 4.6 Cosa NON è coperto
+
+- **File dei Media**: il dump non li contiene. Hanno un archivio separato (`pw-media-backup`, appendice E).
+- **Contenuto del dump**: utenti, contatti e la colonna `token` di `Session` in chiaro. La cifratura è quella at-rest di R2, il bucket è privato, il token è ristretto a quel bucket e la retention è di 14 giorni; la cifratura lato client non è implementata, perché richiederebbe uno script (ADR-0048). Se il token trapela, quei dati sono leggibili: la rotazione annuale è in appendice E §E.9.
+- **Segreti cifrati nel DB**: servono `SECRETS_ENCRYPTION_KEY` e `AUTOMATION_CREDENTIALS_KEY` **insieme** al dump. Senza, le integrazioni non si decifrano.
+- **Configurazione di Coolify**: `/data/coolify/source/.env` e il volume di Coolify. Salvali a parte.
 
 ---
 
@@ -412,7 +462,7 @@ Prima di passare al deploy, verifica:
 - [ ] L'URL interno del DB è copiato correttamente.
 - [ ] Il DB è **Healthy**.
 - [ ] Il restore di staging è completo (`_prisma_migrations` presente).
-- [ ] Il backup schedulato è configurato e testato.
+- [ ] Il dump notturno carica su `pw-db-backup` e si ripristina dal bucket (§4.2, §4.3).
 - [ ] Le notifiche Coolify sono attive.
 
 > Se aggiungi un gateway per la GUI del database, verifica che ascolti **solo** su `127.0.0.1` (`ss -tlnp`): procedura in `appendice-d-gui-database.md`.
@@ -435,7 +485,7 @@ docker exec -it <DB_CONTAINER> psql -U postgres -d postgres
 docker exec -it <DB_CONTAINER> psql -U postgres -d postgres -c \
   "SELECT pg_size_pretty(pg_database_size(current_database()));"
 
-# Elenco backup locali creati da Coolify
+# Elenco backup locali (finché la copia locale non è stata cancellata dall'upload)
 ls -lh /data/coolify/backups/ 2>/dev/null || true
 
 # Spazio disco
@@ -455,4 +505,4 @@ docker system df
 | `role "..." does not exist` | Dump con owner originali | Usa `--no-owner --no-privileges` |
 | `database "..." already exists` | Restore su DB non vuoto | Crea un DB nuovo o usa `--clean --if-exists` con cautela |
 | `datcollate = en_US.utf8` | Il cluster è stato inizializzato prima degli init args | Crea il DB applicativo con `TEMPLATE template0 LC_COLLATE 'C' LC_CTYPE 'C'` |
-| Backup S3 fallisce | Bucket/credenziali/endpoint errati | Valida lo storage in Coolify; controlla i log |
+| Backup S3 fallisce | Bucket/credenziali/endpoint errati | Valida lo storage in Coolify; triage in §4.5 |

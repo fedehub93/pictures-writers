@@ -37,22 +37,11 @@ async function storedStorageDriver(): Promise<string | null | undefined> {
 }
 
 describe("PATCH /api/settings storageDriver", () => {
-  let previousToken: string | undefined;
-
   beforeEach(async () => {
-    previousToken = process.env.UPLOADTHING_TOKEN;
-    delete process.env.UPLOADTHING_TOKEN;
-
     await setStorageDriverSetting(null);
   });
 
   afterEach(async () => {
-    if (previousToken === undefined) {
-      delete process.env.UPLOADTHING_TOKEN;
-    } else {
-      process.env.UPLOADTHING_TOKEN = previousToken;
-    }
-
     await resetStorageDriverSetting();
   });
 
@@ -68,7 +57,16 @@ describe("PATCH /api/settings storageDriver", () => {
     const body = await response.json();
 
     expect(response.status).toBe(400);
-    expect(body.error).toMatch(/local|uploadthing/i);
+    expect(body.error).toMatch(/local/i);
+    await expect(storedStorageDriver()).resolves.toBeNull();
+  });
+
+  it("refuses the removed provider as a choice", async () => {
+    const response = await PATCH(patch({ storageDriver: "uploadthing" }));
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.error).toMatch(/local/i);
     await expect(storedStorageDriver()).resolves.toBeNull();
   });
 
@@ -77,24 +75,6 @@ describe("PATCH /api/settings storageDriver", () => {
 
     expect(response.status).toBe(400);
     await expect(storedStorageDriver()).resolves.toBeNull();
-  });
-
-  it("refuses UploadThing while no token is configured, and says why", async () => {
-    const response = await PATCH(patch({ storageDriver: "uploadthing" }));
-    const body = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(body.error).toMatch(/UPLOADTHING_TOKEN/);
-    await expect(storedStorageDriver()).resolves.toBeNull();
-  });
-
-  it("accepts UploadThing once a token is configured", async () => {
-    process.env.UPLOADTHING_TOKEN = "secret";
-
-    const response = await PATCH(patch({ storageDriver: "uploadthing" }));
-
-    expect(response.status).toBe(200);
-    await expect(storedStorageDriver()).resolves.toBe("uploadthing");
   });
 });
 

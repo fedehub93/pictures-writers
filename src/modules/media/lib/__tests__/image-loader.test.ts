@@ -5,8 +5,6 @@ import {
   MEDIA_IMAGE_SIZES,
   MEDIA_PROFILES,
   MEDIA_RENDITION_WIDTHS,
-  UPLOADTHING_FILE_ORIGIN,
-  UPLOADTHING_FILE_PATH,
 } from "../image-ladder.mjs";
 import { resolveMediaImageSource } from "../image-loader";
 import {
@@ -18,12 +16,12 @@ import type { MediaRendition } from "../../types";
 
 type DeliveredRendition = MediaRendition & { url: string };
 
-const ORIGINAL = "https://ghhc7ejbae.ufs.sh/f/abc123";
+const ORIGINAL = "/media/media-1/1/original";
 
 function rendition(width: number): DeliveredRendition {
   return {
     key: `media-1/1/${width}.avif`,
-    url: `https://ghhc7ejbae.ufs.sh/f/rendition-${width}`,
+    url: `/media/media-1/1/${width}.avif`,
     width,
     height: Math.round((width * 9) / 16),
     bytes: 1000 + width,
@@ -35,7 +33,7 @@ function webpRendition(width: number): DeliveredRendition {
   return {
     ...rendition(width),
     key: `media-1/1/${width}.webp`,
-    url: `https://ghhc7ejbae.ufs.sh/f/webp-${width}`,
+    url: `/media/media-1/1/${width}.webp`,
     format: "webp",
   };
 }
@@ -139,22 +137,10 @@ describe("resolveMediaImageSource", () => {
     );
   });
 
-  it("resolves legacy relative /assets URLs to the provider original", () => {
+  it("passes a removed legacy address through untouched", () => {
     expect(resolveMediaImageSource("/assets/legacy-id", 960)).toBe(
-      `${UPLOADTHING_FILE_ORIGIN}${UPLOADTHING_FILE_PATH}legacy-id`,
+      "/assets/legacy-id",
     );
-  });
-
-  it("passes an absolute own-host /assets URL through untouched", () => {
-    const src = "https://pictureswriters.com/assets/legacy-id";
-
-    expect(resolveMediaImageSource(src, 960)).toBe(src);
-  });
-
-  it("resolves a relative /media address without a manifest to itself", () => {
-    expect(
-      resolveMediaImageSource("/media/default/media-1/1/original", 960),
-    ).toBe("/media/default/media-1/1/original");
   });
 
   it("passes an absolute own-host /media address through untouched", () => {
@@ -239,7 +225,7 @@ describe("resolveMediaImageSource", () => {
 
   it("returns a decodable manifest token on the delivery URL", () => {
     const src = srcWithRenditions([rendition(960)], { revision: 3 });
-    const token = new URL(src).searchParams.get("mt");
+    const token = new URL(src, "https://example.test").searchParams.get("mt");
 
     expect(token).toBe(
       encodeMediaManifest({

@@ -136,8 +136,6 @@ jobs:
           NEXT_PUBLIC_APP_URL=http://localhost:3000
           BETTER_AUTH_SECRET=ci-build-only-secret-do-not-use-in-production
           SCHEDULED_PUBLICATION_SECRET=ci-build-only-secret-do-not-use-in-production
-          MEDIA_STORAGE_DRIVER=local
-          UPLOADTHING_TOKEN=
           EOF
 
       # Neither job above builds, and neither does the test suite. This is the only check that
