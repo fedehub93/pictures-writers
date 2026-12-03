@@ -75,13 +75,13 @@ Quindi: **~€13,40/mese IVA inclusa senza backup Hetzner**, **~€16/mese con i
 
 Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 
-1. **Il build di Next.js legge il database.** `generateStaticParams`, `sitemap.ts`, `robots.ts` e i layout chiamano `getSettings()`/Prisma durante `next build`. Se il DB non è raggiungibile dal container di build, il deploy fallisce. Per lo stesso motivo il **Build Command deve eseguire `prisma migrate deploy` prima di `next build`**: se il nuovo codice usa una colonna nuova, il prerender fallirebbe. Vedi `04-deploy-applicazione.md`.
-2. **`prisma.config.ts` usa `env('DATABASE_URL')`.** Anche `prisma generate` (eseguito dal `postinstall`) richiede `DATABASE_URL` in fase di build.
+1. **Il build di Next.js legge il database.** `generateStaticParams`, `sitemap.ts`, `robots.ts` e i layout chiamano `getSettings()`/Prisma durante `next build`. Il build dell'immagine gira in CI contro un PostgreSQL **usa-e-getta**, mai quello di un'Installazione, e applica `prisma migrate deploy` prima di `next build`. La VPS non compila e non deve raggiungere il database in build. Vedi `04-deploy-applicazione.md` e `docs/installations/release-image.md`.
+2. **`prisma.config.ts` usa `env('DATABASE_URL')`.** Anche `prisma generate` (eseguito dal `postinstall`) richiede `DATABASE_URL` in fase di build: nell'immagine è il DSN del database usa-e-getta del workflow.
 3. **`SECRETS_ENCRYPTION_KEY` non va rigenerata.** Le credenziali delle integrazioni sono cifrate nel DB con questa chiave. Se cambia, le integrazioni (Resend, ecc.) non si decifrano più e vanno reinserite a mano. Vedi `docs/integrations-runbook.md`.
 4. **`BETTER_AUTH_SECRET` non va cambiato** se vuoi mantenere valide le sessioni esistenti (e comunque va copiato identico).
 5. **`AUTOMATION_CREDENTIALS_KEY`** serve per le credenziali legacy delle automazioni: copiala identica.
-6. **La VPS è ARM64.** Sharp e Prisma devono essere compilati/scaricati per `linux-arm64`. Se costruisci l'immagine su una macchina x86 (es. GitHub Actions), devi usare `--platform linux/arm64` e aggiungere il target Prisma corretto.
-7. **`package-lock.json` è generato con npm 12.0.2, ma su Nixpacks non puoi installare npm 12.** npm 12 richiede Node ≥ 24.15 e il nixpkgs pinnato da Nixpacks fornisce 24.10.0: `npm install -g npm@12.0.2` fallisce con `EBADENGINE`. Usa l'npm incluso in Node con `npm ci --include=dev` (il lockfile è `lockfileVersion: 3`). Inoltre Nixpacks imposta `NODE_ENV=production`: `--include=dev` è necessario, altrimenti il build non trova TypeScript/Tailwind e a runtime manca la Prisma CLI. `NPM_CONFIG_PRODUCTION=false` non serve.
+6. **La VPS è ARM64.** Sharp e Prisma devono essere scaricati per `linux-arm64`. L'immagine è costruita nativamente su un runner `ubuntu-24.04-arm`, con `--platform linux/arm64`: nessun cross-build.
+7. **`package-lock.json` è generato con npm 12.0.2.** L'immagine pinna `node:24.18.0-bookworm-slim` e installa npm 12.0.2, quindi `npm ci` riproduce esattamente il lockfile (`lockfileVersion: 3`). Le dipendenze di sviluppo restano installate: servono al build e la Prisma CLI serve a runtime per le migrazioni.
 8. **Una sola istanza.** La cache ISR di Next è locale (`in-memory` + disco). Con più repliche senza cache handler condiviso vedresti contenuti vecchi. Tieni **1 replica** (vedi ADR-0001).
 9. **Server Actions + rolling update.** L'app usa le Server Actions. Imposta una `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` stabile in build, altrimenti durante un deploy con due container sovrapposti le action della vecchia pagina possono fallire.
 10. **I Media vivono sul volume locale della VPS.** Non c'è più un provider di storage: la libreria è interamente su disco, la consegna passa da `GET /media/<key>` e il volume va incluso nel backup (vedi `08-operations-runbook.md` §4bis.4–4bis.5). Un'Installazione nata prima del passaggio ha spostato i Media con il percorso documentato in §4bis.
@@ -98,14 +98,14 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 | [`01-analisi-e-piano.md`](./01-analisi-e-piano.md) | Inventario completo di cosa gira oggi, dipendenze, segreti, decisioni, cronologia | Come reference, non è un passo operativo |
 | [`02-vps-hardening.md`](./02-vps-hardening.md) | Creazione CAX21, SSH, firewall, swap, Docker, hardening | Fase 1 |
 | [`03-coolify-postgres.md`](./03-coolify-postgres.md) | Installazione Coolify, dashboard, progetto, PostgreSQL 18, dump notturno off-site e restore dal bucket | Fase 2–3 |
-| [`04-deploy-applicazione.md`](./04-deploy-applicazione.md) | Deploy Next.js su Coolify, Nixpacks, env, migrazioni, build, ARM | Fase 4 |
+| [`04-deploy-applicazione.md`](./04-deploy-applicazione.md) | Deploy dell'immagine di rilascio su Coolify: tag, env, migrazioni all'avvio, healthcheck, ARM | Fase 4 |
 | [`05-migrazione-database.md`](./05-migrazione-database.md) | Dump da Neon, restore su Postgres locale, verifica, switch | Fase 8 |
 | [`06-cutover-dns.md`](./06-cutover-dns.md) | Timeline, DNS, TLS, Vercel, Cloudflare, rollback | Fase 6 |
 | [`07-test-e-verifica.md`](./07-test-e-verifica.md) | Checklist funzionale completa (pubblica, admin, shop, email, automazioni) | Fase 5 |
 | [`08-operations-runbook.md`](./08-operations-runbook.md) | Deploy, rollback, backup, restore, monitoraggio, incidenti, update | Dopo il cutover, per sempre |
 | [`09-troubleshooting.md`](./09-troubleshooting.md) | Sintomo → causa → rimedio | Quando qualcosa non va |
 | [`appendice-a-variabili-ambiente.md`](./appendice-a-variabili-ambiente.md) | Tabella completa delle variabili, scope build/runtime, valori | Durante il deploy |
-| [`appendice-b-dockerfile.md`](./appendice-b-dockerfile.md) | Dockerfile standalone alternativo, build ARM, entrypoint migrazioni | Se Nixpacks non basta |
+| [`appendice-b-dockerfile.md`](./appendice-b-dockerfile.md) | Com'è fatta l'immagine: stage del Dockerfile, variabili di build, build locale e test in CI | Come reference |
 | [`appendice-c-comandi.md`](./appendice-c-comandi.md) | Comandi copia-incolla: dump, restore, verifiche, cron, log, emergency | Sempre |
 | [`appendice-d-gui-database.md`](./appendice-d-gui-database.md) | GUI sicura per il DB in due livelli: tunnel SSH, poi gateway e N database | Quando devi leggere o correggere dati a mano |
 | [`appendice-e-backup-off-site-media.md`](./appendice-e-backup-off-site-media.md) | Backup del volume media da Coolify verso R2: bucket, destinazione S3, schedule, retention, primo archivio, restore | Quando configuri o verifichi il backup dei media |
@@ -133,7 +133,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 - **Non** esporre PostgreSQL su Internet "solo per il dump". Usa un tunnel SSH o un container temporaneo.
 - **Non** cancellare Vercel e Neon il giorno stesso. Tienili per 30 giorni come rollback.
 - **Non** mettere più di una replica finché non hai una cache condivisa.
-- **Non** mettere il DB e l'app su reti Docker diverse: il build deve poter raggiungere il DB.
+- **Non** aspettarti che il build raggiunga il database dell'Installazione: l'immagine si costruisce in CI contro un database usa-e-getta e il database entra in gioco solo all'avvio del container.
 - **Non** usare Cloudflare con proxy arancione attivo durante il primo rilascio TLS: prima DNS-only, poi eventualmente proxy.
 - **Non** fare il cutover del database senza aver fatto e **testato** un restore completo.
 

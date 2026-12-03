@@ -174,25 +174,28 @@ Obiettivo: un DB di test con i dati reali, senza toccare la produzione.
 
 Obiettivo: app identica alla produzione, ma su `staging.<DOMAIN>` e con il DB di staging.
 
-- [ ] Crea l'applicazione in Coolify dal repo, branch `master`, **Nixpacks**.
+- [ ] Prendi lo SHA dell'ultimo commit pubblicato su `master` e il tag
+      `ghcr.io/<OWNER>/pictures-writers:<SHA>`.
+- [ ] Crea in Coolify un'**Application** con **Source: Docker Image** e quel tag esatto (non
+      `latest`).
+- [ ] Se l'immagine è privata, aggiungi le credenziali del registry (`read:packages`).
 - [ ] `Ports Exposes`: `3000`.
-- [ ] Install Command: `npm ci --include=dev`.
-- [ ] Build Command: `npx prisma migrate deploy && npm run build`.
-- [ ] Start Command: `sh scripts/start-production.sh`.
-- [ ] Inserisci tutte le env (blocco in `04` §3.1).
-- [ ] `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL` = `https://staging.<DOMAIN>`.
+- [ ] Inserisci le sole variabili di runtime (blocco in `04` §3): `DATABASE_URL`,
+      `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`,
+      `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`, `TZ`, media.
+- [ ] `BETTER_AUTH_URL` = `https://staging.<DOMAIN>`.
 - [ ] `DATABASE_URL` = DB di staging (Neon branch direct o URL interno Coolify).
 - [ ] Aggiungi il dominio `staging.<DOMAIN>` in Coolify.
-- [ ] Configura l'healthcheck (`/api/health` o CMD con `node fetch`).
-- [ ] Deploy.
-- [ ] Verifica nei log: `npm ci`, `prisma generate`, `prisma migrate deploy`, `next build`, `Ready`.
+- [ ] Configura l'healthcheck su `/api/health`.
+- [ ] Deploy: Coolify scarica l'immagine e avvia il container.
+- [ ] Verifica nei log: `migrate deploy`, poi `Ready`.
 - [ ] Verifica healthcheck **Healthy**.
 - [ ] Apri `https://staging.<DOMAIN>/`.
 - [ ] Esegui `npx prisma migrate status` dal terminale del container.
 
 ✅ Gate: sito raggiungibile in HTTPS, healthcheck healthy, log senza errori (a parte i `Server Reference ID did not match` generati da scanner esterni), migrazioni pulite.
 
-📖 Dettaglio: `04-deploy-applicazione.md` §2–6. Se il build non raggiunge il DB: §7.
+📖 Dettaglio: `04-deploy-applicazione.md` §2–6. Se l'immagine non parte o il DB non è raggiungibile: §12.
 
 ---
 
@@ -328,7 +331,6 @@ Puoi saltare, senza rompere nulla:
 
 - branch Neon di staging (usa direttamente un dump del branch `pre-cutover`);
 - dominio `staging.<DOMAIN>` (testa dopo il cutover DNS);
-- Dockerfile alternativo (usa Nixpacks);
 - Cloudflare proxy (tieni DNS-only);
 - PITR/WAL-G (rimandalo);
 - sezione GDPR (falla dopo, ma non dimenticarla).
@@ -337,7 +339,7 @@ Non puoi saltare:
 
 - backup e test di restore;
 - i tre segreti critici;
-- migrazioni prima del build;
+- il build di CI su un database usa-e-getta;
 - verifica di Stripe/email/cron dopo il cutover;
 - una finestra di manutenzione per il dump finale.
 

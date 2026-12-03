@@ -18,113 +18,90 @@ free -h
 
 ---
 
-## 1. Build
+## 1. Build dell'immagine (CI)
+
+L'immagine la costruisce GitHub Actions (`.github/workflows/image.yml`); la VPS non compila.
+Parti dal run del workflow, non dai log di Coolify.
+
+### La validazione di `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` fallisce
+
+**Causa:** manca la variabile di repository o non è un base64 di 16/24/32 byte.
+
+**Rimedio:** genera `openssl rand -base64 32` e impostala in **Settings → Secrets and variables →
+Actions → Variables**. È fleet-wide e non va cambiata: è incorporata nell'output del build.
 
 ### `npm ci` → `EUSAGE` / `Invalid: lock file's ... does not satisfy`
 
 **Causa:** npm diverso da quello che ha generato `package-lock.json`, oppure Node troppo vecchio.
 
-**Rimedio:** su Nixpacks usa `npm ci --include=dev` **senza pin**. Il lockfile è `lockfileVersion: 3` e l'npm incluso in Node (11.x) lo legge correttamente.
-
-> **Non** usare `npm install -g npm@12.0.2` su Nixpacks: npm 12 richiede Node `^22.22.2 || ^24.15.0 || >=26.0.0`, mentre il nixpkgs pinnato da Nixpacks fornisce Node **24.10.0**. Il risultato è `npm error notsup Required: {"node":"^22.22.2 || ^24.15.0 || >=26.0.0"} Actual: {"npm":"11.6.1","node":"v24.10.0"}` e il build si ferma prima di `npm ci`. Con un Dockerfile pinnato a `node:24.18.0-bookworm-slim` il pin torna possibile.
-
-### `The Server Reference ID did not match the expected format`
-
-**Causa:** quasi sempre richieste esterne con header `Next-Action` inventato (scanner che sondano Next.js), non un problema del build. Next si aspetta ID di 42 caratteri e riceve token casuali; la richiesta viene rifiutata.
-
-**Rimedio:** nessuno, se il sito funziona. Se invece l'errore ricompare **mentre navighi**, allora c'è un disallineamento tra build e runtime su `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`: deve essere identica in build e runtime e non deve cambiare tra i deploy.
-
-### `ERESOLVE unable to resolve dependency tree`
-
-**Causa:** conflitto di peer dependencies / override.
-
-**Rimedio:**
-
-- Non usare `--legacy-peer-deps` alla cieca.
-- Confronta con un build locale funzionante: usa la stessa versione di npm e Node.
-- Controlla `overrides` in `package.json`.
+**Rimedio:** il `Dockerfile` pinna `node:24.18.0-bookworm-slim` e installa `npm@12.0.2`. Non
+usare un tag floating come `node:24`: una patch più vecchia di 24.15 fa fallire il pin con
+`EBADENGINE`.
 
 ### `prisma generate` → `Environment variable not found: DATABASE_URL`
 
-**Causa:** `prisma.config.ts` usa `env('DATABASE_URL')` e la variabile non è disponibile in build.
+**Causa:** il build arg `DATABASE_URL` non è arrivato al build.
 
-**Rimedio:** in Coolify, imposta `DATABASE_URL` con scope **Build + Runtime**. Non serve che il DB sia raggiungibile per `generate`, ma la variabile deve esistere.
+**Rimedio:** il workflow passa il DSN del `postgres:18` di servizio. Non deve mai essere il
+database di un'Installazione: il build ci scrive.
 
-### `P1001: Can't reach database server`
+### `P1001: Can't reach database server` durante il build
 
-**Causa:** il container di build non raggiunge il DB.
+**Causa:** il container di build non raggiunge il database usa-e-getta.
 
-**Rimedio:**
+**Rimedio:** il workflow usa `add-hosts: host.docker.internal:host-gateway` e un URL
+`host.docker.internal:5432`; il service deve essere Healthy. Non puntare mai a un database di
+produzione per aggirare il problema.
 
-1. Verifica che app e DB siano nello stesso progetto/environment/network.
-2. Usa l'URL **interno** di Coolify, non `localhost`.
-3. Riavvia il DB e riprova.
-4. Se persiste, vedi `04-deploy-applicazione.md` §7.
-5. Fallback: build fuori da Coolify (appendice B).
+### `BetterAuthError: You are using the default secret` / `Neither apiKey nor config.authenticator`
 
-### `getaddrinfo ENOTFOUND postgres-...`
+**Causa:** mancano i placeholder di build del `Dockerfile` (`BETTER_AUTH_SECRET`,
+`STRIPE_API_KEY`). Next valuta i singleton durante la raccolta delle route, prima di servire.
 
-**Causa:** hostname interno non risolvibile dal build (rete diversa o container non pronto).
-
-**Rimedio:** stessa rete; verifica il nome esatto in Coolify → DB → General → Internal URL. Se il DB è stato ricreato, l'hostname può essere cambiato.
+**Rimedio:** ripristina gli `ENV` build-only nel builder. Non sono valori usati a runtime.
 
 ### `Killed` / exit code 137 / `JavaScript heap out of memory`
 
-**Causa:** RAM esaurita durante `next build` (Turbopack).
+**Causa:** RAM esaurita durante `next build` sul runner (Turbopack).
 
-**Rimedio:**
-
-1. `free -h`, `dmesg | tail`.
-2. Swap 4–8 GB.
-3. `NODE_OPTIONS=--max-old-space-size=3072`.
-4. Evita build concorrenti.
-5. Prova `npm run build-webpack` (Webpack invece di Turbopack).
-6. CAX31 (16 GB) o build esterno.
+**Rimedio:** `NODE_OPTIONS=--max-old-space-size=3072` è già impostato; evita build concorrenti;
+usa un runner ARM con più memoria.
 
 ### `Cannot find module 'sharp'` / `Invalid ELF header` / `wrong ELF class`
 
-**Causa:** binario nativo per architettura sbagliata (x86 su ARM o viceversa).
+**Causa:** binario nativo per architettura sbagliata.
 
-**Rimedio:**
-
-- Costruisci sulla VPS ARM (Nixpacks nativo).
-- Se cross-build: `--platform linux/arm64`.
-- Elimina `node_modules` e reinstalla nell'ambiente corretto.
-- Verifica `node -e "console.log(require('sharp').versions)"`.
+**Rimedio:** il workflow gira su `ubuntu-24.04-arm` e costruisce `linux/arm64`, senza cross-build.
+Per un build locale usa l'architettura giusta (`--platform`).
 
 ### `Module not found: Can't resolve 'handlebars'`
 
 **Causa:** alias Turbopack/Webpack non applicato o dipendenza mancante.
 
-**Rimedio:** verifica che `next.config.mjs` contenga l'alias e che `handlebars` sia installato. Con Nixpacks (node_modules completo) funziona; con standalone verifica il tracing (appendice B).
+**Rimedio:** verifica che `next.config.mjs` contenga l'alias e che `handlebars` sia installato.
+L'immagine tiene `node_modules` completo, quindi l'alias risolve a runtime.
 
-### Build ok ma `next: not found` all'avvio
+### `The Server Reference ID did not match the expected format`
 
-**Causa:** start command eseguito in una directory sbagliata o `node_modules/.bin` non nel PATH.
+**Causa:** quasi sempre richieste esterne con header `Next-Action` inventato (scanner che sondano
+Next.js). Next si aspetta ID di 42 caratteri e riceve token casuali; la richiesta viene rifiutata.
 
-**Rimedio:** usa `npm run start` (che risolve `next`), non `next start` nudo. Verifica il working directory (`/app` con Nixpacks).
+**Rimedio:** nessuno, se il sito funziona. Se l'errore ricompare **mentre navighi**, il container
+in esecuzione e la pagina servita vengono da output diversi: un rolling update deve usare lo
+stesso tag, e `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` non va cambiata tra release.
 
-### `prisma: not found` all'avvio / `npx prisma` scarica ogni volta
+### L'immagine è molto grande (~2,9 GiB)
 
-**Causa:** Nixpacks ha installato solo le dipendenze di produzione, oppure ha rimosso le devDependencies dopo il build.
+**Causa:** atteso. L'immagine contiene `node_modules` completo, la Prisma CLI, le migrazioni e
+l'applicazione intera: `output: "standalone"` non è abilitato in questa fase.
 
-**Rimedio:**
-
-1. Install Command: `npm ci --include=dev` (basta: `--include=dev` prevale su `NODE_ENV=production`).
-2. Se persiste, usa il Dockerfile B.1 (`appendice-b-dockerfile.md`), che mantiene `node_modules` completo.
-3. Non usare `npx --yes prisma@...` a ogni avvio: scarica ~100 MB e richiede rete.
-
-### `Failed to fetch font` / `next/font` errore di rete
-
-**Causa:** `next/font/google` scarica i font durante il build e il container non ha accesso a Internet (o Google Fonts è bloccato).
-
-**Rimedio:** verifica l'uscita dalla VPS (`curl -I https://fonts.googleapis.com`), il DNS del container di build e eventuali firewall. In alternativa, self-hosta i font con `next/font/local` (modifica al codice).
+**Rimedio:** nessuno qui. La riduzione arriva con il ticket standalone.
 
 ### Build lentissimo
 
-**Causa:** CPU condivisa, swap, cache fredda.
+**Causa:** cache fredda del runner.
 
-**Rimedio:** primo build 5–15 min è normale; abilita la build cache; evita deploy concorrenti; considera un build server.
+**Rimedio:** il workflow usa `cache-from`/`cache-to: type=gha`; il primo build è il più lento.
 
 ---
 
