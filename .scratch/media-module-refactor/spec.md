@@ -1,6 +1,6 @@
 # Media module refactor
 
-**Status:** `ready-for-agent`
+**Status:** done
 
 ## Problem Statement
 
@@ -169,3 +169,16 @@ Il vocabolario resta quello del glossario: la riga della libreria è una **Media
 - `getMeta` recomputes the quota on every filter change (debounced with the search). That is a deliberate trade: the library is in the hundreds of rows, and a header count that disagrees with the grid is a worse outcome than an aggregate.
 - The picker's page size goes from 3 to 12 while its data layer changes; it is the same change window, and leaving it at 3 would preserve a round-trip cost nobody would choose.
 - The refactor deletes the old client-side refresh loop. Anything that still expects a full route refresh after a media action should be considered a leftover.
+
+## Comments
+
+**2026-12-03 — closed.**
+
+Delivered by the six tickets in this spec, from the `media` router (`ed52936d`) to integration and
+verification (`7c122f06`, cleanup `376315df`). The picker and the library now share one data layer;
+the provider this refactor still recognised was removed later by `storage-operations-closure/04`.
+Status set to done so an epic whose tickets are all complete no longer reads as open work.
+
+Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
+`npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
+green. The feature's browser probe and suite counts are in ticket 06.
