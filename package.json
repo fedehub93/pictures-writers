@@ -200,6 +200,8 @@
     "msgpackr-extract@3.0.7": true
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
+    "postcss-selector-parser": "^6.1.6",
     "minimatch@^3.0.0": {
       "brace-expansion": "^2.1.7"
     },
