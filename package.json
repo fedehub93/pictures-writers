@@ -142,7 +142,7 @@
     "react-social-icons": "^6.27.0",
     "react-spinners": "^0.17.1",
     "react-sticky-box": "^2.0.5",
-    "recharts": "^2.15.4",
+    "recharts": "^3.11.3",
     "resend": "^6.38.1",
     "schema-dts": "^2.1.0",
     "server-only": "^0.0.1",
