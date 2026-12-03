@@ -1,6 +1,6 @@
 # 02 — Stable media URLs and a working local driver
 
-Status: ready-for-agent
+Status: superseded
 Blocked by: —
 
 ## Problem
@@ -30,3 +30,16 @@ This ticket makes the URL stable and adds the pass-through; it does **not** move
 ## Production impact
 
 Additive. The first Installation keeps `MEDIA_STORAGE_DRIVER=uploadthing` and its existing URLs keep working untouched. Only new rows use the `/media` shape.
+
+## Comments
+
+**2026-12-03 — superseded.**
+
+Its scope was delivered by `media-urls-and-uploads` (tickets 01–03: upload and serve locally, the
+`/media/<key>` route for legacy and remote Media, and the quota) and completed by
+`local-storage-completion` (canonical address, every upload type, per-row replace and delete,
+backfills, audit and end-to-end verification). `storage-location/02`–`04` then made the stored-file
+record the source of truth for delivery. The driver selector this ticket deferred to 08 landed as
+`media-urls-and-uploads/04` and was removed when `local` became the only driver
+(`storage-operations-closure/04`, `05`). No work remains here; the ticket stays as the historical
+record.
