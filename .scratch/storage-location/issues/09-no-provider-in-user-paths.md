@@ -56,3 +56,11 @@ Verification: `npm run test:run` — 287 files, 2611 tests passed; `npm run type
 0 broken; `npm run build:agent` succeeded and its route table has no `/api/uploadthing`. The
 built client chunks contain no provider SDK import — the only `uploadthing` string is the driver
 selector's own label. No browser probe was run for this ticket.
+
+**2026-12-03 — the sweep exists now; the box stays unboxed here.**
+
+The reason above is refreshed by `storage-location/11`: the address sweep was implemented after
+this ticket closed, and `storage-location/15` ran it on production. The dry run reported the
+residual provider addresses, the relink rewrote them, and the final sweep reported `files 0`,
+`rows 0`, `rewritten 0`, `unresolved 0`. The check this box asks for therefore ran, but not in this
+ticket, so the box stays unboxed rather than being ticked retroactively.

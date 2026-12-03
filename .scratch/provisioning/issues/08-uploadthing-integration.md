@@ -1,6 +1,6 @@
 # 08 — UploadThing as a selectable Integration
 
-Status: superseded
+Status: wontfix
 Blocked by: 02
 
 ## Problem
@@ -29,7 +29,7 @@ None until enabled. The first Installation stays on `MEDIA_STORAGE_DRIVER=upload
 
 ## Comments
 
-**2026-12-03 — superseded.**
+**2026-12-03 - superseded; closed as `wontfix`.**
 
 The provider never became a selectable Integration: the product stopped needing it. The stable URL
 and the runtime driver choice this ticket built on landed in `media-urls-and-uploads/04`, the

@@ -83,11 +83,12 @@ The public modal renders the linked form through the form builder's visual field
 
 **2026-12-03 — closed.**
 
-Delivered by the five tickets in this spec, from the database and admin plumbing (`5f1ba368`) to
+Delivered by the five tickets in this spec, from the database and admin plumbing (`f0792c71`) to
 the form-builder fields in the modal (`ad7e94bb`). The legacy ebook flow was removed in
 `5acb9222`; no ticket in the epic remains open. Status set to done so an epic whose tickets are all
 complete no longer reads as open work.
 
 Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
 `npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
-green. The feature's last ticket recorded 158 files / 1311 tests at its own landing.
+305 files / 2728 tests passed. The feature's last ticket recorded 158 files / 1311 tests at its own
+landing.

@@ -155,4 +155,4 @@ complete no longer reads as open work.
 
 Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
 `npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
-green. The feature's browser probe and suite counts are in ticket 06.
+305 files / 2728 tests passed. The feature's browser probe is in ticket 06.

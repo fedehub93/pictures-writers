@@ -1,6 +1,6 @@
 # 02 — Stable media URLs and a working local driver
 
-Status: superseded
+Status: wontfix
 Blocked by: —
 
 ## Problem
@@ -33,7 +33,7 @@ Additive. The first Installation keeps `MEDIA_STORAGE_DRIVER=uploadthing` and it
 
 ## Comments
 
-**2026-12-03 — superseded.**
+**2026-12-03 - superseded; closed as `wontfix`.**
 
 Its scope was delivered by `media-urls-and-uploads` (tickets 01–03: upload and serve locally, the
 `/media/<key>` route for legacy and remote Media, and the quota) and completed by

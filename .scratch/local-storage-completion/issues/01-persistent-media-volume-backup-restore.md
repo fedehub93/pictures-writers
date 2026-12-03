@@ -36,8 +36,8 @@ Done:
 Deferred to the deploy: the upload-then-redeploy check, the restore drill, and the runbook
 section. The restore drill also needs the future dump, which will carry the media migrations.
 
-**2026-12-03 — closed by `storage-operations-closure/08` on the reported evidence; one box stays
-unboxed.**
+**2026-12-03 — closed on the owner's instruction through `storage-operations-closure/08`; one box
+stays unboxed.**
 
 Volume and environment: production mounts `media-storage` at `/data/media` with
 `MEDIA_STORAGE_LOCAL_ROOT=/data/media`; `/.media-storage/` is the ignored development default
@@ -62,9 +62,10 @@ backup and the restore steps.
 The upload-survives-redeploy box stays unboxed. No dedicated upload-then-redeploy run is recorded:
 the 2026-11-19 note records a marker file surviving a redeploy, and the 730 local files written on
 2026-11-24 were still served after the 2026-12-02 deploy with `media:check-addresses` green, but
-neither is the check as written. The box stays open until that run is recorded.
+neither is the check as written. The box stays unboxed until that run is recorded; the owner
+accepted closing the ticket with the gap named rather than leaving the ticket open.
 
 Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
 `npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
-green.
+305 files / 2728 tests passed.
 
