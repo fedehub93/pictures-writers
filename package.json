@@ -179,7 +179,7 @@
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",
-    "happy-dom": "^20.14.6",
+    "happy-dom": "^21.0.4",
     "postcss": "^8.5.33",
     "prisma": "^7.10.1",
     "prisma-json-types-generator": "^5.2.0",
