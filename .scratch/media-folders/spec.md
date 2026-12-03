@@ -1,5 +1,7 @@
 # Spec: Media folders, tree view and details panel
 
+**Status:** done
+
 ## Problem Statement
 
 The admin Media library is currently a flat, paginated grid. As the number of uploaded files grows, editors struggle to locate assets, there is no way to group related Media together, and the page provides no at-a-glance summary of how storage is consumed by file type. The existing UI also does not expose rich metadata or usage facts for a selected file in a dedicated surface.
@@ -124,3 +126,16 @@ Introduce **Media folders** as an organizing layer inside the Media library. The
 - The right details panel should clear or show a placeholder when nothing is selected, and it should update immediately when the selection changes.
 - Because `MediaFolder` is a new domain term, update `GLOSSARY.md` under the Media section before closing the implementation tickets.
 - The storage-details widget can be placed either under the tree view in the sidebar or horizontally between "Recent" and "My Files"; the final placement is a UI decision during implementation, but the data contract should support both.
+
+## Comments
+
+**2026-12-03 — closed.**
+
+Delivered by the seven tickets in this spec, from the folder-tree sidebar (`07b846ae`) to the
+library-page restructure (`5857f342`). The storage-driver select left the page in ticket 07 and was
+deleted, with the other provider code, by `storage-operations-closure/04`. Status set to done so an
+epic whose tickets are all complete no longer reads as open work.
+
+Verification on this docs-only closure: `npm run check:doc-citations` 99 docs / 0 broken,
+`npm run lint` 0 errors (247 pre-existing warnings), `npm run typecheck` clean, full Vitest suite
+green. The feature's suite and agent-build results are in ticket 07.
