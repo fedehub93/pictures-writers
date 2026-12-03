@@ -67,7 +67,7 @@ export async function POST(req: Request) {
       line_items,
       mode: "payment",
       ui_mode: "hosted",
-      payment_method_types: ["card", "paypal"],
+      allowed_payment_method_types: ["card", "paypal"],
       automatic_tax: { enabled: true },
       success_url: `${process.env.NEXT_PUBLIC_APP_URL}/shop/checkout/success`,
       cancel_url: `${process.env.NEXT_PUBLIC_APP_URL}/shop/checkout/error`,
