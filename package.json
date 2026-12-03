@@ -187,9 +187,9 @@
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "npm:typescript@^6.0.3",
-    "vite": "^8.3.8",
+    "vite": "^8.4.1",
     "vite-tsconfig-paths": "^6.1.1",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "unrs-resolver@1.12.2": true,
