@@ -1,6 +1,6 @@
 # 08 — UploadThing as a selectable Integration
 
-Status: ready-for-agent
+Status: superseded
 Blocked by: 02
 
 ## Problem
@@ -26,3 +26,15 @@ Storage is chosen by environment variable and resolved once per process; the CDN
 ## Production impact
 
 None until enabled. The first Installation stays on `MEDIA_STORAGE_DRIVER=uploadthing` with its current token, exactly as the runbook says.
+
+## Comments
+
+**2026-12-03 — superseded.**
+
+The provider never became a selectable Integration: the product stopped needing it. The stable URL
+and the runtime driver choice this ticket built on landed in `media-urls-and-uploads/04`, the
+provider left every user path in `storage-location/09`, its copies were purged in
+`storage-location/12` and `15`, and the driver, dependency, token and legacy address grammar were
+deleted in `storage-operations-closure/04`. The storage section is read-only in Settings
+(`storage-operations-closure/05`), and the Integration path is explicitly out of scope in the
+closure spec, a separate spec if the provider ever returns. It is not open work in this tracker.
