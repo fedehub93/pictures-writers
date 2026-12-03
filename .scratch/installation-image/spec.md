@@ -89,8 +89,10 @@ of container start rather than minutes of compilation, and a rollback is a tag c
 - The build runs against a disposable, migrated PostgreSQL, never an Installation database.
   Prerendering therefore produces only neutral pages; `generateStaticParams` yields no slugs
   and content routes render on demand through the existing ISR (`dynamicParams`, `revalidate`).
-- `robots`, `sitemap` and `llms` metadata routes are produced at request time so that no file
-  baked at build can belong to the wrong Installation.
+- `robots`, `sitemap` and `llms` metadata routes are built from the neutral database and
+  refreshed by the layout-scoped revalidation at Bootstrap, so no file served after Bootstrap
+  belongs to another Installation. The spike showed they do not need to be request-time
+  unconditionally: `docs/installations/spike-disposable-build-database.md`.
 - The neutral home page baked at build is invalidated by the first run, and by the existing
   revalidate-all operation when an existing Installation adopts the image.
 - `output: "standalone"` is deliberately **not** enabled in this block: with standalone,
@@ -268,7 +270,8 @@ The image and the compose file are not unit-tested; the container job is their t
   to a customer-ready second Installation and the cutover.
 - **The riskiest ticket is the brand**, not the image: it is the only one that removes
   behaviour from a live site. The image block is additive by construction.
-- **Measured unknowns** for the spike: cold render latency after a release on the target host,
-  and whether revalidating the neutral home at first run is enough for every generated file
-  (`robots`, `sitemap`, `llms`), or whether one of them needs to stay request-time
-  unconditionally. The second answer decides whether a separate ticket is needed at all.
+- **Spike results.** Cold render latency was measured on production-like data on a developer
+  machine, not the target host. A page-scoped revalidation of `/` leaves `robots`, `sitemap`
+  and `llms` stale; the layout-scoped one refreshes all four, so no separate request-time
+  ticket is needed and the Bootstrap must use the layout scope. Evidence:
+  `docs/installations/spike-disposable-build-database.md`.
