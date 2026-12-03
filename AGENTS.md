@@ -142,3 +142,11 @@ Single-context repo: root `GLOSSARY.md` plus `docs/adr/`. Read only the glossary
 Strategy, content, SEO, email and launch documents live in `docs/marketing/`. Start from `docs/marketing/README.md` for the map, reading order and current status.
 
 Marketing skills look for `.agents/product-marketing.md`, which is a pointer to `docs/marketing/strategy/product-marketing.md` — the canonical product marketing context. Read that document, not the pointer.
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
