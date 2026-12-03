@@ -3,13 +3,11 @@
 import { useState, useCallback, useMemo, useEffect } from "react";
 import {
   ReactFlow,
-  applyNodeChanges,
-  applyEdgeChanges,
   addEdge,
   type Node,
   type Edge,
-  type NodeChange,
-  type EdgeChange,
+  type OnNodesChange,
+  type OnEdgesChange,
   type Connection,
   Background,
   Controls,
@@ -54,14 +52,14 @@ export const EditorView = ({ automationId }: { automationId: string }) => {
   const [nodes, setNodes] = useState<Node[]>(automation.nodes);
   const [edges, setEdges] = useState<Edge[]>(automation.connections);
 
-  const onNodesChange = useCallback(
-    (changes: NodeChange[]) =>
-      setNodes((nodesSnapshot) => applyNodeChanges(changes, nodesSnapshot)),
+  // React Flow 13 hands the handler a changeset with its own applyTo(), since
+  // applyNodeChanges and applyEdgeChanges are no longer exported.
+  const onNodesChange: OnNodesChange = useCallback(
+    (changes) => setNodes((nodesSnapshot) => changes.applyTo(nodesSnapshot)),
     [],
   );
-  const onEdgesChange = useCallback(
-    (changes: EdgeChange[]) =>
-      setEdges((edgesSnapshot) => applyEdgeChanges(changes, edgesSnapshot)),
+  const onEdgesChange: OnEdgesChange = useCallback(
+    (changes) => setEdges((edgesSnapshot) => changes.applyTo(edgesSnapshot)),
     [],
   );
   const onConnect = useCallback(

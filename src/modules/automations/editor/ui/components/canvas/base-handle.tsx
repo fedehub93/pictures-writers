@@ -14,7 +14,14 @@ export function BaseHandle({
     <Handle
       {...props}
       className={cn(
-        "dark:border-secondary dark:bg-secondary size-2.75 rounded-full border border-slate-300 bg-slate-100 transition",
+        // React Flow 13 moved its stylesheet into `@layer xyflow` (see
+        // `src/app/(admin)/admin.css`), so these utilities now beat the
+        // library's `.react-flow__handle` defaults. Before 13 that rule was
+        // unlayered and won instead: 6px, #1a192b background, white border.
+        // Keep that look explicit so a library default change cannot restyle
+        // the canvas. The size stays an arbitrary value because `--spacing` is
+        // 0.23rem here, which makes `size-1.5` 5.5px rather than 6px.
+        "size-[6px] rounded-full border border-white bg-[#1a192b] transition",
         className,
       )}
     >

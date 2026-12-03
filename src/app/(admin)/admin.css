@@ -1,3 +1,9 @@
+/* React Flow 13 ships its styles inside a `xyflow` layer, so the layer order
+   has to be declared before Tailwind's: after `base`, or preflight would win
+   over the graph's own rules, and before `components` and `utilities`, or our
+   classes would no longer override them. */
+@layer theme, base, xyflow, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";

@@ -108,7 +108,7 @@ export async function POST(req: Request) {
       mode: "payment",
       ui_mode: "embedded",
       return_url: `${process.env.NEXT_PUBLIC_APP_URL}/shop/checkout?success=1`,
-      payment_method_types: ["card"],
+      allowed_payment_method_types: ["card"],
       automatic_tax: { enabled: true },
       metadata: {
         productId: root.id,
