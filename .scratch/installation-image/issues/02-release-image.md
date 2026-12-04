@@ -13,7 +13,7 @@ endpoint and the home page.
 
 - [x] `docker run` against an empty PostgreSQL applies migrations and serves health and home.
 - [ ] The same image against a restored copy of production's database serves the site unchanged.
-- [ ] CI builds with a disposable database only and publishes a commit-tagged image; `latest` is not used for deployments.
+- [x] CI builds with a disposable database only and publishes a commit-tagged image; `latest` is not used for deployments.
 - [x] Image size and cold start are recorded in the ticket.
 - [x] The self-hosting documentation that describes the build pack is rewritten to describe the image.
 
@@ -66,3 +66,13 @@ Checks that could not run in this session, and why:
 Verification: `npm run lint` — 0 errors, 247 pre-existing warnings; `npm run typecheck` — pass;
 `npm run test:run` — 305 files, 2,728 tests passed; `npm run check:doc-citations` — 101 docs, 0
 broken citations.
+
+**2026-12-04 — `b90fb019`**
+
+The first `Release image` run on `master` is green in 7m9s:
+https://github.com/fedehub93/pictures-writers/actions/runs/47315288425
+
+Build, empty-database smoke test and publish all passed. The tag
+`ghcr.io/fedehub93/pictures-writers:b90fb019a81a54fc49abdff9ba3b3acc75daaf7c` now exists for
+`linux/arm64`, with no `latest`. Checkbox 3 is verified; the paragraph above recorded the state
+before the first merge. Checkbox 2 remains open for the production-dump rehearsal in ticket 14.
