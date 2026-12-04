@@ -66,22 +66,20 @@ Data: ________  Operatore: ________  Dominio: ________  VPS IP: ________
 
 ## D. Deploy app (staging)
 
-- [ ] Repository collegato.
-- [ ] Build pack Nixpacks.
-- [ ] Install: `npm ci --include=dev` (niente pin npm: npm 12 richiede Node ≥ 24.15, Nixpacks usa 24.10).
-- [ ] Build: `npm run build`.
-- [ ] Start: migrazioni + `npm run start`.
+- [ ] Tag dell'immagine scelto: `ghcr.io/<OWNER>/pictures-writers:<SHA>` (mai `latest`).
+- [ ] Applicazione Coolify con **Source: Docker Image** e quel tag.
+- [ ] Credenziali del registry se l'immagine è privata (`read:packages`).
 - [ ] Ports Exposes: 3000.
-- [ ] `DATABASE_URL` in Build + Runtime.
-- [ ] `NEXT_PUBLIC_*` in Build + Runtime.
-- [ ] Segreti in Runtime (e build solo se necessario).
+- [ ] `DATABASE_URL` solo a runtime, URL interno del PostgreSQL.
+- [ ] `BETTER_AUTH_URL` = `https://staging.<DOMAIN>`.
+- [ ] Segreti a runtime: `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`.
 - [ ] `TZ=Europe/Rome`.
-- [ ] `NODE_OPTIONS=--max-old-space-size=3072`.
-- [ ] `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` impostata.
+- [ ] Volume media montato su `/data/media`.
+- [ ] `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` impostata come variabile di repository GitHub (non nell'ambiente del container).
 - [ ] Dominio `staging.<DOMAIN>` aggiunto.
 - [ ] Certificato staging valido.
-- [ ] Healthcheck configurato (`/api/health` o CMD).
-- [ ] Build completato senza errori.
+- [ ] Healthcheck configurato su `/api/health`.
+- [ ] Container avviato: nei log `migrate deploy` e `Ready`.
 - [ ] Migrazioni applicate (`prisma migrate status`).
 - [ ] App Healthy.
 - [ ] Log senza errori.

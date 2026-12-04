@@ -2,14 +2,27 @@
 
 **Status**: accepted
 
+**Revision (2026-12):** the completion criterion changed from "no database" to "a disposable
+database, never an Installation's". See Consequences and
+`docs/installations/spike-disposable-build-database.md`.
+
 The codebase becomes a product: every customer runs its own Installation — its own container, database, database role, domain and settings — provisioned from a Control plane. Until now the artefact was implicitly per-site, because `next build` calls Prisma (`generateMetadata` in `(home)/layout.tsx`, `sitemap.ts`, `robots.ts`, and five `generateStaticParams`) and because `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` and `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` are inlined into the client bundle. A build therefore required one specific database to be reachable and produced HTML that belonged to one specific site.
 
-We build **once per release**, in CI, with no database available, and let every per-Installation value arrive at runtime. Values live in Installation settings or in an Integration row and are read on the server at render time. The canonical URL is written once at Bootstrap and is the only source of absolute URLs; browser code uses relative URLs, so tRPC and Better Auth work on any domain without environment variables. Routes that used `generateStaticParams` to pre-warm known slugs now render on demand and are cached by the ISR that was already in place (`revalidate = 86400`, `dynamicParams = true`); after a deploy the Control plane warms the hot routes of each Installation so real visitors still get cached HTML.
+We build **once per release**, in CI, against a disposable, migrated PostgreSQL — never an Installation's database — and let every per-Installation value arrive at runtime. Values live in Installation settings or in an Integration row and are read on the server at render time. The canonical URL is written once at Bootstrap and is the only source of absolute URLs; browser code uses relative URLs, so tRPC and Better Auth work on any domain without environment variables. Routes that used `generateStaticParams` to pre-warm known slugs now render on demand and are cached by the ISR that was already in place (`revalidate = 86400`, `dynamicParams = true`); after a deploy the Control plane warms the hot routes of each Installation so real visitors still get cached HTML.
 
 The trade-off is that the first request for each page after a deploy pays a render instead of reading a file the build produced. Nothing else changes: unknown slugs already render on demand in production (`dynamicParams = true`), and every publish already invalidates its route through `revalidatePath`, so the render-on-first-hit path is in use today — this decision only makes it the only path. After a deploy the Control plane warms the hot routes, replacing what the build used to provide for the pages that matter, while making a release independent of every tenant database being reachable and healthy.
 
 Consequences:
 
+- The completion criterion is **a disposable, migrated database, never an Installation's**,
+  not the absence of a database. The rendering model calls Prisma during `next build`
+  (`generateMetadata`, `sitemap`, `robots` and five `generateStaticParams`). The reason
+  the spec gives for not removing that dependency is that keeping the model avoids
+  adopting Cache Components in the same change as multi-installation. An empty, migrated
+  database removes the dependency on every Installation, and nothing baked at build
+  belongs to one. The Bootstrap step does not exist yet; when it does, it must refresh the
+  neutral `robots`/`sitemap`/`llms` files with a layout-scoped revalidation of `/`.
+  Evidence: `docs/installations/spike-disposable-build-database.md`.
 - No per-Installation value may be read through `NEXT_PUBLIC_*`; a value that must reach the browser is read on the server and passed down, and its route is revalidated when it changes.
 - Rendering must stay free of `headers()` and `cookies()` in the public layout, otherwise every public page becomes dynamic and the ISR is lost.
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is fleet-wide and must stay stable across releases, or Server Actions issued by a previous container stop working.

@@ -1,0 +1,17 @@
+node_modules
+.next
+generated
+coverage
+.git
+.github
+.reference
+.scratch
+docs
+.media-storage
+.env
+.env.*
+!.env.example
+*.log
+tsconfig.tsbuildinfo
+.vscode
+.idea

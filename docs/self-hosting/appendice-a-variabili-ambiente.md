@@ -127,13 +127,18 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 | `AUTOMATIONS_DEV_PUMP` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
 | `AUTOMATIONS_DEV_PUMP_INTERVAL_MS` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
 
-### 3.9 Build (Nixpacks)
+### 3.9 Build dell'immagine (CI)
 
-| Variabile | Esempio | Build | Runtime | Segreta | Note |
-|---|---|:---:|:---:|:---:|---|
-| `NIXPACKS_NODE_VERSION` | `24` | ✅ | ❌ | ❌ | Coerente con `.nvmrc` 24.18.0 (Nixpacks usa però 24.10.0) |
-| `NODE_OPTIONS` | `--max-old-space-size=3072` | ✅ | ❌ | ❌ | Evita OOM |
-| `NEXT_TELEMETRY_DISABLED` | `1` | ✅ | ✅ | ❌ | |
+| Variabile | Esempio | Dove | Segreta | Note |
+|---|---|:---:|:---:|---|
+| `DATABASE_URL` | URL di un PostgreSQL usa-e-getta | workflow di CI | ❌ | Mai il database di un'Installazione |
+| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | build arg, default | ❌ | Ancora cotta nel bundle; diventa runtime con l'URL canonico |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32` | variabile di repository GitHub | ✅ | Fleet-wide: la stessa per tutte le Installazioni e tutte le release |
+| `NODE_OPTIONS` | `--max-old-space-size=3072` | Dockerfile | ❌ | Evita OOM nel runner di CI |
+
+`NIXPACKS_NODE_VERSION` non esiste più: la versione di Node è il tag
+`node:24.18.0-bookworm-slim` nel `Dockerfile`. `NEXT_TELEMETRY_DISABLED=1` è impostata
+nell'immagine.
 
 ### 3.10 Media storage
 
@@ -148,53 +153,36 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 
 ---
 
-## 4. Blocco pronto (produzione)
+## 4. Blocco pronto (runtime dell'immagine)
+
+> Questo è il `.env` di un container dell'immagine. L'applicazione Nixpacks ancora in produzione
+> fino al cutover ha in più le `NEXT_PUBLIC_*` e le chiavi Stripe/reCAPTCHA in ambiente: sono
+> ancora cotte nel bundle e spariscono quando i rispettivi valori passano al database.
 
 ```dotenv
-NODE_ENV=production
-PORT=3000
-HOSTNAME=0.0.0.0
 TZ=Europe/Rome
-NEXT_TELEMETRY_DISABLED=1
-
-NEXT_PUBLIC_APP_URL=https://<DOMAIN>
-BETTER_AUTH_URL=https://<DOMAIN>
 
 DATABASE_URL=postgresql://postgres:<DB_PASSWORD>@postgres-<UUID>:5432/postgres?schema=public
 
+BETTER_AUTH_URL=https://<DOMAIN>
 BETTER_AUTH_SECRET=<DAL_PASSWORD_MANAGER>
 SECRETS_ENCRYPTION_KEY=<DAL_PASSWORD_MANAGER>
 AUTOMATION_CREDENTIALS_KEY=<DAL_PASSWORD_MANAGER>
-NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=<GENERATA>
-
-STRIPE_API_KEY=<DAL_PASSWORD_MANAGER>
-STRIPE_WEBHOOK_SECRET=<DAL_PASSWORD_MANAGER>
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=<DAL_PASSWORD_MANAGER>
-
-# Email: nessuna di queste serve a runtime.
-# - SendGrid: EmailSetting.emailApiKey nel DB
-# - Resend: Integration nel DB
-# Verifica da Admin → Email Settings / Integrations dopo il restore.
-
-NEXT_PUBLIC_RECAPTCHA_SITE_KEY=<DAL_PASSWORD_MANAGER>
-RECAPTCHA_SECRET_KEY=<DAL_PASSWORD_MANAGER>
 
 SCHEDULED_PUBLICATION_SECRET=<DAL_PASSWORD_MANAGER>
 
-# Media storage. La libreria sta sul volume locale e il driver attivo si legge
-# in Admin → Settings → General (sezione Storage), in sola lettura. Monta un volume persistente
-# e imposta il root:
+# Media storage. Il default dell'immagine è già /data/media: monta un volume persistente.
 # MEDIA_STORAGE_LOCAL_ROOT=/data/media
 # INSTALLATION_SLUG=default
-
-NIXPACKS_NODE_VERSION=24
-NODE_OPTIONS=--max-old-space-size=3072
 ```
+
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` non appare: è incorporata nell'immagine dal build e si
+imposta una volta come variabile di repository GitHub, non nell'ambiente del container. `NODE_ENV`,
+`PORT`, `HOSTNAME`, `NEXT_TELEMETRY_DISABLED` e `NODE_OPTIONS` sono già nel `Dockerfile`.
 
 Per lo staging cambia solo:
 
 ```dotenv
-NEXT_PUBLIC_APP_URL=https://staging.<DOMAIN>
 BETTER_AUTH_URL=https://staging.<DOMAIN>
 ```
 

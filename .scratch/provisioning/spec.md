@@ -1,6 +1,11 @@
 # Provisioning: runtime contract spec
 
-Status: needs-triage
+Status: superseded
+
+**Superseded** by `.scratch/installation-image/spec.md`, which covers the first block (a
+released image, the runtime contract, the first run) and revises ADR-0036's completion
+criterion to a *disposable* build database. The tickets in `issues/` stay as history: 02 and
+08 are already closed as delivered elsewhere.
 
 **Paused.** The block is too large to land in one pass. It will be re-launched as several smaller specs; the extraction plan is at the end of this file. Everything below stays as the reference for what the whole thing requires, so the pieces that get built separately still fit together.
 

@@ -81,7 +81,7 @@ Regole:
 
 Prisma genera SQL; controlla sempre il file in `prisma/migrations/` prima del deploy.
 
-> **Ordine corretto in questa app:** la migrazione gira nel Build Command **prima** di `next build`, perché il prerender legge il DB. Durante il build il vecchio container sta ancora servendo: per questo le migrazioni devono essere retrocompatibili. Per una modifica distruttiva, ferma l'app o usa una finestra di manutenzione e expand/contract.
+> **Ordine corretto in questa app:** la migrazione gira nel build dell'immagine **prima** di `next build`, perché il prerender legge il DB. Il build usa un database usa-e-getta in CI, non quello dell'Installazione. A runtime le stesse migrazioni girano all'avvio del container: durante un deploy rolling il vecchio container sta ancora servendo, quindi devono essere retrocompatibili. Per una modifica distruttiva, ferma l'app o usa una finestra di manutenzione e expand/contract.
 
 ### 2.3 Se il deploy fallisce
 
@@ -540,8 +540,9 @@ re-home. Il comando non riscrive nessuna riga `Media`.
      -c "SELECT coalesce((SELECT \"storageDriver\" FROM \"Settings\" LIMIT 1), '(unset)');"
    ```
 
-2. **Deploya il branch con migrazioni e volume.** Le migrazioni girano nel Build Command prima di
-   `next build`. Quelle di questo branch sono additive (tabelle `StoredFile`, `Attachment`,
+2. **Deploya il branch con migrazioni e volume.** Le migrazioni girano nel build
+   dell'immagine prima di `next build` e di nuovo all'avvio del container. Quelle di questo
+   branch sono additive (tabelle `StoredFile`, `Attachment`,
    `StoragePurgeEntry`, colonne su `Settings`; nessuna colonna che il vecchio container legge
    viene rimossa), quindi il rolling update è sicuro. Il volume `media-storage` deve essere
    montato su `/data/media` con `MEDIA_STORAGE_LOCAL_ROOT=/data/media` (4bis.4), anche se per ora
@@ -879,9 +880,11 @@ Per le minor, l'immagine aggiornata è di solito compatibile; riavvia in finestr
 
 ### 6.4 Node.js / dipendenze
 
-- Node: cambia `NIXPACKS_NODE_VERSION` e `.nvmrc`, testa in staging.
-- npm: nessun pin su Coolify/Nixpacks (npm 12 richiede Node ≥ 24.15, Nixpacks usa 24.10). Con un Dockerfile pinnato a `node:24.18.0` puoi tornare a npm 12.
-- Dipendenze: branch + `npm ci` + lint + test + deploy staging + collaudo mirato.
+- Node: aggiorna il tag `node:24.18.0-bookworm-slim` nel `Dockerfile` e `.nvmrc` insieme, poi
+  testa in staging con un tag nuovo.
+- npm: il build installa `npm@12.0.2` nell'immagine, che e' pinnata a Node 24.18.0 e quindi
+  soddisfa il requisito `>= 24.15`.
+- Dipendenze: branch + `npm ci` + lint + test + build dell'immagine + staging + collaudo mirato.
 - Next.js: leggi le note di migrazione (questa versione ha breaking changes).
 
 ---

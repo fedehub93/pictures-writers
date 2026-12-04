@@ -1,8 +1,18 @@
-﻿# 04 — Deploy dell'applicazione su Coolify
+﻿# 04 — Deploy dell'applicazione dall'immagine di rilascio
 
-Obiettivo: far girare Pictures Writers su Coolify con Nixpacks, collegata al PostgreSQL interno (o a Neon durante il collaudo), con migrazioni automatiche all'avvio e healthcheck.
+Obiettivo: far girare un'Installazione da un'immagine pubblicata su GHCR, collegata al suo
+PostgreSQL, con le migrazioni applicate dal container all'avvio e un healthcheck sul percorso
+`/api/health`.
 
-> **Ordine obbligatorio:** il database deve esistere ed essere raggiungibile **prima** del primo build. Next.js legge il DB durante `next build` (vedi §7).
+> **Stato transitorio.** L'immagine è prodotta dal workflow `.github/workflows/image.yml` a ogni
+> push su `master`. Finché non viene eseguito il cutover, la produzione attuale continua a girare
+> come applicazione costruita da sorgente (Nixpacks). Questa pagina descrive il percorso
+> dell'immagine, quello di ogni nuova Installazione e quello della produzione dopo il cutover.
+> Dettagli sull'artefatto: `docs/installations/release-image.md`.
+
+> **Non usare `latest`.** Ogni immagine è taggata con lo SHA del commit
+> (`ghcr.io/<OWNER>/pictures-writers:<SHA>`), che è l'unica cosa da indicare in un deploy. Un
+> rollback è il cambio di quel tag.
 
 ---
 
@@ -10,213 +20,106 @@ Obiettivo: far girare Pictures Writers su Coolify con Nixpacks, collegata al Pos
 
 - [ ] VPS hardened (`02-vps-hardening.md`).
 - [ ] Coolify installato e dashboard su HTTPS.
-- [ ] PostgreSQL creato e **Healthy** (`03-coolify-postgres.md`).
-- [ ] Dump di staging ripristinato (oppure DB di produzione Neon per la fase B).
-- [ ] Variabili di produzione esportate da Vercel.
-- [ ] Repository GitHub accessibile.
-- [ ] Chiave `SECRETS_ENCRYPTION_KEY` disponibile.
+- [ ] PostgreSQL creato e **Healthy** (`03-coolify-postgres.md`); per una nuova Installazione il
+      database può essere vuoto, lo schema lo crea il container.
+- [ ] Immagine raggiungibile su GHCR: pubblica, oppure privata con credenziali di registry.
+- [ ] I segreti dell'Installazione disponibili: `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`,
+      `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`.
 
 ---
 
 ## 2. Creazione dell'applicazione
 
-In Coolify, dentro il progetto `pictures-writers`, environment `production`:
+In Coolify, dentro il progetto dell'Installazione, environment `production`:
 
 1. **+ New Resource** → **Application**.
-2. **Source**:
-   - GitHub App (consigliato per repo privati) oppure **Public Repository** con URL HTTPS.
-   - Repository: `pictures-writers`.
-   - Branch: `master` (il repo usa `master`, non `main`).
-3. **Build Pack**: **Nixpacks** (se non disponibile, **Railpack**; il comportamento è simile).
-4. **Name**: `pictures-writers-web`.
-5. **Base Directory**: `/`.
+2. **Source**: **Docker Image** (non il repository). Immagine
+   `ghcr.io/<OWNER>/pictures-writers:<SHA>`.
+3. Se l'immagine è privata, aggiungi le credenziali del registry (un token con `read:packages`).
+4. **Build Pack**: **Docker Image**.
+5. **Name**: il nome dell'Installazione.
 6. **Ports Exposes**: `3000`.
 
-### 2.1 Comandi
+### 2.1 Cosa non si configura più
 
-In **General → Build**:
+Il Dockerfile (`Dockerfile`) contiene installazione, build e avvio; non esistono più comandi da
+incollare in Coolify:
 
-| Campo | Valore |
+| Campo che aveva Nixpacks | Adesso |
 |---|---|
-| Install Command | `npm ci --include=dev` |
-| Build Command | `npx prisma migrate deploy && npm run build` |
-| Start Command | `sh scripts/start-production.sh` |
+| Install Command `npm ci --include=dev` | nell'immagine |
+| Build Command `npx prisma migrate deploy && npm run build` | nell'immagine, eseguito in CI |
+| Start Command `sh scripts/start-production.sh` | `CMD` dell'immagine |
+| `DATABASE_URL` in build | database usa-e-getta del workflow di CI |
+| `NIXPACKS_NODE_VERSION` | tag `node:24.18.0-bookworm-slim` nel Dockerfile |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` a runtime | incorporata nell'immagine dal build |
 
-Perché queste scelte:
+`NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` è **fleet-wide**: va impostata una volta come variabile di
+repository GitHub (`openssl rand -base64 32`, in **Settings → Secrets and variables → Actions →
+Variables**) ed è la stessa per tutte le Installazioni e per tutte le release. Non è una variabile
+di Coolify e non va aggiunta all'ambiente del container. Se la cambi, le Server Action emesse dal
+container precedente smettono di decifrarsi.
 
-- **Nessun pin di npm**: `npm@12` richiede Node **≥ 24.15** (`^22.22.2 || ^24.15.0 || >=26`), ma il Node fornito da Nixpacks (nixpkgs pinnato) è **24.10.0**: `npm install -g npm@12.0.2` fallisce con `EBADENGINE` prima di `npm ci`. Usa l'npm incluso in Node (11.x): il `package-lock.json` è `lockfileVersion: 3` e `npm ci` funziona. Con un Dockerfile puoi pinnare `node:24.18.0-bookworm-slim` e allora anche npm 12 è installabile.
-- **`npm ci --include=dev`**: Nixpacks imposta `NODE_ENV=production`, e in alcune configurazioni npm omette le devDependencies. Qui servono sia al build (TypeScript, Tailwind) sia a runtime (Prisma CLI per le migrazioni). `--include=dev` è esplicito e prevale su `NODE_ENV=production`, quindi **non** serve `NPM_CONFIG_PRODUCTION=false`.
-- **`prisma migrate deploy` nel Build Command**: Next legge il DB durante `next build`. Se il nuovo codice usa una colonna/tabella appena aggiunta, il build fallirebbe finché la migrazione non è applicata. Per questo la migrazione va **prima** del build. È idempotente: se non ci sono migrazioni pendenti, termina subito.
-- **`prisma migrate deploy` anche all'avvio**: è una rete di sicurezza per i riavvii e per i container creati da un'immagine già migrata. Idempotente.
-- **Retry loop**: se il DB non è ancora pronto (riavvio del container Postgres), riprova per ~2,5 minuti invece di entrare in crash loop.
-- **`npm run start`** = `next start`, che serve l'output di build e `public/`.
+### 2.2 Avvio
 
-> **Non usare la "Pre-deployment command" di Coolify per le migrazioni.** Coolify la esegue nel container **vecchio** (che contiene le vecchie migrazioni) e la salta al primo deploy. Il risultato è che le nuove migrazioni non vengono applicate. Mettile nel Build Command (prima del build) e nello start command (rete di sicurezza), oppure in un job di migrazione dedicato.
->
-> **Migrazioni distruttive:** durante il build il vecchio container sta ancora servendo. Una migrazione che elimina/rinomina colonne può rompere il vecchio codice e il build stesso. Usa il pattern expand/contract (`08-operations-runbook.md` §2.2) oppure una finestra di manutenzione.
-
-### 2.2 Script di avvio (già nel repo)
-
-Il repository contiene già `scripts/start-production.sh`, committato. Se dovesse mancare, crealo con:
-
-```bash
-#!/bin/sh
-set -eu
-
-attempt=0
-until npx prisma migrate deploy; do
-  attempt=$((attempt + 1))
-  echo "[start] migrate failed (attempt ${attempt}/30), retrying in 5s..."
-  if [ "$attempt" -ge 30 ]; then
-    echo "[start] giving up after 30 attempts"
-    exit 1
-  fi
-  sleep 5
-done
-
-echo "[start] migrations applied, starting Next.js"
-exec npm run start
-```
-
-Rendilo eseguibile:
-
-```bash
-git update-index --chmod=+x scripts/start-production.sh
-```
-
-Start Command:
-
-```bash
-sh scripts/start-production.sh
-```
-
-Se il file non è eseguibile nel container, `sh scripts/start-production.sh` funziona comunque.
-
-> **Windows:** assicurati che lo script abbia line endings **LF**, non CRLF. Aggiungi un `.gitattributes`:
->
-> ```gitattributes
-> *.sh text eol=lf
-> ```
->
-> Altrimenti l'errore sarà simile a `sh: ./scripts/start-production.sh: not found` o `\r: command not found`.
+L'immagine esegue `scripts/start-production.sh`: riprova `npx prisma migrate deploy` per circa
+2,5 minuti (il database può non essere ancora pronto), poi avvia `next start`. Il runtime contiene
+la Prisma CLI, le migrazioni e lo script, quindi un database vuoto diventa uno schema completo
+senza alcun passo manuale.
 
 ---
 
 ## 3. Variabili d'ambiente
 
-Apri **Environment Variables** e usa la **Developer view** per incollare in blocco. Imposta lo **scope** (build/runtime) come indicato.
-
-> Coolify, per default, rende una variabile disponibile **sia in build sia a runtime**. Va bene per la maggior parte dei casi. Per i segreti che non servono in build, imposta **Build time: Not available during build**.
->
-> Le variabili `NEXT_PUBLIC_*` vengono **inlined nel bundle** durante `next build`: se le cambi, devi **rideployare** (non basta un restart).
-
-### 3.1 Blocco per il collaudo (staging)
+Imposta **solo i valori che fanno partire il container**. Tutto ciò che identifica il sito
+(dominio canonico, Stripe, reCAPTCHA, brand, regole di crawl) vive nel database e si modifica dal
+backoffice: non è una variabile d'ambiente e non richiede un deploy.
 
 ```dotenv
 # ── Core ────────────────────────────────────────────────
-NODE_ENV=production
-PORT=3000
-HOSTNAME=0.0.0.0
 TZ=Europe/Rome
-NEXT_TELEMETRY_DISABLED=1
 
-# ── Database (URL interno Coolify o Neon branch DIRECT) ─
-# In fase B usa la connessione DIRECT di Neon, non la pooled:
-# eviti i limiti del pooler sulle migrazioni. Una sola VPS non ha
-# bisogno del pooler; il pool `pg` dell'app basta.
-#
-# ⚠️ Lo staging deve puntare a un BRANCH Neon o a un DB separato,
-# MAI alla produzione: il Build Command esegue `prisma migrate deploy`.
-DATABASE_URL=postgresql://postgres:<DB_PASSWORD>@postgres-<uuid>:5432/postgres?schema=public
+# ── Database ────────────────────────────────────────────
+# Per l'app in Docker Image: URL interno del PostgreSQL dell'Installazione.
+# Con il compose dell'Installazione (ticket 03): db:5432.
+DATABASE_URL=postgresql://postgres:<DB_PASSWORD>@<DB_HOST>:5432/pictures_writers?schema=public
 
-# ── URL pubblico: per lo staging usa il sottodominio ────
-NEXT_PUBLIC_APP_URL=https://staging.<DOMAIN>
-BETTER_AUTH_URL=https://staging.<DOMAIN>
-
-# ── Auth (NON rigenerare) ───────────────────────────────
-BETTER_AUTH_SECRET=<VALORE_DA_VERCEL>
-
-# ── Cifratura credenziali (NON rigenerare) ──────────────
-SECRETS_ENCRYPTION_KEY=<VALORE_DA_VERCEL>
-AUTOMATION_CREDENTIALS_KEY=<VALORE_DA_VERCEL>
-
-# ── Media storage locale (richiede un volume) ───────────
-# La libreria sta sul volume locale; il driver attivo si legge in
-# Admin → Settings → General (sezione Storage), in sola lettura. Non c'è un selettore.
-# MEDIA_STORAGE_LOCAL_ROOT=/data/media
-# INSTALLATION_SLUG=default
-
-# ── Stripe ──────────────────────────────────────────────
-STRIPE_API_KEY=<VALORE_DA_VERCEL>
-STRIPE_WEBHOOK_SECRET=<VALORE_DA_VERCEL>
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=<VALORE_DA_VERCEL>
-
-# ── Email ───────────────────────────────────────────────
-# NON servono:
-# - NEXT_SENDGRID_KEY: l'invio usa EmailSetting.emailApiKey nel DB.
-# - NEXT_RESEND_KEY / NEXT_RESEND_WEBHOOK_SECRET: la fonte è Integration (ADR-0023).
-# Verifica le credenziali da Admin → Email Settings / Integrations dopo il restore.
-
-# ── Antibot / reCAPTCHA ─────────────────────────────────
-# Google Tag Manager non è una variabile: il container id si configura
-# da Admin → Integrations (provider gtm) dopo il restore.
-NEXT_PUBLIC_RECAPTCHA_SITE_KEY=<VALORE_DA_VERCEL>
-RECAPTCHA_SECRET_KEY=<VALORE_DA_VERCEL>
-
-# ── Cron / scheduler ────────────────────────────────────
-SCHEDULED_PUBLICATION_SECRET=<VALORE_DA_VERCEL>
-
-# ── Build ───────────────────────────────────────────────
-NIXPACKS_NODE_VERSION=24
-NODE_OPTIONS=--max-old-space-size=3072
-NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=<GENERA_UNA_VOLTA_E_CONSERVA>
-```
-
-Genera `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` una volta:
-
-```bash
-openssl rand -base64 32
-```
-
-Deve essere una stringa base64 valida di 32 byte. **Non cambiarla** a ogni deploy: serve a far funzionare le Server Actions tra il container vecchio e quello nuovo durante un rolling update.
-
-### 3.2 Blocco per la produzione
-
-Al momento del cutover cambia solo:
-
-```dotenv
-NEXT_PUBLIC_APP_URL=https://<DOMAIN>
+# ── Auth ────────────────────────────────────────────────
+# Deve coincidere con l'URL canonico registrato al primo avvio.
 BETTER_AUTH_URL=https://<DOMAIN>
+BETTER_AUTH_SECRET=<SEGRETO>
+
+# ── Cifratura delle credenziali ─────────────────────────
+SECRETS_ENCRYPTION_KEY=<SEGRETO>
+AUTOMATION_CREDENTIALS_KEY=<SEGRETO>
+
+# ── Scheduler ───────────────────────────────────────────
+SCHEDULED_PUBLICATION_SECRET=<SEGRETO>
+
+# ── Media ───────────────────────────────────────────────
+# Il default dell'immagine è già /data/media: va montato un volume.
+MEDIA_STORAGE_LOCAL_ROOT=/data/media
+INSTALLATION_SLUG=<slug>
 ```
 
-e rideploya. Il resto resta identico.
+> Un'Installazione nata prima dell'immagine conserva le credenziali Stripe/email/reCAPTCHA nel
+> database e nell'ambiente, come oggi. Le variabili `NEXT_PUBLIC_*` sono ancora quelle della
+> vecchia applicazione: l'immagine le cuoce con valori neutri finché l'URL canonico e le chiavi
+> pubbliche non passano al runtime. Fino a quel momento non usare l'immagine per un sito pubblico
+> che manda email o vende.
 
-> Se in futuro cambi `NEXT_PUBLIC_APP_URL`, ricorda che il valore è **cotto nel bundle**: serve sempre un nuovo build.
-
-### 3.3 Scope consigliati
+### 3.1 Scope
 
 | Variabile | Build | Runtime |
 |---|:---:|:---:|
-| `DATABASE_URL` | ✅ | ✅ |
-| `NEXT_PUBLIC_*` | ✅ | ✅ |
-| `TZ` | ✅ | ✅ |
-| `BETTER_AUTH_URL` | ❌ | ✅ |
-| `BETTER_AUTH_SECRET` | ❌ | ✅ |
+| `DATABASE_URL` | solo nel build di CI, mai un database dell'Installazione | ✅ |
+| `BETTER_AUTH_URL` | ❌ (placeholder nel Dockerfile) | ✅ |
+| `BETTER_AUTH_SECRET` | ❌ (placeholder nel Dockerfile) | ✅ |
 | `SECRETS_ENCRYPTION_KEY` | ❌ | ✅ |
 | `AUTOMATION_CREDENTIALS_KEY` | ❌ | ✅ |
-| `MEDIA_STORAGE_LOCAL_ROOT` / `INSTALLATION_SLUG` | ❌ | ✅ |
-| `STRIPE_API_KEY` / `STRIPE_WEBHOOK_SECRET` | ❌ | ✅ |
-| `NEXT_SENDGRID_KEY` / `NEXT_RESEND_*` | ❌ | ✅ |
-| `RECAPTCHA_SECRET_KEY` | ❌ | ✅ |
 | `SCHEDULED_PUBLICATION_SECRET` | ❌ | ✅ |
-| `NIXPACKS_NODE_VERSION` / `NODE_OPTIONS` | ✅ | ❌ (NODE_OPTIONS può restare anche runtime) |
-| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | ✅ | ✅ |
-
-> **Attenzione alle variabili lette in Server Components prerenderizzati.** Le variabili `NEXT_PUBLIC_*` vengono inlined nel bundle durante `next build`: in particolare `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` deve essere presente **in build**, altrimenti reCAPTCHA sparisce dal sito statico. Vale lo stesso per `TZ` se il rendering delle date lo usa.
->
-> Google Tag Manager non rientra in questo caso: il container id non è una variabile d'ambiente ma una riga `Integration`, letta dal database. Al salvataggio il layout pubblico viene rivalidato (`revalidatePath`), quindi un cambio non richiede un redeploy — a differenza delle `NEXT_PUBLIC_*`, che sono cotte nel bundle.
->
-> `DATABASE_URL` in build è inevitabile con questo codice: `prisma generate` e il prerender leggono il DB. Coolify la passa come build arg: chi ha accesso alle immagini Docker sul server può vederla. Per un progetto singolo è accettabile; per hardening avanzato vedi `appendice-b-dockerfile.md` (BuildKit secrets / utente DB dedicato).
+| `MEDIA_STORAGE_LOCAL_ROOT` / `INSTALLATION_SLUG` | ❌ | ✅ |
+| `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | ✅ variabile di repository GitHub | incorporata |
 
 ---
 
@@ -237,10 +140,10 @@ In Coolify: **Domains → Add domain**:
 - Port: `3000`
 - Redirect HTTP → HTTPS: attivo
 
-Attendi il certificato Let's Encrypt (può richiedere 1–2 minuti). Verifica:
+Attendi il certificato Let's Encrypt e verifica:
 
 ```bash
-curl -I https://staging.<DOMAIN>
+curl -I https://staging.<DOMAIN>/
 ```
 
 ### 4.2 Produzione (al cutover)
@@ -248,7 +151,8 @@ curl -I https://staging.<DOMAIN>
 Aggiungi:
 
 - `https://<DOMAIN>` (apex)
-- `https://www.<DOMAIN>` con **www redirect** verso l'apex (o il contrario, se il canonical attuale è `www`).
+- `https://www.<DOMAIN>` con **www redirect** verso l'apex (o il contrario, se il canonical
+  attuale è `www`).
 
 Controlla nel DB:
 
@@ -256,41 +160,23 @@ Controlla nel DB:
 SELECT "siteUrl" FROM "Settings" LIMIT 1;
 ```
 
-Il valore deve corrispondere al dominio canonical. Se oggi è `https://www.example.com`, mantieni `www` come canonical e reindirizza l'apex.
+Nella fase attuale dell'immagine il valore vive ancora in `Settings.siteUrl`. Con il ticket
+dell'URL canonico viene registrato dal primo avvio e diventa di sola lettura nel backoffice. Deve
+corrispondere al dominio servito: se oggi è `https://www.example.com`, mantieni `www` come
+canonical e reindirizza l'apex.
 
-> Con Cloudflare: durante il primo rilascio TLS usa **DNS only** (nuvola grigia). Dopo che il certificato è emesso e il sito funziona, puoi attivare il proxy con SSL/TLS **Full (strict)**. Non attivare "Flexible": causerebbe loop di redirect.
+> Con Cloudflare: durante il primo rilascio TLS usa **DNS only** (nuvola grigia). Dopo che il
+> certificato è emesso e il sito funziona, puoi attivare il proxy con SSL/TLS **Full (strict)**.
+> Non attivare "Flexible": causerebbe loop di redirect.
 
 ---
 
 ## 5. Healthcheck
 
-Coolify usa l'healthcheck per il rolling update e per rimuovere i container non pronti dal proxy.
-
-### 5.1 Opzione A (consigliata): endpoint dedicato
-
-Il repo contiene già `src/app/api/health/route.ts`:
-
-```ts
-import "server-only";
-
-import { NextResponse } from "next/server";
-
-import { db } from "@/lib/db";
-
-export async function GET() {
-  try {
-    await db.$queryRaw`SELECT 1`;
-    return NextResponse.json({ ok: true, ts: Date.now() });
-  } catch (error) {
-    console.error("[HEALTH]", error);
-    return NextResponse.json({ ok: false }, { status: 503 });
-  }
-}
-```
-
-In Next 16 i Route Handler `GET` non sono cacheati di default, quindi **non** serve `export const dynamic = "force-dynamic"`.
-
-Configura in Coolify **Healthcheck**:
+L'immagine contiene già un `HEALTHCHECK` Docker che interroga `/api/health` con il `fetch` di
+Node (l'immagine slim non ha `curl` né `wget`): intervallo 30 s, timeout 5 s, 3 tentativi, 300 s
+di `start-period` per lasciare tempo alle migrazioni. Coolify, per un'app **Docker Image**, usa
+la propria configurazione: impostala uguale.
 
 - Check type: **HTTP**
 - Method: `GET`
@@ -301,150 +187,74 @@ Configura in Coolify **Healthcheck**:
 - Interval: `30`
 - Timeout: `5`
 - Retries: `3`
-- Start period: `300` (lascia tempo a migrazioni + avvio; il retry loop può durare fino a ~2,5 min)
+- Start period: `300`
 
-> **L'HTTP check di Coolify richiede `curl` o `wget` dentro l'immagine.** Con Nixpacks di solito c'è; verifica dal terminale del container:
-> ```bash
-> command -v curl || command -v wget
-> ```
-> Se mancano entrambi, usa l'opzione B (Node `fetch`) oppure aggiungi `curl` all'immagine.
->
-> L'endpoint controlla anche il DB: se il DB è giù, il container è "unhealthy". È corretto per un readiness check, ma Traefik potrebbe rispondere 404/No available server invece di una pagina di errore. Se preferisci un check solo di processo, usa l'opzione B.
-
-### 5.2 Opzione B: check di processo senza modificare il codice
-
-Coolify **CMD** healthcheck:
-
-```bash
-node -e "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
-```
-
-Node 24 include `fetch`, quindi non serve `curl` nell'immagine. Questo check renderizza la home (legge il DB), quindi non è leggerissimo. L'opzione A è meglio.
+> L'endpoint controlla anche il DB: se il DB è giù, il container è "unhealthy". È corretto per un
+> readiness check, ma Traefik può rispondere 404/`No available server` invece di una pagina di
+> errore. Se preferisci un check solo di processo, usa il check dell'immagine o un `CMD` con
+> `node -e "fetch(...)"`.
 
 ---
 
 ## 6. Primo deploy
 
-### 6.1 Sequenza
-
-> Se il DB è **completamente vuoto**, il Build Command (`prisma migrate deploy`) crea lo schema e l'app parte con le impostazioni di default. È utile per un'installazione nuova, ma **non** recupera i dati: per la migrazione reale serve il restore del dump (`05-migrazione-database.md`).
-
-1. Verifica che il DB abbia lo schema e i dati (`_prisma_migrations` presente).
-2. Controlla le variabili d'ambiente (soprattutto `DATABASE_URL` e `NEXT_PUBLIC_APP_URL`).
-3. Premi **Deploy**.
-4. Apri i log di build e cerca:
-   - `npm ci` completato;
-   - `prisma generate` completato;
-   - `prisma migrate deploy` completato (Build Command);
-   - `next build` completato;
-   - eventuali `P1001`/`ENOTFOUND` (DB non raggiungibile).
-5. Al termine, apri i log runtime:
-   - `migrate deploy` (no-op o applica le nuove);
+1. Verifica che il database esista ed è raggiungibile (per una nuova Installazione può essere
+   vuoto).
+2. Controlla le variabili d'ambiente.
+3. Premi **Deploy**: Coolify scarica il tag indicato e avvia il container.
+4. Nei log runtime cerca:
+   - `migrate deploy` (applica lo schema su un DB vuoto, no-op su un DB già migrato);
    - `Ready on http://0.0.0.0:3000`.
-6. Verifica lo stato **Healthy**.
-7. Apri `https://staging.<DOMAIN>/`.
+5. Verifica lo stato **Healthy**.
+6. Apri `https://<DOMAIN>/`.
+7. Verifica che le migrazioni siano pulite:
 
-### 6.2 Se il build fallisce perché il DB non è raggiungibile
+   ```bash
+   docker exec <APP_CONTAINER> npx prisma migrate status
+   ```
 
-È il problema più comune. Le cause e le soluzioni sono in §7.
-
-### 6.3 Verifica migrazioni
-
-Dal terminale del container (Coolify → Terminal):
-
-```bash
-npx prisma migrate status
-```
-
-Deve dire che lo schema è aggiornato e non ci sono migrazioni pendenti.
+> Un database completamente vuoto viene migrato dal container. Per un'Installazione con contenuti
+> esistenti serve il restore del dump (`05-migrazione-database.md`) **prima** del primo avvio.
 
 ---
 
-## 7. Il build deve raggiungere il database
+## 7. Il build non raggiunge più il database dell'Installazione
 
-### 7.1 Perché
+Il build dell'immagine gira in GitHub Actions contro un `postgres:18` di servizio, vuoto e
+usa-e-getta: applica le migrazioni, prerendera le pagine neutre e non riceve mai il DSN di
+un'Installazione. La VPS non compila e non ha bisogno di raggiungere il database in build.
 
-`next build` esegue:
+Questo cambia le vecchie regole:
 
-- `generateStaticParams` per blog, prodotti, pagine Puck;
-- `getSettings()` nei layout;
-- `sitemap.ts` e `robots.ts`.
-
-Queste chiamate aprono connessioni Prisma. Se il DB non risponde, il build termina con errore.
-
-### 7.2 Soluzione principale: stessa rete
-
-Coolify documenta che, con Nixpacks, un'app può raggiungere un database **nella stessa rete** usando l'URL interno. Assicurati che:
-
-- app e DB siano nello stesso progetto;
-- stesso environment;
-- stessa destination network.
-
-### 7.3 Se fallisce (`P1001`, `ENOTFOUND`, timeout)
-
-Nell'ordine:
-
-1. **Controlla l'hostname** nell'URL interno: deve essere quello che vedi in Coolify, non `localhost`.
-2. **Controlla la rete**: General → Network dell'app e del DB. Devono combaciare.
-3. **Riavvia il DB** e riprova (a volte il container non è pronto).
-4. **Verifica dal terminale dell'app** (dopo un deploy riuscito) con `node -e ...` (§2.5 di `03-coolify-postgres.md`). Se dal container funziona ma dal build no, è un problema di rete del build.
-5. **Fallback temporaneo e controllato**: pubblica la porta del DB **solo su localhost** o su un IP privato, e usa quell'URL per il build. Non lasciarla pubblica oltre il build.
-   - In Coolify, per il DB, evita "Public port" (apre un proxy TCP su Internet).
-   - Se devi farlo, limita la sorgente nel firewall Hetzner al solo IP della VPS e rimuovi la regola subito dopo.
-6. **Fallback definitivo**: costruisci l'immagine fuori da Coolify (GitHub Actions ARM o build server), con un `DATABASE_URL` raggiungibile in build, e deploya l'immagine da registry. Vedi `appendice-b-dockerfile.md`.
-
-> **Non** aggirare il problema rendendo tutte le pagine `force-dynamic`: perderesti la cache ISR e cambieresti il comportamento dell'app. Non è necessario.
-
-### 7.4 Build con DB di produzione Neon (fase B)
-
-Nella fase B la VPS usa Neon: il build raggiunge Neon via Internet. Funziona senza rete Docker. Assicurati che:
-
-- usi la connessione **direct** di Neon (host **senza** `-pooler`). Il pooler di Neon lavora in transaction mode e può interferire con le migrazioni Prisma e con le advisory lock. Una singola VPS non ha bisogno del pooler: il pool `pg` dell'app (default 10 connessioni) è sufficiente.
-- il firewall della VPS permetta l'uscita HTTPS/5432 (outbound è aperto di default).
-- Neon non abbia IP allowlist che escluda la VPS.
-
-Se in fase B vedi errori di migrazione o di connessione, è quasi sempre il pooler: passa all'URL direct.
+- **Non** serve `DATABASE_URL` in build su Coolify.
+- **Non** serve che app e DB siano nella stessa rete *durante il build*.
+- Le migrazioni dell'Installazione girano **all'avvio del container**, contro il suo database.
+  Devono restare retrocompatibili (expand/contract), perché durante un deploy rolling il vecchio
+  container sta ancora servendo.
 
 ---
 
 ## 8. ARM64, sharp e Prisma
 
-La VPS è `aarch64`. Nixpacks costruisce **sulla VPS**, quindi `npm ci` scarica i binari ARM corretti. Non serve altro.
+L'immagine è costruita nativamente su un runner `ubuntu-24.04-arm`, con `--platform linux/arm64`:
+`npm ci` scarica i binari ARM corretti per `sharp` e per Prisma, senza cross-build. La VPS non
+compila nulla.
 
-Se invece costruisci l'immagine su una macchina x86:
-
-- usa `docker buildx build --platform linux/arm64`;
-- verifica che `sharp` installi `@img/sharp-linux-arm64`;
-- il client Prisma generato contiene `query_compiler_fast_bg.wasm` (portabile) e, se presenti, binari nativi per il target. Il campo `binaryTargets` del repo include `native` e `rhel-openssl-3.0.x`: con cross-build da x86 il target `native` sarebbe x86. Aggiungi `linux-arm64-openssl-3.0.x` o costruisci su ARM.
-
-Controlla nei log di build:
+Verifica l'architettura di un'immagine:
 
 ```bash
-uname -m   # deve stampare aarch64
+docker image inspect ghcr.io/<OWNER>/pictures-writers:<SHA> --format '{{.Os}}/{{.Architecture}}'
+# linux/arm64
 ```
 
 ---
 
-## 9. Memoria e velocità del build
+## 9. Memoria e velocità
 
-Il CAX21 ha 8 GB. Next 16 + Turbopack + TypeScript possono arrivare a 2–4 GB durante il build, quindi c'è margine; se alzi `NODE_OPTIONS` a 4096 monitora comunque `free -h`.
-
-Misure già incluse:
-
-- swap 4 GB (`02-vps-hardening.md`);
-- `NODE_OPTIONS=--max-old-space-size=3072`;
-- build cache Docker attiva.
-
-Se il build viene ucciso (`Killed`, `OOM`, exit 137):
-
-1. Verifica `free -h` e `dmesg | tail`.
-2. Aumenta lo swap a 6–8 GB **temporaneamente**.
-3. Riduci la concorrenza del build (evita altri deploy in parallelo).
-4. Prova il build Webpack: `npm run build-webpack` (a volte consuma meno memoria di Turbopack, a costo di essere più lento).
-5. Passa a CAX31 (16 GB) — è la soluzione definitiva.
-6. Oppure costruisci in GitHub Actions su runner ARM e push su GHCR (appendice B).
-
-Primo build: 5–15 minuti. Build successivi con cache: 3–8 minuti.
+Il costo del build è nel runner di CI, non sulla VPS. Sulla VPS resta solo il processo Next.js:
+una sola istanza, con la cache ISR in memoria. Il build imposta
+`NODE_OPTIONS=--max-old-space-size=3072`; se il runner va in OOM, alza il limite lì, non
+sull'host.
 
 ---
 
@@ -452,39 +262,50 @@ Primo build: 5–15 minuti. Build successivi con cache: 3–8 minuti.
 
 ### 10.1 Rolling update
 
-Con healthcheck configurato e **nessuna porta host pubblicata**, Coolify avvia il nuovo container, attende l'healthcheck e poi ferma il vecchio. Requisiti:
+Con healthcheck configurato e **nessuna porta host pubblicata**, Coolify avvia il nuovo container,
+attende l'healthcheck e poi ferma il vecchio. Requisiti:
 
 - **Container naming**: lascia il default (timestamp), non "consistent name".
-- **Nessun port mapping** sull'app (Coolify usa Traefik, non pubblica 3000 sull'host).
+- **Nessun port mapping** sull'app (Coolify usa Traefik).
 - **Stop Grace Period**: 30 s (default) o 60 s.
 - **Healthcheck**: obbligatorio per un rolling update utile.
 
 ### 10.2 Server Actions
 
-Imposta `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (build+runtime) e non cambiarla. Senza, ogni build genera una chiave diversa e le Server Actions di una pagina vecchia possono fallire sul nuovo container.
+La chiave è dentro l'immagine, quindi due container dello **stesso tag** la condividono. Resta
+stabile anche tra release perché arriva dalla variabile di repository GitHub, non da un valore
+generato a ogni build. È il motivo per cui non va cambiata.
 
 ### 10.3 Cache ISR
 
-Lascia la cache locale. **Non** montare volumi su `.next/cache` al primo rilascio: se vuoi persisterla tra i deploy, fallo dopo aver verificato che tutto funzioni, montando `/app/.next/cache`. Con una sola replica e `revalidatePath` attivo, la perdita della cache a ogni deploy è accettabile (le pagine si rigenerano alla prima richiesta).
+Lascia la cache locale. Non montare volumi su `.next/cache`: con una sola replica e
+`revalidatePath` attivo, la perdita della cache a ogni deploy è accettabile (le pagine si
+rigenerano alla prima richiesta).
 
 ---
 
-## 11. Verifica post-deploy (staging)
+## 11. Verifica post-deploy
 
-- [ ] `https://staging.<DOMAIN>/` risponde 200.
+La lista vale per un'Installazione con contenuti e primo utente già presenti (un dump ripristinato
+o un sito che ha già fatto il primo avvio). Per una nuova Installazione login e contenuti arrivano
+dopo il primo avvio; `robots.txt`, `sitemap.xml` e `llms*.txt` restano i file neutri del build
+finché non gira la revalidation del Bootstrap (o del cutover).
+
+- [ ] `https://<DOMAIN>/` risponde 200.
 - [ ] Logo, CSS, immagini e font si caricano.
 - [ ] Una pagina blog e un prodotto si aprono.
-- [ ] `https://staging.<DOMAIN>/sitemap.xml` risponde e contiene URL con il dominio corretto (attenzione: `Settings.siteUrl` punta ancora alla produzione; per lo staging è normale).
-- [ ] `https://staging.<DOMAIN>/robots.txt` risponde.
-- [ ] Login admin funziona (con un utente di test del branch Neon).
-- [ ] Upload di un'immagine funziona sul volume locale e il file resta servibile dopo un redeploy.
+- [ ] `https://<DOMAIN>/sitemap.xml` risponde (con il dominio corretto dopo la revalidation).
+- [ ] `https://<DOMAIN>/robots.txt` risponde.
+- [ ] Login admin funziona (se il primo utente esiste già).
+- [ ] Upload di un'immagine funziona sul volume e il file resta servibile dopo un redeploy.
 - [ ] Salvataggio di un post/pagina funziona.
 - [ ] `npx prisma migrate status` è pulito.
 - [ ] Log senza errori ricorrenti.
 - [ ] Healthcheck **Healthy**.
-- [ ] CPU/RAM stabili dopo 10 minuti (`htop`, `docker stats`).
+- [ ] CPU/RAM stabili dopo 10 minuti (`docker stats`).
+- [ ] Il tag in esecuzione è quello atteso: `docker inspect <APP_CONTAINER> --format '{{.Config.Image}}'`.
 
-Poi passa a `07-test-e-verifica.md` per il collaudo completo.
+Poi passa a `07-test-e-verifica.md`.
 
 ---
 
@@ -492,18 +313,15 @@ Poi passa a `07-test-e-verifica.md` per il collaudo completo.
 
 | Sintomo | Causa probabile | Rimedio |
 |---|---|---|
-| `npm install -g npm@12` → `EBADENGINE` | npm 12 richiede Node ≥ 24.15, Nixpacks usa 24.10 | Togli il pin: `npm ci --include=dev` |
-| `next: not found` / `prisma: not found` | devDependencies omesse | `npm ci --include=dev` |
-| `prisma generate` → manca `DATABASE_URL` | env non disponibile in build | Metti `DATABASE_URL` in build |
-| `P1001` / `ENOTFOUND` durante `next build` | DB non raggiungibile dal build | §7 |
-| `Killed` / exit 137 | OOM | Swap, `NODE_OPTIONS`, CAX31 |
-| `Cannot find module 'sharp'` / `Invalid ELF` | Binario x86 su ARM | Build nativo ARM |
-| `Failed to find Server Action` | Chiave Server Actions cambiata | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` stabile |
-| `The Server Reference ID did not match the expected format` (log, app sana) | Richieste esterne con header `Next-Action` inventato (scanner) | Nessuna: Next rifiuta la richiesta. Verifica che non ricompaia mentre navighi |
-| 502 / `No available server` | Container unhealthy o porta errata | Log, healthcheck, `Ports Exposes=3000` |
+| `manifest unknown` / `pull access denied` | tag inesistente o registry privato senza credenziali | Usa uno SHA pubblicato dal workflow; controlla il token `read:packages` |
+| `no matching manifest for linux/arm64` | tag costruito per un'altra architettura | Usa solo le immagini del workflow, native ARM |
+| `P1001` / `ECONNREFUSED` all'avvio | DB non raggiungibile dall'URL interno | Verifica host/porta interni e che il DB sia Healthy; lo script riprova per ~2,5 min |
+| Container `unhealthy` | migrazioni lente o DB giù | Log del container, poi `/api/health`; controlla `start-period` |
+| `Failed to find Server Action` | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` cambiata o due release diverse | Non cambiare la variabile di repository; un rolling update usa lo stesso tag |
+| `Cannot find module 'sharp'` / `Invalid ELF header` | immagine per x86 su host ARM | Usa l'immagine `linux/arm64` pubblicata |
+| Pagine vecchie dopo un deploy | cache ISR / più repliche | 1 replica, `revalidatePath`, cache |
+| 502 / `No available server` | container unhealthy o porta errata | Log, healthcheck, `Ports Exposes=3000` |
 | Certificato non emesso | DNS errato o porte 80/443 chiuse | `dig`, firewall |
-| Login redirect loop | `BETTER_AUTH_URL` / cookie / proxy | URL https corretto, `X-Forwarded-Proto` |
-| Pagine vecchie dopo un deploy | Cache ISR / più repliche | 1 replica, `revalidatePath`, cache |
-| Build lentissimo | CPU condivisa + swap | Normale al primo build; CAX31 |
+| Login redirect loop | `BETTER_AUTH_URL` diverso dal dominio servito | Allinea l'URL https e il canonical |
 
 Per la diagnosi completa: `09-troubleshooting.md`.

@@ -1,0 +1,168 @@
+name: Release image
+
+# One image per release, built on a native ARM runner against a disposable,
+# migrated PostgreSQL and published to GHCR tagged by commit. `latest` is
+# never published: a deployment names the commit it runs, and a rollback is a
+# tag change. See docs/installations/release-image.md.
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: release-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    # Native linux/arm64: sharp and the Prisma engine are downloaded for the
+    # host architecture by `npm ci`, with no cross-build.
+    runs-on: ubuntu-24.04-arm
+
+    permissions:
+      contents: read
+      packages: write
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pictures_writers_build
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d pictures_writers_build"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # GHCR repository paths must be lowercase; the owner may not be.
+      - name: Compute the commit tag
+        id: image
+        run: echo "ref=ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The key is embedded in the build output. It is fleet-wide and must stay
+      # the same across releases, or a Server Action issued by the previous
+      # container stops decrypting during a rolling update (ADR-0036).
+      - name: Validate the fleet encryption key
+        env:
+          KEY: ${{ vars.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
+        run: |
+          node -e '
+            const key = process.env.KEY;
+            const bytes = key ? Buffer.from(key, "base64") : Buffer.alloc(0);
+            if (![16, 24, 32].includes(bytes.length)) {
+              console.error("Set the NEXT_SERVER_ACTIONS_ENCRYPTION_KEY repository variable to a base64 AES key (openssl rand -base64 32).");
+              process.exit(1);
+            }
+          '
+
+      # The only database this job ever names is the disposable service above.
+      # No Installation DSN is configured, so the build cannot reach one.
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          push: false
+          tags: ${{ steps.image.outputs.ref }}
+          # `next build` prerenders pages that call Prisma, so the disposable
+          # database is reachable from a RUN step through the host gateway.
+          add-hosts: host.docker.internal:host-gateway
+          build-args: |
+            DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/pictures_writers_build
+            NEXT_PUBLIC_APP_URL=http://localhost:3000
+            NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=${{ vars.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The build proved it can produce the artifact; this proves the artifact
+      # starts. A fresh, empty database is migrated by the container itself and
+      # the site answers on the health endpoint and on the home page.
+      - name: Smoke test against an empty database
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          set -euo pipefail
+
+          docker run --rm --network host \
+            -e PGPASSWORD=postgres postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE DATABASE pictures_writers_runtime'
+
+          started=$(date +%s)
+          docker run -d --name pw-image-smoke --network host \
+            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/pictures_writers_runtime \
+            -e BETTER_AUTH_URL=http://127.0.0.1:3000 \
+            -e BETTER_AUTH_SECRET=ci-smoke-auth-secret \
+            -e SECRETS_ENCRYPTION_KEY=ci-smoke-encryption-key \
+            -e AUTOMATION_CREDENTIALS_KEY=ci-smoke-legacy-key \
+            -e SCHEDULED_PUBLICATION_SECRET=ci-smoke-scheduler-secret \
+            "$IMAGE"
+
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/health.json; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+
+          docker logs pw-image-smoke
+          if [ "$ready" -ne 1 ]; then
+            echo "the container never answered /api/health" >&2
+            exit 1
+          fi
+
+          echo "cold start to healthy: $(( $(date +%s) - started ))s"
+          cat /tmp/health.json
+
+          curl -fsS -o /tmp/home.html -w 'home: %{http_code} (%{size_download} bytes)\n' \
+            http://127.0.0.1:3000/
+
+          applied=$(docker run --rm --network host \
+            -e PGPASSWORD=postgres postgres:18 \
+            psql -h 127.0.0.1 -U postgres -d pictures_writers_runtime -tAc \
+            'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL')
+          echo "applied migrations: $applied"
+          if [ "$applied" -lt 1 ]; then
+            echo "the container did not apply the migrations" >&2
+            exit 1
+          fi
+
+      # Publish only the artifact that passed the smoke test.
+      - name: Publish the commit tag
+        env:
+          IMAGE: ${{ steps.image.outputs.ref }}
+        run: |
+          set -euo pipefail
+
+          docker push "$IMAGE"
+
+          bytes=$(docker image inspect --format '{{.Size}}' "$IMAGE")
+          digest=$(docker buildx imagetools inspect "$IMAGE" --format '{{.Manifest.Digest}}')
+          echo "tag: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest: $digest" >> "$GITHUB_STEP_SUMMARY"
+          echo "size: $((bytes / 1024 / 1024)) MiB ($bytes bytes)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Stop the smoke container
+        if: always()
+        run: docker rm -f pw-image-smoke || true
