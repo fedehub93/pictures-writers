@@ -73,6 +73,13 @@ jobs:
             }
           '
 
+      # BuildKit runs in a container with the docker-container driver, where the
+      # `host-gateway` keyword cannot be resolved. The bridge gateway is the
+      # runner host, where the postgres service publishes 5432.
+      - name: Resolve the host gateway
+        id: host
+        run: echo "ip=$(docker network inspect bridge --format '{{(index .IPAM.Config 0).Gateway}}')" >> "$GITHUB_OUTPUT"
+
       # The only database this job ever names is the disposable service above.
       # No Installation DSN is configured, so the build cannot reach one.
       - name: Build
@@ -85,7 +92,7 @@ jobs:
           tags: ${{ steps.image.outputs.ref }}
           # `next build` prerenders pages that call Prisma, so the disposable
           # database is reachable from a RUN step through the host gateway.
-          add-hosts: host.docker.internal:host-gateway
+          add-hosts: host.docker.internal:${{ steps.host.outputs.ip }}
           build-args: |
             DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/pictures_writers_build
             NEXT_PUBLIC_APP_URL=http://localhost:3000
