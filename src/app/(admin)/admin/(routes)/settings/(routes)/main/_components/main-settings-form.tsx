@@ -125,6 +125,7 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
   const [isLoading, setIsLoading] = useState(false);
   const { settings } = useSettings();
   const driver = storageDriverNameFromSetting(settings?.storageDriver);
+  const canonicalUrlLocked = Boolean(settings?.siteUrl);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -147,8 +148,14 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
     try {
       setIsLoading(true);
 
+      // `siteUrl` is the canonical URL the first run recorded. The domain is
+      // managed by the Host, so the backoffice only reports it. An
+      // Installation that still has none gets one write to record it.
+      const { siteUrl, ...editableValues } = values;
+
       await axios.patch(`/api/settings`, {
-        ...values,
+        ...editableValues,
+        ...(canonicalUrlLocked ? {} : { siteUrl }),
         mediaQuotaMb:
           parseMediaQuotaMb(values.mediaQuotaMb) ?? MEDIA_QUOTA_DEFAULT_MB,
         publicOriginReserveMb:
@@ -169,7 +176,8 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
       <div className="flex flex-col flex-1">
         <h3 className="text-lg font-bold space-y-0.5">General</h3>
         <p className="text-muted-foreground text-sm">
-          Update your general settings. Set your site name and url.
+          Update your general settings. Set the site name; the canonical URL
+          comes from the first run.
         </p>
       </div>
       <Separator />
@@ -197,14 +205,20 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
             name="siteUrl"
             render={({ field }) => (
               <FormItem className="min-w-40 flex-auto">
-                <FormLabel>Site URL</FormLabel>
+                <FormLabel>Canonical URL</FormLabel>
                 <FormControl>
                   <Input
-                    disabled={isLoading || isSubmitting}
-                    placeholder="pictureswriters.com"
+                    readOnly={canonicalUrlLocked}
+                    aria-readonly={canonicalUrlLocked}
+                    placeholder="https://example.com"
                     {...field}
                   />
                 </FormControl>
+                <FormDescription>
+                  {canonicalUrlLocked
+                    ? "Recorded once by the first run and read-only afterwards. The domain is managed by the Host."
+                    : "Not recorded yet: enter the origin BETTER_AUTH_URL names. It is recorded once and becomes read-only."}
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

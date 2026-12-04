@@ -41,10 +41,11 @@ development file, and Compose must never read it as an Installation's configurat
 
 These are the values the stack reads from `installation.env`. The application container receives
 only the ones that boot it: `DATABASE_URL` (derived from the three `POSTGRES_*` values),
-`BETTER_AUTH_URL`, the four secrets and `INSTALLATION_SLUG`. `COMPOSE_PROJECT_NAME`,
+`BETTER_AUTH_URL`, the five secrets and `INSTALLATION_SLUG`. `COMPOSE_PROJECT_NAME`,
 `INSTALLATION_IMAGE` and `APP_PORT` are Compose inputs and never enter the container. Everything
-that identifies the site (canonical URL, brand, Stripe, reCAPTCHA, crawl rules) lives in the
-database and is edited from the backoffice.
+that identifies the site (brand, Stripe, reCAPTCHA, crawl rules) lives in the database and is
+edited from the backoffice; the canonical URL is recorded once by the first run and read-only
+afterwards.
 
 | Variable | Required | Meaning |
 | --- | :---: | --- |
@@ -59,6 +60,7 @@ database and is edited from the backoffice.
 | `SECRETS_ENCRYPTION_KEY` | yes | Decrypts `Integration.secretEncrypted`. |
 | `AUTOMATION_CREDENTIALS_KEY` | yes | Decrypts legacy automation credentials. |
 | `SCHEDULED_PUBLICATION_SECRET` | yes | Authenticates calls to the scheduler route. |
+| `BOOTSTRAP_SECRET` | yes | The secret the operator enters into the first-run step. Only a caller holding it can attempt the first run; the step then refuses every later attempt once an administrator exists. |
 | `INSTALLATION_SLUG` | no | Prefix of new media storage keys. Default `default`. |
 
 Values the image already provides and the compose file does not repeat:
@@ -144,10 +146,15 @@ for that restart.
    for about 2.5 minutes and then runs `next start`.
 3. On an empty database every migration is applied; on a migrated one the step is a no-op.
 4. `/api/health/` answers and the container becomes healthy.
+5. The operator opens `/first-run/`, enters `BOOTSTRAP_SECRET`, the site name, the canonical URL
+   (which must match `BETTER_AUTH_URL`), and the first administrator's name, email and password.
+   The step creates the administrator through Better Auth, records the name and canonical URL,
+   signs the operator in and opens the backoffice. Once an active administrator exists the step
+   refuses every later attempt and redirects to sign-in.
 
-The build baked a neutral home page, `robots.txt`, `sitemap.xml` and `llms*.txt`. They are replaced
-by the first run (ticket 05) or, for an existing Installation adopting the image, by the cutover's
-layout-scoped revalidation (ticket 14).
+The build baked a neutral home page, `robots.txt`, `sitemap.xml` and `llms*.txt`. The first run
+replaces them with a layout-scoped revalidation, as does the cutover (ticket 14) for an existing
+Installation adopting the image.
 
 ## Operating
 

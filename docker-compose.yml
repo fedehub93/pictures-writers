@@ -40,6 +40,8 @@ services:
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY}
       AUTOMATION_CREDENTIALS_KEY: ${AUTOMATION_CREDENTIALS_KEY:?set AUTOMATION_CREDENTIALS_KEY}
       SCHEDULED_PUBLICATION_SECRET: ${SCHEDULED_PUBLICATION_SECRET:?set SCHEDULED_PUBLICATION_SECRET}
+      # Guards the one-time first run that creates the first administrator.
+      BOOTSTRAP_SECRET: ${BOOTSTRAP_SECRET:?set BOOTSTRAP_SECRET}
       # Prefix of new media storage keys; the image defaults to `default`.
       INSTALLATION_SLUG: ${INSTALLATION_SLUG:-default}
 

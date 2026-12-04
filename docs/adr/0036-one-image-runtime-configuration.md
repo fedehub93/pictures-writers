@@ -20,9 +20,10 @@ Consequences:
   the spec gives for not removing that dependency is that keeping the model avoids
   adopting Cache Components in the same change as multi-installation. An empty, migrated
   database removes the dependency on every Installation, and nothing baked at build
-  belongs to one. The Bootstrap step does not exist yet; when it does, it must refresh the
-  neutral `robots`/`sitemap`/`llms` files with a layout-scoped revalidation of `/`.
-  Evidence: `docs/installations/spike-disposable-build-database.md`.
+  belongs to one. Bootstrap (ADR-0050) records the canonical URL, creates the first
+  administrator and refreshes the neutral `robots`/`sitemap`/`llms` files with a
+  layout-scoped revalidation of `/`. Evidence:
+  `docs/installations/spike-disposable-build-database.md`.
 - No per-Installation value may be read through `NEXT_PUBLIC_*`; a value that must reach the browser is read on the server and passed down, and its route is revalidated when it changes.
 - Rendering must stay free of `headers()` and `cookies()` in the public layout, otherwise every public page becomes dynamic and the ISR is lost.
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is fleet-wide and must stay stable across releases, or Server Actions issued by a previous container stop working.

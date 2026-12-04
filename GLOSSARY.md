@@ -757,11 +757,11 @@ All the Installations one Control plane manages, across one or more Hosts.
 _Avoid_: Cluster, pool, network.
 
 **Installation settings**:
-The single-row configuration an Installation owns and its backoffice edits - site name, canonical URL, timezone, locale, storage quota and public-origin reserve, active storage driver. It belongs to that Installation alone and is never supplied through environment variables.
+The single-row configuration an Installation owns and its backoffice edits - site name, timezone, locale, storage quota and public-origin reserve, active storage driver. The canonical URL is recorded once by Bootstrap and shown read-only afterwards. It belongs to that Installation alone and is never supplied through environment variables.
 _Avoid_: Site config, global settings, tenant settings.
 
 **Bootstrap**:
-The one-time step in which an Installation creates its first backoffice user and records its canonical URL, authenticated by a secret only the Control plane holds. The secret is spent once it succeeds. It is the counterpart of WordPress's `wp core install`, and distinct from the setup that follows the first login.
+The one-time step in which an Installation creates its first backoffice user and records its canonical URL, guarded by a secret the operator holds. Refusal is judged by the existence of an active administrator, not by spending the secret, so the step stays closed once it has succeeded. It is the counterpart of WordPress's `wp core install`, and distinct from the setup that follows the first login.
 _Avoid_: Seed, installer, first run; setup wizard when the post-login onboarding is meant.
 
 ## Backup and recovery
