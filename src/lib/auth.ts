@@ -55,6 +55,20 @@ before: async (user, _context) => {
       },
     },
   },
+  account: {
+    // `Account.issuer` is required by the Prisma schema, but Better Auth's
+    // account schema does not know it. Declaring it here with a default is
+    // what makes the adapter write it when `linkAccount` creates the row;
+    // without it sign-up fails on a fresh database (see the disposable-build
+    // spike, "Incidental findings").
+    additionalFields: {
+      issuer: {
+        type: "string",
+        required: true,
+        defaultValue: () => "local:credential",
+      },
+    },
+  },
   plugins: [
     customSession(async ({ user, session: _session }) => {
       const dbUser = await db.user.findUniqueOrThrow({

@@ -62,6 +62,17 @@ export const auth = betterAuth({
       },
     },
   },
+  account: {
+    // Kept in step with `src/lib/auth.ts`: `Account.issuer` is required by the
+    // Prisma schema, but Better Auth's account schema does not know it.
+    additionalFields: {
+      issuer: {
+        type: "string",
+        required: true,
+        defaultValue: () => "local:credential",
+      },
+    },
+  },
   plugins: [
     customSession(async ({ user }) => {
       const dbUser = await db.user.findUniqueOrThrow({
