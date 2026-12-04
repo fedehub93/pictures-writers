@@ -104,6 +104,7 @@ folder.
 | [0032](./0032-self-hosted-hetzner-coolify.md) | Self-host the application on a Hetzner VPS with Coolify | accepted |
 | [0036](./0036-one-image-runtime-configuration.md) | Build one image and configure each Installation at runtime | accepted (revised 2026-12: the build uses a disposable database, never an Installation's) |
 | [0048](./0048-off-site-database-dump.md) | The nightly database dump leaves the Host for its own private R2 bucket, server-side encryption only | accepted |
+| [0049](./0049-compose-file-is-the-installation-contract.md) | The compose file is the Installation contract | accepted; refines [0036](./0036-one-image-runtime-configuration.md) and revises [0032](./0032-self-hosted-hetzner-coolify.md) for new Installations |
 
 ## Adding an ADR
 

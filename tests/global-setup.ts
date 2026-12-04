@@ -6,7 +6,7 @@ import { resolveTestDatabaseUrl } from "./test-db";
 
 /**
  * The tests may run against a newer PostgreSQL, but not an older one: the
- * migrations and the queries are written for 16, which `docker-compose.yml`
+ * migrations and the queries are written for 16, which `docker-compose.test.yml`
  * and the CI service pin. A 14 cluster accepts the schema and answers the
  * suite, so without this check a substituted database produces a green run on
  * an engine neither the docs nor CI use.
@@ -52,7 +52,7 @@ async function assertServerVersion(connectionString: string): Promise<void> {
     throw new Error(
       `The test database at ${targetOf(connectionString)} is PostgreSQL ` +
         `${serverVersion || "unknown"}; this repository targets PostgreSQL ` +
-        `${MINIMUM_SERVER_MAJOR} or newer (docker-compose.yml and CI pin 16). ` +
+        `${MINIMUM_SERVER_MAJOR} or newer (docker-compose.test.yml and CI pin 16). ` +
         `Run "npm run db:doctor" and start the pinned container.`,
     );
   }

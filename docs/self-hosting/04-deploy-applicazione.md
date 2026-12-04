@@ -7,8 +7,9 @@ PostgreSQL, con le migrazioni applicate dal container all'avvio e un healthcheck
 > **Stato transitorio.** L'immagine è prodotta dal workflow `.github/workflows/image.yml` a ogni
 > push su `master`. Finché non viene eseguito il cutover, la produzione attuale continua a girare
 > come applicazione costruita da sorgente (Nixpacks). Questa pagina descrive il percorso
-> dell'immagine, quello di ogni nuova Installazione e quello della produzione dopo il cutover.
-> Dettagli sull'artefatto: `docs/installations/release-image.md`.
+> dell'applicazione Docker Image; il contratto canonico di una nuova Installazione è il compose del
+> repository (`docker-compose.yml`), descritto in `docs/installations/compose-contract.md`. Dettagli
+> sull'artefatto: `docs/installations/release-image.md`.
 
 > **Non usare `latest`.** Ogni immagine è taggata con lo SHA del commit
 > (`ghcr.io/<OWNER>/pictures-writers:<SHA>`), che è l'unica cosa da indicare in un deploy. Un
@@ -101,6 +102,11 @@ SCHEDULED_PUBLICATION_SECRET=<SEGRETO>
 MEDIA_STORAGE_LOCAL_ROOT=/data/media
 INSTALLATION_SLUG=<slug>
 ```
+
+> Il compose dell'Installazione non usa questo blocco così com'è: deriva `DATABASE_URL` dalle
+> `POSTGRES_*` del suo `installation.env`, e `MEDIA_STORAGE_LOCAL_ROOT` resta il default
+> dell'immagine. Il file esatto, con la descrizione di ogni valore, è `installation.env.example`
+> e `docs/installations/compose-contract.md`.
 
 > Un'Installazione nata prima dell'immagine conserva le credenziali Stripe/email/reCAPTCHA nel
 > database e nell'ambiente, come oggi. Le variabili `NEXT_PUBLIC_*` sono ancora quelle della

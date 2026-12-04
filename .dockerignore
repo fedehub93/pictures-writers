@@ -11,6 +11,7 @@ docs
 .env
 .env.*
 !.env.example
+installation.env
 *.log
 tsconfig.tsbuildinfo
 .vscode
