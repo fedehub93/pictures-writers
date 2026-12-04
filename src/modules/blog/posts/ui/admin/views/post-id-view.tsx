@@ -52,8 +52,6 @@ import { FaqForm } from "../components/faq-form";
 import { PostOutline } from "../components/post-outline";
 import { SchedulePostDialog } from "../components/schedule-post-dialog";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "";
-
 interface PostIdViewProps {
   rootId: string;
 }
@@ -200,11 +198,11 @@ export const PostIdView = ({ rootId }: PostIdViewProps) => {
           />
           <div className="flex items-center gap-x-1">
             <Link
-              href={`${APP_URL}/draft/${post.slug}` as Route}
+              href={`/draft/${post.slug}` as Route}
               target="_blank"
               className="text-xs"
             >
-              {APP_URL}/
+              /draft/
             </Link>
             <EditableField
               initialValue={post.slug}

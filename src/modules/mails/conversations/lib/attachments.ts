@@ -2,7 +2,7 @@ import "server-only";
 
 import { StoredFileKind } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
-import { getSettings } from "@/data/settings";
+import { getCanonicalUrl } from "@/data/settings";
 
 import { storedFilePath } from "@/modules/media/lib/file-path";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
@@ -73,11 +73,7 @@ export async function resolveOutboundAttachments(
     }
   }
 
-  const { siteUrl } = await getSettings();
-  const baseUrl =
-    siteUrl?.replace(/\/+$/, "") ||
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
-    null;
+  const baseUrl = await getCanonicalUrl();
 
   const provider = inputs.map((input) => {
     const file = byId.get(input.storedFileId)!;

@@ -19,6 +19,7 @@ import { ContactSchema } from "@/schemas";
 import { CONTACT_EMAIL } from "@/constants";
 
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 import { GenericInput } from "@/shared/components/form-component/generic-input";
 import { GenericTextarea } from "@/shared/components/form-component/generic-textarea";
@@ -26,6 +27,7 @@ import { GenericTextarea } from "@/shared/components/form-component/generic-text
 import { getCaptchaToken } from "./utils/captcha";
 
 export const ContactUs = (): JSX.Element => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
@@ -51,7 +53,10 @@ export const ContactUs = (): JSX.Element => {
       startTransition(async () => {
         // Execute reCAPTCHA first
         setIsRecaptchaLoading(true);
-        const recaptchaToken = await getCaptchaToken("contact_form");
+        const recaptchaToken = await getCaptchaToken(
+          recaptchaSiteKey,
+          "contact_form",
+        );
         setIsRecaptchaLoading(false);
 
         if (!recaptchaToken) {

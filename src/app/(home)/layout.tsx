@@ -27,6 +27,7 @@ import { renderConfigForRegion } from "@/puck/region/render-config";
 import { getHeadMetadata } from "@/app/(home)/_components/seo/head-metadata";
 
 import { QueryProvider } from "@/shared/providers/query-provider";
+import { RecaptchaSiteKeyProvider } from "@/shared/providers/recaptcha-site-key-provider";
 import { AppScripts } from "@/shared/components/scripts";
 
 import { OrganizationJsonLd } from "./_components/seo/json-ld/organization";
@@ -78,6 +79,10 @@ export default async function RootLayout({
   const socialUrls = settings.socials
     .filter((s): s is typeof s & { url: string } => !!s.url)
     .map((s) => s.url);
+
+  // Resolved here, on the server, so the key is not inlined into the bundle
+  // and a missing value degrades instead of failing the page.
+  const recaptchaSiteKey = process.env.RECAPTCHA_SITE_KEY?.trim() || undefined;
   return (
     <html lang="it" suppressHydrationWarning>
       {/* Keep the React-rendered head free of children. Iubenda's runtime
@@ -108,29 +113,31 @@ export default async function RootLayout({
           description={settings.seo?.description || undefined}
         />
         <ToastProvider />
-        <QueryProvider>
-          {/* Keep the wrapper at least viewport-high but let it grow with the
-              page: a fixed height would clamp `position: sticky` to one
-              viewport and the header would stop sticking on long pages. */}
-          <div className={cn(`min-h-full`, figtree.className)}>
-            {/* Sticky uses `position: sticky`, so the header stays in normal
-                flow and `main` never needs a reserved offset. The switch only
-                adds positioning; the surface comes from the region blocks. */}
-            <header className={getHeaderClassName(headerPuckData)}>
-              <PuckRender
-                config={renderConfigForRegion("HEADER")}
-                initialData={headerPuckData}
-              />
-            </header>
-            <main>{children}</main>
-            <footer>
-              <PuckRender
-                config={renderConfigForRegion("FOOTER")}
-                initialData={footerPuckData}
-              />
-            </footer>
-          </div>
-        </QueryProvider>
+        <RecaptchaSiteKeyProvider siteKey={recaptchaSiteKey}>
+          <QueryProvider>
+            {/* Keep the wrapper at least viewport-high but let it grow with the
+                page: a fixed height would clamp `position: sticky` to one
+                viewport and the header would stop sticking on long pages. */}
+            <div className={cn(`min-h-full`, figtree.className)}>
+              {/* Sticky uses `position: sticky`, so the header stays in normal
+                  flow and `main` never needs a reserved offset. The switch only
+                  adds positioning; the surface comes from the region blocks. */}
+              <header className={getHeaderClassName(headerPuckData)}>
+                <PuckRender
+                  config={renderConfigForRegion("HEADER")}
+                  initialData={headerPuckData}
+                />
+              </header>
+              <main>{children}</main>
+              <footer>
+                <PuckRender
+                  config={renderConfigForRegion("FOOTER")}
+                  initialData={footerPuckData}
+                />
+              </footer>
+            </div>
+          </QueryProvider>
+        </RecaptchaSiteKeyProvider>
         {process.env.NODE_ENV === "production" && (
           <AppScripts scripts={settings.scripts} />
         )}

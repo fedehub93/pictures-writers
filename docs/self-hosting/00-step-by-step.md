@@ -24,7 +24,7 @@ Se accetti 30–60 minuti di downtime e vuoi fare tutto in una volta, puoi salta
 
 - **Branch Neon**: non è un branch Git. È una copia indipendente del database (schema + dati) in un certo momento, con il suo endpoint e la sua connection string. Creandolo dal branch di produzione (di solito `main` o `production`) puoi testare e scrivere senza toccare la produzione. Non sostituisce un backup: per quello serve anche un dump.
 - **Connessione direct vs pooled**: Neon mostra due URL. La **direct** (host senza `-pooler`) è una connessione normale al database. La **pooled** passa da PgBouncer (transaction mode), utile per ambienti serverless ma può interferire con le migrazioni Prisma. Sulla VPS usa la **direct**.
-- **Canonical**: il dominio “ufficiale” del sito, ad esempio `https://example.com` oppure `https://www.example.com`. Serve a evitare contenuti duplicati per la SEO. Si riflette in `Settings.siteUrl` (DB), nei redirect del proxy e in `NEXT_PUBLIC_APP_URL`. Non cambiarlo durante la migrazione.
+- **Canonical**: il dominio "ufficiale" del sito, ad esempio `https://example.com` oppure `https://www.example.com`. Serve a evitare contenuti duplicati per la SEO. Si riflette in `Settings.siteUrl` (DB), nei redirect del proxy e in `BETTER_AUTH_URL`. Non cambiarlo durante la migrazione.
 - **TTL DNS**: per quanti secondi i resolver e i browser tengono in cache un record DNS. Se è `3600`, dopo il cambio IP qualcuno può ancora vedere il vecchio server per un'ora. Qui resta a `900` secondi: propagazione e rollback possono richiedere fino a ~15 minuti.
 - **Backup Hetzner vs dump su S3**: il backup Hetzner è un'immagine dell'intera VPS (disco, Docker, volumi): copre la perdita del server, ma è grossolano e non protegge da una cancellazione logica o da una migrazione sbagliata. Il dump `pg_dump` di Coolify è un backup **logico** del database; caricarlo su S3/R2/B2 lo mette **off-site**, così sopravvive alla perdita della VPS. Servono entrambi.
 
@@ -231,7 +231,7 @@ Obiettivo: dimostrare che **tutte** le funzioni operano come su Vercel.
 
 Obiettivo: il dominio reale punta alla VPS, ma l'app usa **ancora Neon**. Zero perdita dati.
 
-- [ ] In Coolify, imposta `NEXT_PUBLIC_APP_URL=https://<DOMAIN>` e `BETTER_AUTH_URL=https://<DOMAIN>`.
+- [ ] In Coolify, imposta `BETTER_AUTH_URL=https://<DOMAIN>` e registra lo stesso dominio in `Settings.siteUrl`.
 - [ ] Aggiungi i domini `https://<DOMAIN>` e `https://www.<DOMAIN>` (con redirect).
 - [ ] Fai **Deploy** e attendi il build (il certificato del dominio prod arriverà dopo il DNS).
 - [ ] Verifica i log del build.

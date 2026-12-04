@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { SocialEntityType } from "@/generated/prisma";
 
 import { db } from "@/lib/db";
@@ -13,18 +15,39 @@ import { DEFAULT_SOCIAL_CHANNEL_VALUES } from "@/constants";
  */
 const SETTINGS_BOOTSTRAP_LOCK_KEY = 0x53455453; // "SETS"
 
-export const getSettings = async (): Promise<SettingsWithScriptsAndSocials> => {
-  const settings =
-    (await db.settings.findFirst({ include: { seo: true } })) ??
-    (await createDefaultSettings());
+/**
+ * The layout, its metadata and the page below it all read the Installation's
+ * settings in one render. `cache` keeps that to one query per request, so a
+ * cold render does not pay for the same row several times.
+ */
+export const getSettings = cache(
+  async (): Promise<SettingsWithScriptsAndSocials> => {
+    const settings =
+      (await db.settings.findFirst({ include: { seo: true } })) ??
+      (await createDefaultSettings());
 
-  const socials = await getSocials(settings.id);
+    const socials = await getSocials(settings.id);
+    const siteUrl = settings.siteUrl?.trim().replace(/\/+$/, "") || null;
 
-  return {
-    ...settings,
-    socials: [...socials],
-    siteShopUrl: `${settings.siteUrl}/shop`,
-  };
+    return {
+      ...settings,
+      siteUrl,
+      socials: [...socials],
+      siteShopUrl: siteUrl ? `${siteUrl}/shop` : "",
+    };
+  },
+);
+
+/**
+ * The origin the Installation is served on, recorded once by the first run.
+ * `null` before it is recorded, so a caller that must emit an absolute URL can
+ * degrade rather than compose an address from `null`.
+ */
+export const getCanonicalUrl = async (): Promise<string | null> => {
+  const { siteUrl } = await getSettings();
+  const normalized = siteUrl?.trim().replace(/\/+$/, "");
+
+  return normalized ? normalized : null;
 };
 
 /**

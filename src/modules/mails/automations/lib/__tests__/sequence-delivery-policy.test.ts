@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import type { AutomationEffect } from "@/modules/automations/lib/effects";
 import type { JsonObject, JsonValue } from "@/modules/automations/lib/graph";
 import { db } from "@/shared/lib/db";
+import { getSettings } from "@/data/settings";
 
 import { createSequenceDeliveryPolicy } from "../sequence-delivery-policy";
 
@@ -38,21 +39,28 @@ function forwardedHeaders(call: JsonValue): JsonObject | undefined {
   return config.headers as JsonObject | undefined;
 }
 
+let settingsId: string;
+let originalSiteUrl: string | null;
+
+async function setCanonicalUrl(siteUrl: string | null) {
+  await db.settings.update({ where: { id: settingsId }, data: { siteUrl } });
+}
+
 describe("createSequenceDeliveryPolicy", () => {
-  const originalAppUrl = process.env.NEXT_PUBLIC_APP_URL;
+  beforeAll(async () => {
+    const settings = await getSettings();
+    settingsId = settings.id;
+    originalSiteUrl = settings.siteUrl;
+  });
 
   beforeEach(async () => {
-    delete process.env.NEXT_PUBLIC_APP_URL;
+    await setCanonicalUrl(null);
     await db.emailContact.deleteMany({});
   });
 
-  afterEach(async () => {
-    if (originalAppUrl === undefined) {
-      delete process.env.NEXT_PUBLIC_APP_URL;
-    } else {
-      process.env.NEXT_PUBLIC_APP_URL = originalAppUrl;
-    }
+  afterAll(async () => {
     await db.emailContact.deleteMany({});
+    await setCanonicalUrl(originalSiteUrl);
   });
 
   it("skips the send without calling the inner effect when consent is revoked", async () => {
@@ -104,8 +112,8 @@ describe("createSequenceDeliveryPolicy", () => {
     expect(calls[0]).toEqual(request);
   });
 
-  it("injects the List-Unsubscribe headers for a contact when the app URL is configured", async () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+  it("injects the List-Unsubscribe headers for a contact when the canonical URL is recorded", async () => {
+    await setCanonicalUrl("https://app.test");
     const contact = await createContact("reader@example.com", true);
     const { calls, inner } = recorder();
     const policy = createSequenceDeliveryPolicy(inner);
@@ -119,8 +127,8 @@ describe("createSequenceDeliveryPolicy", () => {
     });
   });
 
-  it("normalizes trailing slashes in the configured app URL", async () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test///";
+  it("normalizes trailing slashes in the recorded canonical URL", async () => {
+    await setCanonicalUrl("https://app.test///");
     const contact = await createContact("reader@example.com", true);
     const { calls, inner } = recorder();
     const policy = createSequenceDeliveryPolicy(inner);
@@ -132,7 +140,7 @@ describe("createSequenceDeliveryPolicy", () => {
     );
   });
 
-  it("omits the headers without error when the app URL is not configured", async () => {
+  it("omits the headers without error when the canonical URL is not recorded", async () => {
     await createContact("reader@example.com", true);
     const { calls, inner } = recorder();
     const policy = createSequenceDeliveryPolicy(inner);
@@ -144,7 +152,7 @@ describe("createSequenceDeliveryPolicy", () => {
   });
 
   it("omits the headers when the recipient is not a contact", async () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+    await setCanonicalUrl("https://app.test");
     const { calls, inner } = recorder();
     const policy = createSequenceDeliveryPolicy(inner);
 
@@ -155,7 +163,7 @@ describe("createSequenceDeliveryPolicy", () => {
   });
 
   it("keeps pre-existing config headers when injecting", async () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+    await setCanonicalUrl("https://app.test");
     await createContact("reader@example.com", true);
     const { calls, inner } = recorder();
     const policy = createSequenceDeliveryPolicy(inner);

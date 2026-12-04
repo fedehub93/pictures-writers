@@ -16,7 +16,7 @@ import {
 } from "@/modules/media/lib/media-address";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
 import { createContactByEmail } from "@/data/email-contact";
-import { getSettings } from "@/data/settings";
+import { getCanonicalUrl, getSettings } from "@/data/settings";
 import { normalizeEmail } from "@/shared/lib/email";
 import { renderTiptapHtml } from "@/shared/components/tiptap-renderer/helpers/render-tiptap-html";
 import { GenericEmail } from "./types";
@@ -322,13 +322,16 @@ export const buildFreeDigitalDownloadEmail = async (
 
   if (!downloadTemplate?.bodyHtml) return null;
 
+  const appUrl = await getCanonicalUrl();
+
+  if (!appUrl) {
+    return null;
+  }
+
   const template = handlebars.compile(downloadTemplate.bodyHtml);
   const imageCoverUrl = await emailMediaUrl(
     product.imageCover ? withMediaUrl(product.imageCover).url : undefined,
   );
-  const appUrl = (
-    process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"
-  ).replace(/\/+$/, "");
   const downloadUrl = `${appUrl}/api/products/download?id=${encodeURIComponent(
     rootId,
   )}&format=${format.type}`;

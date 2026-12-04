@@ -6,6 +6,7 @@ import { FormRootInstance } from "@/modules/forms/builder/types/core";
 import { submitProductForm } from "@/actions/submit-product-form";
 
 import { getCaptchaToken } from "@/app/(home)/_components/utils/captcha";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 export const SubmissionFormV2 = ({
   rootId,
@@ -18,8 +19,13 @@ export const SubmissionFormV2 = ({
   content: FormRootInstance;
   gtmEventName: string | null;
 }) => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
+
   const onSubmit = async (values: Record<string, any>) => {
-    const recaptchaToken = await getCaptchaToken("submit_product_form");
+    const recaptchaToken = await getCaptchaToken(
+      recaptchaSiteKey,
+      "submit_product_form",
+    );
 
     if (!recaptchaToken) {
       return {

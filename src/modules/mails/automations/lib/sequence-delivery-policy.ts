@@ -3,6 +3,7 @@ import "server-only";
 import type { AutomationEffect } from "@/modules/automations/lib/effects";
 import type { JsonObject, JsonValue } from "@/modules/automations/lib/graph";
 import { getContactByEmail } from "@/data/email-contact";
+import { getCanonicalUrl } from "@/data/settings";
 
 function asObject(value: JsonValue | undefined): JsonObject {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -21,21 +22,16 @@ const LIST_UNSUBSCRIBE_HEADER = "List-Unsubscribe";
 const LIST_UNSUBSCRIBE_POST_HEADER = "List-Unsubscribe-Post";
 const LIST_UNSUBSCRIBE_POST_VALUE = "List-Unsubscribe=One-Click";
 
-function normalizeAppUrl(value: string | undefined): string | undefined {
-  const normalized = value?.trim().replace(/\/+$/, "");
-  return normalized ? normalized : undefined;
-}
-
 /**
  * Builds the RFC 8058 one-click unsubscribe headers pointing at this app's
  * public endpoint (the app is the single source of truth for consent). Returns
- * `undefined` when `NEXT_PUBLIC_APP_URL` is not configured, so the send still
- * goes out and the template footer keeps working.
+ * `undefined` when no canonical URL is recorded, so the send still goes out and
+ * the template footer keeps working.
  */
-function buildUnsubscribeHeaders(
+async function buildUnsubscribeHeaders(
   contactId: string,
-): Record<string, string> | undefined {
-  const appUrl = normalizeAppUrl(process.env.NEXT_PUBLIC_APP_URL);
+): Promise<Record<string, string> | undefined> {
+  const appUrl = await getCanonicalUrl();
 
   if (!appUrl) {
     return undefined;
@@ -59,9 +55,9 @@ function buildUnsubscribeHeaders(
  * `EmailContact`, and suppresses the send when consent was revoked
  * (`isSubscriber = false`): the inner effect is never called, so no email is
  * delivered and no `EmailSendLog` row is written, and the Step is not marked as
- * failed. When the Contact exists and the app URL is configured, it forwards
- * the request with the one-click unsubscribe headers merged into the config;
- * otherwise the request is passed to the inner effect unchanged.
+ * failed. When the Contact exists and the canonical URL is recorded, it
+ * forwards the request with the one-click unsubscribe headers merged into the
+ * config; otherwise the request is passed to the inner effect unchanged.
  */
 export function createSequenceDeliveryPolicy(
   inner: AutomationEffect,
@@ -88,7 +84,7 @@ export function createSequenceDeliveryPolicy(
       return { sent: false, skipped: true };
     }
 
-    const headers = buildUnsubscribeHeaders(contact.id);
+    const headers = await buildUnsubscribeHeaders(contact.id);
 
     if (!headers) {
       return inner(request);

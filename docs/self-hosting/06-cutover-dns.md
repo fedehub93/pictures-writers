@@ -61,9 +61,9 @@ Esempi:
 
 Non cambiare questa scelta durante la migrazione. Farlo invaliderebbe cookie e canonical URL.
 
-> **Due fonti di verità:** `NEXT_PUBLIC_APP_URL` (env, usata da auth/checkout/link) e `Settings.siteUrl` (DB, usata da sitemap/robots/JSON-LD/canonical). Devono puntare allo stesso dominio. Se il dominio resta invariato, non devi cambiarle; verifica solo che combacino.
+> **Due valori da allineare:** `BETTER_AUTH_URL` (env, costruita al load del modulo auth) e `Settings.siteUrl` (DB, usato da link, checkout, sitemap, robots, JSON-LD e canonical). Devono puntare allo stesso dominio. Se il dominio resta invariato, non devi cambiarli; verifica solo che combacino.
 >
-> `trailingSlash: true` in `next.config.mjs` aggiunge lo slash alle **URL delle route** (e redirige `/blog` → `/blog/`). **Non** modifica `Settings.siteUrl` né `NEXT_PUBLIC_APP_URL`: quei valori restano senza slash finale, perché il codice aggiunge già i separatori (`${siteUrl}/...`). Se metti lo slash anche lì, ottieni `//`.
+> `trailingSlash: true` in `next.config.mjs` aggiunge lo slash alle **URL delle route** (e redirige `/blog` → `/blog/`). **Non** modifica `Settings.siteUrl` né `BETTER_AUTH_URL`: quei valori restano senza slash finale, perché il codice aggiunge già i separatori (`${siteUrl}/...`). Se metti lo slash anche lì, ottieni `//`.
 
 ### 1.4 TTL DNS
 
@@ -107,14 +107,14 @@ Conseguenza: dopo il cambio DNS la propagazione può richiedere fino a ~15 minut
 - [ ] Verifica che l'app su staging usi Neon e che i dati siano aggiornati.
 - [ ] Verifica healthcheck, log, CPU/RAM.
 - [ ] Verifica che il certificato di staging sia valido.
-- [ ] Prepara le variabili di produzione (`NEXT_PUBLIC_APP_URL`, `BETTER_AUTH_URL`).
+- [ ] Prepara la variabile di produzione (`BETTER_AUTH_URL`) e registra lo stesso dominio in `Settings.siteUrl`.
 - [ ] Non fare deploy di codice quel giorno, se puoi evitarlo.
 - [ ] Annota l'IP Vercel per il rollback.
 
 ### T-0 (cutover app)
 
 1. **Prepara l'app per la produzione** (senza cambiare ancora il DNS):
-   - In Coolify, imposta `NEXT_PUBLIC_APP_URL=https://<DOMAIN>` e `BETTER_AUTH_URL=https://<DOMAIN>`.
+   - In Coolify, imposta `BETTER_AUTH_URL=https://<DOMAIN>`; registra lo stesso dominio in `Settings.siteUrl` dall'admin (il Bootstrap lo farà automaticamente, ticket 05).
    - Aggiungi i domini `https://<DOMAIN>` e `https://www.<DOMAIN>` (con redirect) in Coolify.
    - Fai **Deploy** e attendi che il build finisca.
    - Il container sarà healthy sul dominio di staging; il certificato per il dominio di produzione non può essere emesso finché il DNS punta a Vercel. È normale.
@@ -243,7 +243,7 @@ Vercel non è più un rollback del database: punta a Neon, che non riceve più l
 - Il dominio è lo stesso: nessun cambio di canonical.
 - `trailingSlash: true` è già nel codice: Coolify/Traefik non deve rimuovere gli slash.
 - I redirect in `next.config.mjs` (`/ebooks/*`, `/sitemap-0.xml`, concorso 2025→2026) funzionano allo stesso modo.
-- `sitemap.xml` e `robots.txt` sono generati a runtime/build dal DB: verifica che contengano il dominio corretto (dipende da `Settings.siteUrl`, non da `NEXT_PUBLIC_APP_URL`).
+- `sitemap.xml` e `robots.txt` sono generati a runtime/build dal DB: verifica che contengano il dominio corretto (dipende da `Settings.siteUrl`, non da una variabile `NEXT_PUBLIC_*`).
 - Se usi Cloudflare, non cachare `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`.
 - Non cambiare `Settings.siteUrl` durante la migrazione. Se il dominio resta lo stesso, non c'è nulla da aggiornare.
 - Dopo il cutover, controlla Search Console per errori 5xx/redirect. Non serve reinviare la sitemap se l'URL è invariato, ma puoi farlo per accelerare.

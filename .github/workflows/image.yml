@@ -95,7 +95,6 @@ jobs:
           add-hosts: host.docker.internal:${{ steps.host.outputs.ip }}
           build-args: |
             DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:5432/pictures_writers_build
-            NEXT_PUBLIC_APP_URL=http://localhost:3000
             NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=${{ vars.NEXT_SERVER_ACTIONS_ENCRYPTION_KEY }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

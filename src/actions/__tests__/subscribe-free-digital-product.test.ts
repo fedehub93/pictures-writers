@@ -1,7 +1,16 @@
 import { randomUUID } from "node:crypto";
 
 import { endOfMonth, startOfMonth } from "date-fns";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 import { cleanupAutomationTables } from "@/modules/automations/lib/cleanup";
 import { submissionsMetric } from "@/modules/forms/submissions/server/metrics";
@@ -13,6 +22,7 @@ import {
   ProductType,
 } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+import { getSettings } from "@/data/settings";
 import { createProductRoot } from "@/modules/shop/products/lib/__tests__/root-fixtures";
 import {
   FORM_SUBMITTED_NODE_TYPE,
@@ -47,6 +57,8 @@ const emails: string[] = [];
 const formIds: string[] = [];
 const mediaIds: string[] = [];
 const templateIds: string[] = [];
+let settingsId: string;
+let originalSiteUrl: string | null;
 
 const DOWNLOAD_TEMPLATE = [
   "<p>{{title}}</p>",
@@ -164,8 +176,18 @@ function publishFormAutomation(formId: string) {
   });
 }
 
+beforeAll(async () => {
+  const settings = await getSettings();
+  settingsId = settings.id;
+  originalSiteUrl = settings.siteUrl;
+});
+
 beforeEach(async () => {
   vi.clearAllMocks();
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { siteUrl: "https://site.test" },
+  });
   productIds.length = 0;
   emails.length = 0;
   formIds.length = 0;
@@ -197,6 +219,13 @@ afterEach(async () => {
   if (emails.length > 0) {
     await db.emailContact.deleteMany({ where: { email: { in: emails } } });
   }
+});
+
+afterAll(async () => {
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { siteUrl: originalSiteUrl },
+  });
 });
 
 describe("subscribeFreeDigitalProduct", () => {

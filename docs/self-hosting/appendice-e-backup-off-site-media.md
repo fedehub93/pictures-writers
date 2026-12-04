@@ -306,8 +306,8 @@ tornare è l'**uguaglianza**, non la cifra.
 
 ### E.7.4 Avvia l'app contro lo scratch
 
-Le variabili, tutte verso lo scratch. `NEXT_PUBLIC_APP_URL` è l'origine che il controllo degli
-indirizzi richiede: deve puntare a questa istanza, non alla produzione.
+Le variabili, tutte verso lo scratch. L'origine che il controllo degli indirizzi richiede è il
+`Settings.siteUrl` del database ripristinato: deve puntare a questa istanza, non alla produzione.
 
 > **`AUTOMATIONS_DEV_PUMP=off` non è facoltativo.** In sviluppo `next dev` avvia il pump delle
 > automazioni ogni 15 secondi; contro un dump di produzione eseguirebbe automazioni vere, con
@@ -316,7 +316,6 @@ indirizzi richiede: deve puntare a questa istanza, non alla produzione.
 ```bash
 DATABASE_URL=postgresql://postgres:restore@127.0.0.1:5435/pictures_writers_restore \
 MEDIA_STORAGE_LOCAL_ROOT="$PWD/media-root" \
-NEXT_PUBLIC_APP_URL=http://127.0.0.1:3001 \
 AUTOMATIONS_DEV_PUMP=off \
 npx next dev -p 3001
 ```

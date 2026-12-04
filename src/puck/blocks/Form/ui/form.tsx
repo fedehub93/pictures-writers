@@ -7,6 +7,7 @@ import { submitForm } from "@/actions/submit-form";
 import { cn } from "@/shared/lib/utils";
 
 import { getCaptchaToken } from "@/app/(home)/_components/utils/captcha";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 export const FormBlockUi = ({
   form,
@@ -20,6 +21,8 @@ export const FormBlockUi = ({
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
+
   if (!form || !form.content)
     return (
       // The placeholder is the block root in this state too: without the ref an
@@ -40,7 +43,10 @@ export const FormBlockUi = ({
     );
 
   const onSubmit = async (values: Record<string, any>) => {
-    const recaptchaToken = await getCaptchaToken("submit_form");
+    const recaptchaToken = await getCaptchaToken(
+      recaptchaSiteKey,
+      "submit_form",
+    );
 
     if (!recaptchaToken) {
       return {

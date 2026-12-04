@@ -140,8 +140,7 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | Variabile | Serve a | Build | Runtime | Sensibile | Note |
 |---|---|:---:|:---:|:---:|---|
 | `DATABASE_URL` | Prisma + adapter pg | ✅ | ✅ | ✅ | **deve puntare al DB raggiungibile in build** |
-| `NEXT_PUBLIC_APP_URL` | URL pubblico, link email, checkout, auth client | ✅ | ✅ | ❌ | inlined nel bundle: cambiarla richiede rebuild |
-| `BETTER_AUTH_URL` | base URL Better Auth | ❌ | ✅ | ❌ | stesso dominio |
+| `BETTER_AUTH_URL` | base URL Better Auth | ❌ | ✅ | ❌ | stesso dominio di `Settings.siteUrl` |
 | `BETTER_AUTH_SECRET` | firma sessioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `SECRETS_ENCRYPTION_KEY` | cifratura credenziali integrazioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `AUTOMATION_CREDENTIALS_KEY` | decrypt credenziali legacy automazioni | ❌ | ✅ | ✅ | copiare identica |
@@ -151,7 +150,7 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `NEXT_SENDGRID_KEY` | **non necessaria a runtime** | — | — | — | L'invio usa `EmailSetting.emailApiKey` nel DB; la env è solo un default (client) nel form impostazioni |
 | `NEXT_RESEND_KEY` | **obsoleta** | — | — | — | non è letta dal codice: la fonte è solo `Integration` nel DB (ADR-0023) |
 | `NEXT_RESEND_WEBHOOK_SECRET` | **obsoleta** | — | — | — | non è letta dal codice: il webhook secret è in `Integration` |
-| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA client | ✅ | ✅ | ❌ | |
+| `RECAPTCHA_SITE_KEY` | reCAPTCHA client, letta dal server al render | ❌ | ✅ | ❌ | assente = captcha disattivato, pagina intatta |
 | `RECAPTCHA_SECRET_KEY` | verifica reCAPTCHA | ❌ | ✅ | ✅ | |
 | `SCHEDULED_PUBLICATION_SECRET` | scheduler + automazioni | ❌ | ✅ | ✅ | stesso valore nei cron |
 | `AUTOMATIONS_DEV_PUMP` | pump solo sviluppo | ❌ | ✅ | ❌ | non impostare in produzione |
@@ -166,7 +165,8 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `NIXPACKS_NODE_VERSION` | versione Node | ✅ | ❌ | ❌ | `24` |
 
 > `NEXT_RUNTIME` e `VERCEL_URL` erano variabili interne della piattaforma e non vanno impostate.
-> `VERCEL_URL` non è più letta: il client usa l'URL relativo nel browser e `NEXT_PUBLIC_APP_URL` (o `http://localhost:3000`) sul server. Su una singola VPS `localhost:3000` è corretto dentro il container. Vedi §8 per l'hardening opzionale.
+> Il client usa l'URL relativo nel browser (`/api/trpc`, `/api/auth`), quindi non serve alcun
+> origin inlined; il server compone i link assoluti da `Settings.siteUrl`.
 
 ---
 
@@ -275,16 +275,8 @@ Questo è il modo più sicuro per provare l'app senza duplicare subito il DB.
 
 Piccole modifiche che rendono l'app più solida su self-hosting. Non sono necessarie per migrare, ma sono a basso rischio.
 
-1. **`src/trpc/client.tsx`**: sostituire il ramo `VERCEL_URL` con un fallback esplicito.
-
-   ```ts
-   function getUrl() {
-     if (typeof window !== "undefined") return "/api/trpc";
-     return `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/api/trpc`;
-   }
-   ```
-
-   Su VPS `localhost:3000` funziona, quindi non è urgente. Ma eliminare il riferimento a Vercel rende il comportamento prevedibile.
+1. **`src/trpc/client.tsx`**: il ramo `VERCEL_URL` è stato rimosso. Il client chiama sempre
+   `/api/trpc` sul proprio origin, quindi lo stesso build funziona su qualsiasi dominio.
 
 2. **Healthcheck**: aggiungere `src/app/api/health/route.ts` (vedi `04-deploy-applicazione.md` §6). Serve a Coolify per il rolling update.
 

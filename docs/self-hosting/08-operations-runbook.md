@@ -96,12 +96,12 @@ Se il vecchio container è già stato fermato (nessun healthcheck o errore di ro
 ### 2.4 Modifica di variabili d'ambiente
 
 - **Runtime only** (es. `STRIPE_API_KEY`): salva + **Restart**.
-- **Build-time** (es. `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_*`): salva + **Deploy** (rebuild).
+- **Build-time** (es. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, l'unica `NEXT_PUBLIC_*` rimasta): salva + **Deploy** (rebuild).
 - **Segreti**: non incollarli nei log, non metterli in URL, non committarli.
 - Dopo la modifica, verifica che il container abbia il valore:
 
   ```bash
-  docker exec <APP_CONTAINER> printenv | sort | grep -E 'DATABASE_URL|NEXT_PUBLIC_APP_URL'
+  docker exec <APP_CONTAINER> printenv | sort | grep -E 'DATABASE_URL|BETTER_AUTH_URL'
   ```
 
   (Evita di stampare segreti in terminali condivisi.)
@@ -497,7 +497,7 @@ docker exec -it <APP_CONTAINER> npm run media:check-addresses
 
 Il report inizia con l'origine richiesta, poi riporta `files`, `succeeded`, `failed` e il primo fallimento in ordine di id, con file, indirizzo e stato (`no-response` se la richiesta non ha risposto). Un oggetto mancante risponde `404` ed è un fallimento, non un crash. Il comando **esce 1** se almeno un indirizzo fallisce: usalo come gate prima del purge e dopo ogni restore, re-home o modifica della consegna. Insieme a `media:audit` (4bis.6) chiude la verifica: l'audit prova database e volume, questo comando prova la rotta che vede il visitatore. Lo stato verde è `failed: 0` e `first failure: none`.
 
-L'origine richiesta è `NEXT_PUBLIC_APP_URL`; se manca, il comando si ferma con errore invece di controllare un altro server.
+L'origine richiesta è `Settings.siteUrl`; se manca, il comando si ferma con errore invece di controllare un altro server.
 
 ### 4bis.7 Ordine di attivazione del driver locale
 
@@ -970,7 +970,7 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 
 1. Admin → Integrations: provider abilitato e test connection OK.
 2. Log SendGrid/Resend.
-3. `NEXT_PUBLIC_APP_URL` corretto (link nelle email).
+3. `Settings.siteUrl` corretto (link nelle email).
 4. SPF/DKIM/DMARC del dominio.
 5. Webhook Resend inbound: firma e secret.
 6. Limiti provider (giornalieri, reputazione).
@@ -994,7 +994,7 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 ### 7.9 Login rotto / redirect loop
 
 1. `BETTER_AUTH_URL` = `https://<DOMAIN>`.
-2. `NEXT_PUBLIC_APP_URL` = `https://<DOMAIN>` e rebuild fatto.
+2. `Settings.siteUrl` = `https://<DOMAIN>` e uguale a `BETTER_AUTH_URL`.
 3. Cookie: dominio corretto, `Secure`, `SameSite`.
 4. Proxy: `X-Forwarded-Proto: https`.
 5. Stesso `BETTER_AUTH_SECRET` e stesso DB.

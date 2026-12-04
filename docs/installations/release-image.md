@@ -29,9 +29,9 @@ A deployment names the commit it runs. A rollback is a tag change; nothing is re
 - `Dockerfile` applies `prisma migrate deploy` and then runs `next build` against that service.
   The build therefore writes the neutral bootstrap rows (one `Settings`, one `Seo`, six
   `SocialChannel`) and no content.
-- `NEXT_PUBLIC_APP_URL` is built with its neutral default, `http://localhost:3000`. Absolute links
-  in emails and checkouts become per-Installation when the canonical URL ticket lands; until then
-  the image is not used for a public site.
+- No per-Installation origin is baked. Absolute links in emails and checkouts read the canonical
+  URL recorded in the Installation's settings at render. A build produces neutral pages; the
+  Bootstrap step (ticket 05) supplies that URL and revalidates them.
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` comes from the repository variable of the same name. It is
   embedded in the build output and must stay the same across releases, or a Server Action issued
   by a previous container stops decrypting during a rolling update. The workflow refuses a
@@ -52,6 +52,7 @@ A deployment names the commit it runs. A rollback is a tag change; nothing is re
 | `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET` | the Installation's secrets |
 | `MEDIA_STORAGE_LOCAL_ROOT` | `/data/media` by default, on a volume |
 | `INSTALLATION_SLUG` | the Installation's key prefix; `default` when absent |
+| `RECAPTCHA_SITE_KEY` | the Installation's site key, read on the server, until the reCAPTCHA Integration (ticket 13) |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | embedded in the image, not a runtime variable |
 
 At start the container retries `npx prisma migrate deploy` for about 2.5 minutes, then runs
@@ -92,8 +93,8 @@ prints the arm64 size and start time in its step summary on every release.
   until the first run (or the cutover's revalidate-all) refreshes them with a layout-scoped
   revalidation. This is why `sitemap.xml` is still the empty build-time document in this ticket's
   runs.
-- The image is not universal yet: `NEXT_PUBLIC_APP_URL` is still baked. The canonical-URL ticket
-  moves absolute links to the database.
+- The Stripe publishable key is still built from a public environment variable; its Integration
+  (ticket 07) removes it.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is
   why it is ~2.9 GiB uncompressed.
 - The compose contract is shipped: `docker-compose.yml` starts this image with its own PostgreSQL

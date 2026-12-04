@@ -43,7 +43,7 @@ if (!url || !LOCAL_HOSTS.has(url.hostname) || database !== AGENT_DATABASE) {
 }
 
 console.log(`agent database: ${url.hostname}/${database}`);
-console.log(`app url: ${values.NEXT_PUBLIC_APP_URL ?? "(unset)"}`);
+console.log(`auth url: ${values.BETTER_AUTH_URL ?? "(unset)"}`);
 console.log("probe user: " + (values.PROBE_ADMIN_EMAIL ?? "(unset)"));
 
 const child = spawn(

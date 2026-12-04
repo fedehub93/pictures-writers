@@ -23,6 +23,7 @@ import { GenericTextarea } from "@/shared/components/form-component/generic-text
 
 import { PublicFileUpload } from "@/shared/components/public-file-upload";
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 import { getCaptchaToken } from "@/app/(home)/_components/utils/captcha";
 import { submitForm } from "@/actions/submit-form";
@@ -42,6 +43,7 @@ export default function DynamicForm({
   form: formDef,
   title,
 }: DynamicFormProps) {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
@@ -138,7 +140,10 @@ export default function DynamicForm({
       startTransition(async () => {
         // Execute reCAPTCHA first
         setIsRecaptchaLoading(true);
-        const recaptchaToken = await getCaptchaToken("submit_form");
+        const recaptchaToken = await getCaptchaToken(
+          recaptchaSiteKey,
+          "submit_form",
+        );
         setIsRecaptchaLoading(false);
 
         if (!recaptchaToken) {

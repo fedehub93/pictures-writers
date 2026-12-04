@@ -133,7 +133,6 @@ jobs:
           cat > .env.agent <<'EOF'
           DATABASE_URL=postgresql://postgres:postgres@localhost:5432/pictures_writers_agent
           BETTER_AUTH_URL=http://localhost:3000
-          NEXT_PUBLIC_APP_URL=http://localhost:3000
           BETTER_AUTH_SECRET=ci-build-only-secret-do-not-use-in-production
           SCHEDULED_PUBLICATION_SECRET=ci-build-only-secret-do-not-use-in-production
           EOF

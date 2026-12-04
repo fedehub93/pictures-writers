@@ -10,7 +10,7 @@ Automatic publication is triggered by a **single external recurring cron job** h
 
 ## Endpoint
 
-- **URL**: `POST <NEXT_PUBLIC_APP_URL>/api/scheduler/run/`
+- **URL**: `POST <canonical URL>/api/scheduler/run/`
 - **Required header**: `x-scheduled-publication-secret`
 - **Response**: JSON with the number of processed, succeeded, failed, and skipped actions, plus per-action details.
 

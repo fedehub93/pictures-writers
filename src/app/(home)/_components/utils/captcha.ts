@@ -101,9 +101,10 @@ const executeRecaptcha = (
     });
   });
 
-export const getCaptchaToken = async (action: string) => {
-  const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
-
+export const getCaptchaToken = async (
+  siteKey: string | null | undefined,
+  action: string,
+) => {
   if (!siteKey || typeof window === "undefined") {
     return null;
   }

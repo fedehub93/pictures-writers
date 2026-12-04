@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 
 import { db } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
-import { getSettings } from "@/data/settings";
+import { getCanonicalUrl } from "@/data/settings";
 import {
   mediaAddressSelect,
   withMediaUrl,
@@ -54,9 +54,16 @@ export async function POST(req: Request) {
       return new NextResponse("Not found", { status: 400 });
     }
 
-    // Stripe fetches the image itself, so a stored relative Media address has
-    // to be composed against the Installation's canonical URL.
-    const { siteUrl } = await getSettings();
+    // Stripe fetches the image itself and returns the buyer to this address,
+    // so both use the Installation's recorded canonical URL.
+    const siteUrl = await getCanonicalUrl();
+
+    if (!siteUrl) {
+      return new NextResponse("The canonical URL is not configured", {
+        status: 500,
+      });
+    }
+
     const coverImageUrl = product.imageCover
       ? withMediaUrl(product.imageCover).url
       : null;
@@ -107,7 +114,7 @@ export async function POST(req: Request) {
       line_items,
       mode: "payment",
       ui_mode: "embedded",
-      return_url: `${process.env.NEXT_PUBLIC_APP_URL}/shop/checkout?success=1`,
+      return_url: `${siteUrl}/shop/checkout?success=1`,
       allowed_payment_method_types: ["card"],
       automatic_tax: { enabled: true },
       metadata: {

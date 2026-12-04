@@ -343,7 +343,7 @@ docker logs --since 1h <APP_CONTAINER> 2>&1 | grep -iE 'error|exception|fatal|P1
 
 # Env (senza stampare segreti)
 docker exec <APP_CONTAINER> printenv | sort | grep -E \
-  '^(NODE_ENV|PORT|HOSTNAME|TZ|NEXT_PUBLIC_APP_URL|BETTER_AUTH_URL)='
+  '^(NODE_ENV|PORT|HOSTNAME|TZ|BETTER_AUTH_URL)='
 
 # Processi
 docker top <APP_CONTAINER>

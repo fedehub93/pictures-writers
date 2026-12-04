@@ -128,7 +128,7 @@ Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 
 ## 7. Cosa NON fare
 
-- **Non** copiare il `.env` locale sul server: il `.env` di sviluppo ha `NEXT_PUBLIC_APP_URL=http://localhost:3000` e il DB di sviluppo. Le variabili di produzione vanno prese da Vercel.
+- **Non** copiare il `.env` locale sul server: il `.env` di sviluppo punta al DB di sviluppo e a `http://localhost:3000`. Le variabili di produzione vanno prese dal password manager e da Coolify.
 - **Non** rigenerare `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY`.
 - **Non** esporre PostgreSQL su Internet "solo per il dump". Usa un tunnel SSH o un container temporaneo.
 - **Non** cancellare Vercel e Neon il giorno stesso. Tienili per 30 giorni come rollback.
