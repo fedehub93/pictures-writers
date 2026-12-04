@@ -26,6 +26,7 @@ Consequences:
 - No per-Installation value may be read through `NEXT_PUBLIC_*`; a value that must reach the browser is read on the server and passed down, and its route is revalidated when it changes.
 - Rendering must stay free of `headers()` and `cookies()` in the public layout, otherwise every public page becomes dynamic and the ISR is lost.
 - `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` is fleet-wide and must stay stable across releases, or Server Actions issued by a previous container stop working.
+- The stack that runs the image is the compose contract (ADR-0049): one file, the image by commit tag, its own PostgreSQL and media volume.
 - The image must ship the Prisma CLI, because migrations run at container start (`scripts/start-production.sh`); with `output: "standalone"` and a production-only install this is not free.
 - A change to a runtime-configured value is a content change, not a deploy: it takes effect through `revalidatePath`, not through a rebuild.
 - Migrations stay backwards compatible (expand/contract), because the same image runs against every Installation's database and a rolling replacement spans old and new containers.

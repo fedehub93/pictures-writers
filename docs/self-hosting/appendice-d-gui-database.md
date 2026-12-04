@@ -133,7 +133,7 @@ Test-NetConnection -ComputerName 127.0.0.1 -Port 5440
 # atteso: TcpTestSucceeded : True
 ```
 
-> La porta `5440` è scelta apposta: la `5433` sul tuo PC è già occupata dal database di test del repo (`docker-compose.yml`).
+> La porta `5440` è scelta apposta: la `5433` sul tuo PC è già occupata dal database di test del repo (`docker-compose.test.yml`).
 
 ### 2.4 Collega DBeaver
 

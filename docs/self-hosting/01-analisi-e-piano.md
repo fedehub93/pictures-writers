@@ -195,7 +195,7 @@ Il file `.env.production` è gitignorato? Verifica: `.env*.local`, `.env`, `.env
 
 ## 6. Database: cosa sapere prima di toccarlo
 
-> ⚠️ **Il `.env` locale di questo progetto punta a Neon.** Non eseguire `prisma migrate dev`, `prisma migrate reset`, seed distruttivi o test che scrivono/cancellano dati contro quel database: è probabilmente la produzione. Per lo sviluppo usa un branch Neon dedicato o il Postgres locale di `docker-compose.yml`.
+> ⚠️ **Il `.env` locale di questo progetto punta a Neon.** Non eseguire `prisma migrate dev`, `prisma migrate reset`, seed distruttivi o test che scrivono/cancellano dati contro quel database: è probabilmente la produzione. Per lo sviluppo usa un branch Neon dedicato o il Postgres locale di `docker-compose.dev.yml`.
 
 ### 6.1 Versione e connessione
 

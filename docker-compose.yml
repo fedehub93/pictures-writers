@@ -1,24 +1,118 @@
+# The canonical Installation: one application container, its own PostgreSQL and
+# its own media volume.
+#
+#   docker compose --env-file installation.env up -d --wait
+#
+# The same file runs on a laptop, on a bare Host and as a Coolify Docker Compose
+# resource. It never builds the application: the image is built once per release
+# in CI (docs/installations/release-image.md) and every Installation runs a
+# published commit tag. The environment is documented in
+# installation.env.example; the contract is docs/installations/compose-contract.md.
+#
+# Isolation. Compose names the containers and both volumes after the project.
+# Set COMPOSE_PROJECT_NAME in installation.env to a name unique on the Host;
+# without it Compose falls back to the directory name. No two stacks share a
+# project name, and nothing except the image is shared between stacks.
 services:
+  app:
+    # A published release tag, never `latest`: the tag is the artifact a
+    # rollback changes.
+    image: ${INSTALLATION_IMAGE:?set INSTALLATION_IMAGE to a published commit tag}
+
+    restart: unless-stopped
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    # Only the values that boot the container. Everything that identifies the
+    # site (canonical URL, brand, Stripe, reCAPTCHA, crawl rules) lives in the
+    # database and is edited from the backoffice. The image already provides
+    # NODE_ENV, PORT, HOSTNAME, MEDIA_STORAGE_LOCAL_ROOT and the fleet-wide
+    # NEXT_SERVER_ACTIONS_ENCRYPTION_KEY.
+    environment:
+      # Derived from the database service below, so the two can never disagree.
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      # Must equal the canonical URL recorded by the first run, which refuses
+      # a different origin. A bare origin, no trailing slash.
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL to the Installation origin}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:?set SECRETS_ENCRYPTION_KEY}
+      AUTOMATION_CREDENTIALS_KEY: ${AUTOMATION_CREDENTIALS_KEY:?set AUTOMATION_CREDENTIALS_KEY}
+      SCHEDULED_PUBLICATION_SECRET: ${SCHEDULED_PUBLICATION_SECRET:?set SCHEDULED_PUBLICATION_SECRET}
+      # Prefix of new media storage keys; the image defaults to `default`.
+      INSTALLATION_SLUG: ${INSTALLATION_SLUG:-default}
+
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+    volumes:
+      # Uploaded media. A named volume survives `docker compose down`; only
+      # `down -v` deletes it. Compose prefixes the project name, so no two
+      # stacks share it.
+      - media:/data/media
+
+    # Repeats the image's HEALTHCHECK command and timings on purpose: the
+    # contract is readable here, the start period travels with the stack, and
+    # this is the signal autoheal watches. `/api/health/` avoids the redirect
+    # that `trailingSlash: true` adds. The endpoint also checks the database, so
+    # a dead database counts as not answering.
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      # The first start applies every migration before the server listens.
+      start_period: 300s
+      retries: 3
+    labels:
+      autoheal: "true"
+
   db:
-    image: postgres:16
-    container_name: pictures-writers-test-db
+    # PostgreSQL 18 matches the development database and production, so a dump
+    # moves between them without a major-version step.
+    image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: pictures_writers_test
-    # Loopback and IPv4 only, for the same reason as the development database
-    # (see docker-compose.dev.yml): an [::]:5433 listener can black-hole
-    # connections that Node opens against `localhost`.
-    ports:
-      - "127.0.0.1:5433:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+    # Not published on the Host: only the application reaches the database, on
+    # the stack's private network. Use `docker compose exec db psql` to inspect.
     volumes:
-      - pictures-writers-test-db:/var/lib/postgresql/data
+      # PostgreSQL 18 keeps its data under /var/lib/postgresql, in a
+      # major-version subdirectory: mount the parent, as the development
+      # compose does. A mount on .../data is rejected by the 18+ entrypoint.
+      - db-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d pictures_writers_test"]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10
 
+  # Restarts the application when its healthcheck fails. Docker's restart policy
+  # cannot do this on its own: it covers a process that exits, not a hung one.
+  # The socket is the trade-off: this container asks the daemon to restart one
+  # labelled container, and it needs access to the daemon to do so.
+  autoheal:
+    image: willfarrell/autoheal:1.2.0
+    restart: unless-stopped
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      # Matches the application's start_period: do not heal during the
+      # migrations of the first start.
+      AUTOHEAL_START_PERIOD: 300
+      AUTOHEAL_INTERVAL: 30
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
 volumes:
-  pictures-writers-test-db:
+  # One database and one media root per project. Compose prefixes both names
+  # with COMPOSE_PROJECT_NAME.
+  db-data:
+  media:

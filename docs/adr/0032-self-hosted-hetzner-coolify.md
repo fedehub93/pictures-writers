@@ -24,3 +24,9 @@ Consequences:
 - **Other managed platforms (Fly.io, Railway, Render)**: still split the runtime and database across providers and add a new vendor-specific deployment model. Rejected.
 
 **Revision (2026-11) - media storage can be local.** ADR-0026 later made the local driver a first-class option: the active driver for new uploads is an Installation setting, while delivery, replacement and deletion resolve the driver recorded on each Media, and the existing provider Media keep their addresses. UploadThing therefore stays external only for the Media already there and for an Installation that keeps choosing it; the email and payment providers are unchanged.
+
+**Revision (2026-12) - the compose file is the Installation contract.** ADR-0049 makes
+`docker-compose.yml` the canonical Installation: Coolify consumes it as a Docker Compose resource,
+bringing its own PostgreSQL and media volume instead of separate Coolify resources. The Nixpacks
+application described above remains the current production deployment until the cutover (ticket 14);
+the hosting decision itself - one Hetzner VPS with Coolify and Traefik - is unchanged.

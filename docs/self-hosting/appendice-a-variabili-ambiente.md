@@ -155,9 +155,12 @@ nell'immagine.
 
 ## 4. Blocco pronto (runtime dell'immagine)
 
-> Questo è il `.env` di un container dell'immagine. L'applicazione Nixpacks ancora in produzione
-> fino al cutover ha in più le `NEXT_PUBLIC_*` e le chiavi Stripe/reCAPTCHA in ambiente: sono
-> ancora cotte nel bundle e spariscono quando i rispettivi valori passano al database.
+> Questo è il `.env` di un container dell'immagine. Il compose canonico
+> (`docker-compose.yml`) non lo incolla così: legge `installation.env` e deriva `DATABASE_URL` dalle
+> `POSTGRES_*` della sua PostgreSQL. Vedi `installation.env.example` e
+> `docs/installations/compose-contract.md`. L'applicazione Nixpacks ancora in produzione fino al
+> cutover ha in più le `NEXT_PUBLIC_*` e le chiavi Stripe/reCAPTCHA in ambiente: sono ancora cotte
+> nel bundle e spariscono quando i rispettivi valori passano al database.
 
 ```dotenv
 TZ=Europe/Rome

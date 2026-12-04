@@ -50,9 +50,9 @@ npm run start                # next start
 
 Production runs on a self-hosted Hetzner VPS (ARM64) managed with Coolify. The Next.js app and PostgreSQL run as Docker containers; Coolify's Traefik handles TLS and the reverse proxy. There is no Vercel deployment and no Neon database.
 
-- Coolify build command: `npx prisma migrate deploy && npm run build`
-- Coolify start command: `sh scripts/start-production.sh`
-- Environment variables live in Coolify, not in a file on the server
+- The canonical Installation is `docker-compose.yml` (application, PostgreSQL, media volume): `docs/installations/compose-contract.md`
+- One image per release, built in CI and tagged by commit: `docs/installations/release-image.md`
+- Until the cutover, production still runs the Coolify application built from source (Nixpacks): build command `npx prisma migrate deploy && npm run build`, start command `sh scripts/start-production.sh`
 - Deployment, rollback, backup and restore: `docs/self-hosting/08-operations-runbook.md`
 - Environment variable reference: `docs/self-hosting/appendice-a-variabili-ambiente.md`
 - Hosting decision: `docs/adr/0032-self-hosted-hetzner-coolify.md`

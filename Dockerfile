@@ -92,8 +92,9 @@ USER node
 
 EXPOSE 3000
 
-# Uses Node's fetch: the slim image has no curl or wget.
+# Uses Node's fetch: the slim image has no curl or wget. The trailing slash
+# avoids the permanent redirect that `trailingSlash: true` adds.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=300s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/api/health/').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 CMD ["sh", "scripts/start-production.sh"]

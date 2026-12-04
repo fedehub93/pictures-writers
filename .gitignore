@@ -31,6 +31,9 @@ yarn-error.log*
 .env.test
 .env.test.local
 
+# one Installation's compose environment (copy of installation.env.example)
+installation.env
+
 # vercel
 .vercel
 

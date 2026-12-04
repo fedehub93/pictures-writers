@@ -100,60 +100,53 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # The build proved it can produce the artifact; this proves the artifact
-      # starts. A fresh, empty database is migrated by the container itself and
-      # the site answers on the health endpoint and on the home page.
-      - name: Smoke test against an empty database
+      # The compose file is the Installation contract. This starts the image
+      # through it, against a database the stack creates itself, and asserts
+      # that the application migrates an empty database and serves. It then
+      # proves the media volume survives `docker compose down`.
+      - name: Smoke test the compose stack
         env:
           IMAGE: ${{ steps.image.outputs.ref }}
         run: |
           set -euo pipefail
 
-          docker run --rm --network host \
-            -e PGPASSWORD=postgres postgres:18 \
-            psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 \
-            -c 'CREATE DATABASE pictures_writers_runtime'
+          cat > installation.env <<EOF
+          COMPOSE_PROJECT_NAME=pw-image-smoke
+          INSTALLATION_IMAGE=${IMAGE}
+          POSTGRES_USER=postgres
+          POSTGRES_PASSWORD=postgres
+          POSTGRES_DB=pictures_writers_smoke
+          BETTER_AUTH_URL=http://127.0.0.1:3000
+          BETTER_AUTH_SECRET=ci-smoke-auth-secret
+          SECRETS_ENCRYPTION_KEY=ci-smoke-encryption-key
+          AUTOMATION_CREDENTIALS_KEY=ci-smoke-legacy-key
+          SCHEDULED_PUBLICATION_SECRET=ci-smoke-scheduler-secret
+          APP_PORT=3000
+          EOF
 
           started=$(date +%s)
-          docker run -d --name pw-image-smoke --network host \
-            -e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/pictures_writers_runtime \
-            -e BETTER_AUTH_URL=http://127.0.0.1:3000 \
-            -e BETTER_AUTH_SECRET=ci-smoke-auth-secret \
-            -e SECRETS_ENCRYPTION_KEY=ci-smoke-encryption-key \
-            -e AUTOMATION_CREDENTIALS_KEY=ci-smoke-legacy-key \
-            -e SCHEDULED_PUBLICATION_SECRET=ci-smoke-scheduler-secret \
-            "$IMAGE"
-
-          ready=0
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://127.0.0.1:3000/api/health > /tmp/health.json; then
-              ready=1
-              break
-            fi
-            sleep 2
-          done
-
-          docker logs pw-image-smoke
-          if [ "$ready" -ne 1 ]; then
-            echo "the container never answered /api/health" >&2
-            exit 1
-          fi
-
+          docker compose --env-file installation.env up -d --wait --wait-timeout 420
           echo "cold start to healthy: $(( $(date +%s) - started ))s"
-          cat /tmp/health.json
 
+          curl -fsS http://127.0.0.1:3000/api/health/
           curl -fsS -o /tmp/home.html -w 'home: %{http_code} (%{size_download} bytes)\n' \
             http://127.0.0.1:3000/
 
-          applied=$(docker run --rm --network host \
-            -e PGPASSWORD=postgres postgres:18 \
-            psql -h 127.0.0.1 -U postgres -d pictures_writers_runtime -tAc \
-            'SELECT count(*) FROM "_prisma_migrations" WHERE finished_at IS NOT NULL')
+          applied=$(docker compose --env-file installation.env exec -T db \
+            sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT count(*) FROM \"_prisma_migrations\" WHERE finished_at IS NOT NULL"')
           echo "applied migrations: $applied"
           if [ "$applied" -lt 1 ]; then
             echo "the container did not apply the migrations" >&2
             exit 1
           fi
+
+          docker compose --env-file installation.env exec -T app \
+            sh -c 'echo persisted > /data/media/ci-probe'
+          docker compose --env-file installation.env down
+          docker compose --env-file installation.env up -d --wait --wait-timeout 420
+          docker compose --env-file installation.env exec -T app \
+            sh -c 'test "$(cat /data/media/ci-probe)" = persisted'
+          echo "media volume survived docker compose down"
 
       # Publish only the artifact that passed the smoke test.
       - name: Publish the commit tag
@@ -170,6 +163,6 @@ jobs:
           echo "digest: $digest" >> "$GITHUB_STEP_SUMMARY"
           echo "size: $((bytes / 1024 / 1024)) MiB ($bytes bytes)" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Stop the smoke container
+      - name: Tear down the compose stack
         if: always()
-        run: docker rm -f pw-image-smoke || true
+        run: docker compose --env-file installation.env down -v || true

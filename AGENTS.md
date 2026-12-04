@@ -26,13 +26,13 @@ Commands live in `package.json`; environment variables in `docs/self-hosting/app
 
 Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the dev automation pump fires real cron triggers every 15 seconds. The test database is PostgreSQL 16 on `localhost:5433`.
 
-Both `docker-compose.yml` and `docker-compose.dev.yml` publish these ports on `127.0.0.1` only. A bare `5434:5432` also opens an IPv6 listener, and Docker Desktop on Windows accepts IPv6 connections it never forwards, so clients that resolve `localhost` to `::1` hang instead of failing. Both `src/lib/db.ts` and `src/shared/lib/db.ts` set a connect timeout for the same reason — a wedged connection must surface as an error, not as a `next build` that never finishes — and they must stay aligned, like the two auth files (gotcha 6).
+Both `docker-compose.test.yml` and `docker-compose.dev.yml` publish these ports on `127.0.0.1` only. A bare `5434:5432` also opens an IPv6 listener, and Docker Desktop on Windows accepts IPv6 connections it never forwards, so clients that resolve `localhost` to `::1` hang instead of failing. Both `src/lib/db.ts` and `src/shared/lib/db.ts` set a connect timeout for the same reason — a wedged connection must surface as an error, not as a `next build` that never finishes — and they must stay aligned, like the two auth files (gotcha 6).
 
 **Ask before touching the development database.** Do not run `npm run dev:db:reset`, `docker compose down -v`, `prisma migrate reset`, `db push --force-reset`, or any `DROP`/`TRUNCATE`/`DELETE` against `pictures_writers_dev` without explicit confirmation from the user first: those commands discard data that is not reproducible from the repo. Prefer `dev:db:down` + `dev:db:up` to recreate a container (the volume survives), and ask before restoring a dump over the database as well.
 
 **Agent sessions use a second database.** `npm run dev:agent` runs `next dev` against `pictures_writers_agent`, seeded by `npm run agent:env` + `npm run agent:seed` with a probe user and one page. `npm run build:agent` runs the production build against the same database, so a schema change never needs the development database. `pictures_writers_dev` can be a restored production dump, so an agent that reads it sees real content, credentials and session tokens; the agent environment is the boundary that keeps those out of a session. Browser probes run through `node --env-file=.env.agent scripts/builder-probe.mjs` — see `docs/agents/browser-probe.md`.
 
-The `dev:db:*` scripts pin their own Compose project (`pictures-writers-dev`) and `docker-compose.dev.yml`, which is separate from `docker-compose.yml`: resetting the test database cannot drop development data. Run SQL through a pipe instead of quoting it into a `-c` argument: `Get-Content q.sql | npm run -s dev:db:psql` on PowerShell, `npm run -s dev:db:psql < q.sql` on bash.
+The `dev:db:*` scripts pin their own Compose project (`pictures-writers-dev`) and `docker-compose.dev.yml`, which is separate from the test database (`docker-compose.test.yml`): resetting the test database cannot drop development data. `docker-compose.yml` is the canonical Installation (application, PostgreSQL, media volume), not a development database — see `docs/installations/compose-contract.md`. Run SQL through a pipe instead of quoting it into a `-c` argument: `Get-Content q.sql | npm run -s dev:db:psql` on PowerShell, `npm run -s dev:db:psql < q.sql` on bash.
 
 A failed compile or crashed request in development shows up in `.next/dev/logs/next-development.log`.
 
@@ -78,6 +78,8 @@ tRPC lives in `src/trpc/`: routers in `routers/_app.ts`, context and init in `in
 Some features use App Router API routes directly under `src/app/api/` — admin CRUD, checkout, media, products, webhooks. Both patterns are live; match the feature you are editing rather than introducing a third pattern.
 
 ## Build and Deployment
+
+The canonical Installation is `docker-compose.yml`: the release image, its own PostgreSQL and its own media volume, started by `docker compose --env-file installation.env up -d --wait` (ADR-0049, `docs/installations/compose-contract.md`). One image per release is built in CI and tagged by commit (`docs/installations/release-image.md`). The table below describes the current production application, which still builds from source until the cutover (ticket 14).
 
 Production is a single Hetzner VPS (ARM64, Ubuntu) managed with Coolify. The Next.js app and PostgreSQL run as Docker containers in the same Coolify project; Coolify's Traefik terminates TLS with Let's Encrypt.
 

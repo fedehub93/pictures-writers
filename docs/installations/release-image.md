@@ -96,10 +96,15 @@ prints the arm64 size and start time in its step summary on every release.
   moves absolute links to the database.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is
   why it is ~2.9 GiB uncompressed.
-- The compose contract is ticket 03. This ticket proves a single container; it does not yet ship
-  the stack.
+- The compose contract is shipped: `docker-compose.yml` starts this image with its own PostgreSQL
+  and media volume, and is the canonical Installation. See
+  `docs/installations/compose-contract.md`. The CI smoke test starts the image through that file.
 
 ## Running it by hand
+
+The canonical way to run an Installation is the compose file
+(`docs/installations/compose-contract.md`). This single-container command is for debugging the
+image without the stack.
 
 ```bash
 docker run -d --name pw \

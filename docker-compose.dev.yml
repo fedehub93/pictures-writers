@@ -1,8 +1,9 @@
 # Development database.
 #
-# Kept in a separate compose file so the test database (`docker-compose.yml`)
-# and its reset script never touch development data. Run it through the
-# `dev:db:*` npm scripts, which pin a separate Compose project name.
+# Kept in a separate compose file so the test database
+# (`docker-compose.test.yml`) and its reset script never touch development data.
+# Run it through the `dev:db:*` npm scripts, which pin a separate Compose
+# project name.
 #
 # PostgreSQL 18 matches production, so a production dump can be restored here.
 services:
