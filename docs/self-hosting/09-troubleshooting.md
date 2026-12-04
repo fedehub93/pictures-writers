@@ -247,7 +247,7 @@ Non usare `migrate reset` in produzione.
 ### Login non funziona / 401
 
 - `BETTER_AUTH_URL` = `https://<DOMAIN>`.
-- `NEXT_PUBLIC_APP_URL` = `https://<DOMAIN>` (e rebuild fatto).
+- `Settings.siteUrl` = lo stesso dominio registrato dal primo run.
 - Stesso `BETTER_AUTH_SECRET` e stesso DB delle sessioni.
 - Cookie presenti? DevTools → Application → Cookies.
 - L'utente esiste ed è `ACTIVE`.
@@ -267,7 +267,7 @@ Non usare `migrate reset` in produzione.
 ### Reset password: link non valido
 
 - Link scaduto.
-- `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` errati: il link punta al dominio sbagliato.
+- `Settings.siteUrl`/`BETTER_AUTH_URL` errati: il link punta al dominio sbagliato.
 - `BETTER_AUTH_SECRET` cambiato dopo l'emissione del token.
 
 ---
@@ -325,7 +325,7 @@ IP origine errato o firewall che blocca Cloudflare. Verifica A record e porte 80
 
 ### Checkout: `success_url` sbagliato
 
-`NEXT_PUBLIC_APP_URL` errato o build non aggiornato. Correggi e rideploya.
+`Settings.siteUrl` errato o non registrato. Correggilo nelle Impostazioni: i checkout leggono quell'URL a runtime.
 
 ### Pagamento riuscito ma `Purchase` non creato
 
@@ -351,7 +351,7 @@ Webhook non arrivato o fallito. Controlla Stripe → Webhooks → eventi; riprov
 - Una `Media` senza `StoredFile`: l'audit la riporta come `no-stored-file`.
 - Un indirizzo `/assets/<key>` o di un provider non risolve più: quella forma risponde `404`.
 
-**Rimedio:** controlla il mount con `docker inspect <APP_CONTAINER> --format '{{json .Mounts}}'`, esegui `npm run media:audit` e verifica che `NEXT_PUBLIC_APP_URL` punti a questa istanza se il controllo degli indirizzi interroga il server sbagliato.
+**Rimedio:** controlla il mount con `docker inspect <APP_CONTAINER> --format '{{json .Mounts}}'`, esegui `npm run media:audit` e verifica che `Settings.siteUrl` punti a questa istanza se il controllo degli indirizzi interroga il server sbagliato.
 
 ### `sharp` non genera il placeholder
 
@@ -462,7 +462,7 @@ LIMIT 20;
 
 ### `sitemap.xml` con URL sbagliati
 
-`Settings.siteUrl` nel DB. Aggiornalo dall'admin (Impostazioni) se il dominio è cambiato. Non è `NEXT_PUBLIC_APP_URL`.
+`Settings.siteUrl` nel DB. Aggiornalo dall'admin (Impostazioni) se il dominio è cambiato. È l'unica fonte dell'URL canonico; `BETTER_AUTH_URL` deve coincidere con esso.
 
 ---
 

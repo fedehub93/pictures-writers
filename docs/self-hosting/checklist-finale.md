@@ -115,8 +115,7 @@ Data: ________  Operatore: ________  Dominio: ________  VPS IP: ________
 
 ## F. Cutover app (DNS, ancora Neon)
 
-- [ ] `NEXT_PUBLIC_APP_URL=https://<DOMAIN>`.
-- [ ] `BETTER_AUTH_URL=https://<DOMAIN>`.
+- [ ] `BETTER_AUTH_URL=https://<DOMAIN>` e `Settings.siteUrl` con lo stesso dominio.
 - [ ] Domini produzione aggiunti in Coolify.
 - [ ] Deploy completato **prima** del cambio DNS.
 - [ ] Record A apex → `<VPS_IP>`.

@@ -24,8 +24,9 @@ Riferimento completo per Coolify. Nessun valore reale è incluso: usa il passwor
 
 ## 2. Regole importanti
 
-- **Niente slash finale** in `NEXT_PUBLIC_APP_URL` e `BETTER_AUTH_URL`. Il codice costruisce URL come `${APP_URL}/shop/...`: uno slash finale produrrebbe `//`.
-- Le `NEXT_PUBLIC_*` sono **pubbliche** e vengono **inlined** nel bundle: chiunque può vederle. Non metterci segreti.
+- **Niente slash finale** in `BETTER_AUTH_URL` e in `Settings.siteUrl`: il codice costruisce URL come `${canonical}/shop/...`, e uno slash finale produrrebbe `//`.
+- L'URL canonico del sito è un valore del database (`Settings.siteUrl`), non una variabile d'ambiente: link nelle email, checkout e controllo indirizzi lo leggono a runtime.
+- Resta una sola `NEXT_PUBLIC_*`: la publishable key di Stripe, in attesa della sua Integration. Le `NEXT_PUBLIC_*` sono **pubbliche** e vengono **inlined** nel bundle: chiunque può vederle. Non metterci segreti.
 - Cambiare una `NEXT_PUBLIC_*` richiede un **nuovo build**, non un semplice restart.
 - `DATABASE_URL` serve anche in build (Prisma + prerender).
 - Non committare `.env`, `.env.production`, `.env.local`.
@@ -44,8 +45,7 @@ Riferimento completo per Coolify. Nessun valore reale è incluso: usa il passwor
 | `HOSTNAME` | `0.0.0.0` | ❌ | ✅ | ❌ | Importante per l'ascolto nel container |
 | `TZ` | `Europe/Rome` | ✅ | ✅ | ❌ | Coerenza date/log; utile anche nel prerender |
 | `NEXT_TELEMETRY_DISABLED` | `1` | ❌ | ✅ | ❌ | Disattiva la telemetria |
-| `NEXT_PUBLIC_APP_URL` | `https://<DOMAIN>` | ✅ | ✅ | ❌ | **Senza slash finale**; usata in link, checkout, auth client |
-| `BETTER_AUTH_URL` | `https://<DOMAIN>` | ❌ | ✅ | ❌ | **Senza slash finale** |
+| `BETTER_AUTH_URL` | `https://<DOMAIN>` | ❌ | ✅ | ❌ | **Senza slash finale**; deve coincidere con `Settings.siteUrl` |
 
 ### 3.2 Database
 
@@ -114,7 +114,7 @@ openssl rand -base64 32
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
-| `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | `<site key>` | ✅ | ✅ | ❌ | Pubblica; vincolata ai domini |
+| `RECAPTCHA_SITE_KEY` | `<site key>` | ❌ | ✅ | ❌ | **Transitoria:** letta dal server al render e passata al form, mai inlined nel bundle. Sparirà con l'Integration `recaptcha` (ticket 13). Un valore assente non rompe il rendering; i form che richiedono la verifica rispondono come già oggi. |
 | `RECAPTCHA_SECRET_KEY` | `<secret key>` | ❌ | ✅ | ✅ | Server |
 
 Google Tag Manager non è più una variabile d'ambiente: il container id si configura da **Integrations** (`gtm`), con validazione e audit come gli altri provider (ADR-0031), e viene letto dalla riga `Integration` sul server; il layout pubblico viene rivalidato al salvataggio (ADR-0036). `NEXT_GA_TRACKING_ID` non è letta da nessun punto del codice: GA4 resta un tag dentro il container.
@@ -132,7 +132,6 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 | Variabile | Esempio | Dove | Segreta | Note |
 |---|---|:---:|:---:|---|
 | `DATABASE_URL` | URL di un PostgreSQL usa-e-getta | workflow di CI | ❌ | Mai il database di un'Installazione |
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | build arg, default | ❌ | Ancora cotta nel bundle; diventa runtime con l'URL canonico |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `openssl rand -base64 32` | variabile di repository GitHub | ✅ | Fleet-wide: la stessa per tutte le Installazioni e tutte le release |
 | `NODE_OPTIONS` | `--max-old-space-size=3072` | Dockerfile | ❌ | Evita OOM nel runner di CI |
 
@@ -159,8 +158,9 @@ nell'immagine.
 > (`docker-compose.yml`) non lo incolla così: legge `installation.env` e deriva `DATABASE_URL` dalle
 > `POSTGRES_*` della sua PostgreSQL. Vedi `installation.env.example` e
 > `docs/installations/compose-contract.md`. L'applicazione Nixpacks ancora in produzione fino al
-> cutover ha in più le `NEXT_PUBLIC_*` e le chiavi Stripe/reCAPTCHA in ambiente: sono ancora cotte
-> nel bundle e spariscono quando i rispettivi valori passano al database.
+> cutover ha in più le chiavi Stripe/reCAPTCHA in ambiente. La publishable key di Stripe è ancora
+> cotta nel bundle e sparirà con la sua Integration; la site key di reCAPTCHA e i segreti sono letti
+> dal server.
 
 ```dotenv
 TZ=Europe/Rome
@@ -171,6 +171,8 @@ BETTER_AUTH_URL=https://<DOMAIN>
 BETTER_AUTH_SECRET=<DAL_PASSWORD_MANAGER>
 SECRETS_ENCRYPTION_KEY=<DAL_PASSWORD_MANAGER>
 AUTOMATION_CREDENTIALS_KEY=<DAL_PASSWORD_MANAGER>
+RECAPTCHA_SITE_KEY=<site key>
+RECAPTCHA_SECRET_KEY=<DAL_PASSWORD_MANAGER>
 
 SCHEDULED_PUBLICATION_SECRET=<DAL_PASSWORD_MANAGER>
 
@@ -195,7 +197,7 @@ BETTER_AUTH_URL=https://staging.<DOMAIN>
 
 La fase di estrazione da Vercel è conclusa: i valori di produzione vivono ora solo nell'ambiente Coolify e nel password manager. Non esiste più una fonte Vercel/Neon da cui copiare.
 
-Le uniche variabili che non vanno riprese da un vecchio ambiente sono quelle specifiche della piattaforma (`VERCEL_URL`, `VERCEL_ENV`, `VERCEL_REGION`, `NEXT_RUNTIME`), le variabili di sviluppo (`NEXT_PUBLIC_APP_URL=http://localhost:3000`, `AUTOMATIONS_DEV_PUMP`) e qualsiasi URL di database diverso dall'URL interno del PostgreSQL Coolify.
+Le uniche variabili che non vanno riprese da un vecchio ambiente sono quelle specifiche della piattaforma (`VERCEL_URL`, `VERCEL_ENV`, `VERCEL_REGION`, `NEXT_RUNTIME`), le variabili di sviluppo (`AUTOMATIONS_DEV_PUMP`) e qualsiasi URL di database diverso dall'URL interno del PostgreSQL Coolify.
 
 ---
 
@@ -203,7 +205,7 @@ Le uniche variabili che non vanno riprese da un vecchio ambiente sono quelle spe
 
 ```bash
 docker exec <APP_CONTAINER> printenv | sort | grep -E \
-  '^(NODE_ENV|PORT|HOSTNAME|TZ|NEXT_PUBLIC_APP_URL|BETTER_AUTH_URL|DATABASE_URL|NEXT_SERVER_ACTIONS_ENCRYPTION_KEY)='
+  '^(NODE_ENV|PORT|HOSTNAME|TZ|BETTER_AUTH_URL|DATABASE_URL|RECAPTCHA_SITE_KEY|NEXT_SERVER_ACTIONS_ENCRYPTION_KEY)='
 ```
 
 Per le variabili `NEXT_PUBLIC_*`, ricorda che il valore usato dal browser è quello **al momento del build**. Se hai cambiato la variabile ma non hai rideployato, il browser usa ancora il vecchio valore.
@@ -216,7 +218,7 @@ Per le variabili `NEXT_PUBLIC_*`, ricorda che il valore usato dal browser è que
 |---|---|---|
 | `Environment variable not found: DATABASE_URL` in build | scope build mancante | Build + Runtime |
 | Link/checkout con `//` | slash finale nell'URL | Togli lo slash |
-| Login su dominio sbagliato | `NEXT_PUBLIC_APP_URL` vecchio | Cambia + **Deploy** |
+| Login su dominio sbagliato | `BETTER_AUTH_URL` diverso da `Settings.siteUrl` | Allinea i due valori |
 | Cookie non impostati | `BETTER_AUTH_URL` http o dominio diverso | https + dominio corretto |
 | Integrazioni "not configured" | credenziali nel DB, non env | Admin → Integrations |
 | Webhook 400 | secret errato | Copia il signing secret corretto |

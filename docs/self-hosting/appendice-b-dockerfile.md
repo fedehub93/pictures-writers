@@ -35,7 +35,6 @@ un ticket successivo.
 | Variabile | Obbligatoria | Note |
 |---|:---:|---|
 | `DATABASE_URL` | ✅ | Database **usa-e-getta** del build, mai quello di un'Installazione. Serve a `prisma generate`, a `prisma migrate deploy` e al prerender. |
-| `NEXT_PUBLIC_APP_URL` | ❌ | Default `http://localhost:3000`. È ancora cotta nel bundle: diventa runtime con l'URL canonico. |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | ✅ in CI | Base64 di una chiave AES da 32 byte. È incorporata nell'output e deve restare la stessa tra release e tra container. |
 
 Il Dockerfile fornisce da sé dei placeholder per `STRIPE_API_KEY`, `BETTER_AUTH_SECRET` e

@@ -1,8 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { EmailProvider, StoredFileKind } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+import { getSettings } from "@/data/settings";
 import type {
   EmailProviderAdapter,
   SendOneToOneParams,
@@ -82,7 +91,8 @@ async function seedInboundMessage(conversationId: string, subject: string) {
 }
 
 const storedFileIds: string[] = [];
-let previousAppUrl: string | undefined;
+let settingsId: string;
+let originalSiteUrl: string | null;
 
 async function createAttachmentFile(
   filename: string,
@@ -117,19 +127,29 @@ async function resetTables() {
 }
 
 describe("sendConversationMessage", () => {
+  beforeAll(async () => {
+    const settings = await getSettings();
+    settingsId = settings.id;
+    originalSiteUrl = settings.siteUrl;
+  });
+
   beforeEach(async () => {
-    previousAppUrl = process.env.NEXT_PUBLIC_APP_URL;
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { siteUrl: "https://app.test" },
+    });
     await resetTables();
   });
 
   afterEach(async () => {
     await resetTables();
-    if (previousAppUrl === undefined) {
-      delete process.env.NEXT_PUBLIC_APP_URL;
-    } else {
-      process.env.NEXT_PUBLIC_APP_URL = previousAppUrl;
-    }
+  });
+
+  afterAll(async () => {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { siteUrl: originalSiteUrl },
+    });
   });
 
   it("sends through the adapter and records the outbound message", async () => {

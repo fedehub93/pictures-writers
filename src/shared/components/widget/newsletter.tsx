@@ -19,6 +19,7 @@ import { CONTACT_EMAIL } from "@/constants";
 import { subscribe } from "@/actions/subscribe";
 
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 import { GenericInput } from "@/shared/components/form-component/generic-input";
 
@@ -29,6 +30,7 @@ interface WidgetNewsletter {
 }
 
 const WidgetNewsletter = ({ label }: WidgetNewsletter) => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
   const [isPending, startTransition] = useTransition();
@@ -51,7 +53,10 @@ const WidgetNewsletter = ({ label }: WidgetNewsletter) => {
       startTransition(async () => {
         // Execute reCAPTCHA first
         setIsRecaptchaLoading(true);
-        const recaptchaToken = await getCaptchaToken("subscribe_newsletter");
+        const recaptchaToken = await getCaptchaToken(
+          recaptchaSiteKey,
+          "subscribe_newsletter",
+        );
         setIsRecaptchaLoading(false);
 
         if (!recaptchaToken) {

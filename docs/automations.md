@@ -15,7 +15,7 @@ Because `runDueAutomations` snapshots the due set before executing, the pump cal
 
 ## Endpoint
 
-- **URL**: `POST <NEXT_PUBLIC_APP_URL>/api/automations/run/`
+- **URL**: `POST <canonical URL>/api/automations/run/`
 - **Required header**: `x-scheduled-publication-secret` (same secret as the scheduler endpoint)
 - **Response**: JSON with `batches`, `processed`, `succeeded`, `failed`, `skipped`, and `cron.fired`.
 

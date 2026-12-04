@@ -18,6 +18,7 @@ import {
 import { FormRunner } from "@/modules/forms/builder/runner/form-runner";
 import type { FormRootInstance } from "@/modules/forms/builder/types/core";
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/ui/alert";
 import { Button } from "@/shared/ui/button";
 import {
@@ -67,6 +68,7 @@ export const FreeDigitalDownloadModal = ({
   isOpen,
   setIsOpen,
 }: FreeDigitalDownloadModalProps) => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
   const [success, setSuccess] = useState<string | undefined>("");
 
   const resolvedContent = removeFreeDigitalDownloadSubmitButtons(
@@ -84,7 +86,10 @@ export const FreeDigitalDownloadModal = ({
       resolvedContent,
     );
 
-    const recaptchaToken = await getCaptchaToken("subscribe_product");
+    const recaptchaToken = await getCaptchaToken(
+      recaptchaSiteKey,
+      "subscribe_product",
+    );
 
     if (!recaptchaToken) {
       return {

@@ -582,8 +582,8 @@ status that answered (`no-response` when the request never completed or the redi
 reached the route). Unlike the health check's
 report, it names the address, because that is what the operator must open. It exits `1` when at
 least one address failed; a missing object answers `404` and is a failure, not a crash. The origin
-is `NEXT_PUBLIC_APP_URL`, and the command refuses to run when it is unset rather than checking a
-different server by accident.
+is the Installation's canonical URL recorded in settings (`Settings.siteUrl`), and the command
+refuses to run when it is unset rather than checking a different server by accident.
 
 Run it before the purge and after every restore, re-home or delivery change, together with
 `media:audit`: the audit proves the database and the volume, the address check proves the route a

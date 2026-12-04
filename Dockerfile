@@ -40,9 +40,6 @@ COPY . .
 # `next build` prerenders pages that call Prisma, so it runs against the same
 # disposable database, migrated first. Nothing baked here belongs to a site:
 # the database is empty apart from the neutral bootstrap rows.
-ARG NEXT_PUBLIC_APP_URL=http://localhost:3000
-ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
-
 # The key is embedded in the build output and must stay stable across releases
 # so a Server Action issued by a previous container still decrypts (ADR-0036).
 ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY

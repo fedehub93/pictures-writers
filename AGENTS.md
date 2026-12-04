@@ -113,7 +113,7 @@ Operational docs:
 
 2. **Handlebars bundling**: Handlebars is aliased to `handlebars/dist/handlebars.js` in both Turbopack and Webpack configs.
 
-3. **Trailing slashes**: `trailingSlash: true` is set. All route URLs use trailing slashes; `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` are bare origins without one.
+3. **Trailing slashes**: `trailingSlash: true` is set. All route URLs use trailing slashes; `BETTER_AUTH_URL` and the recorded `Settings.siteUrl` are bare origins without one.
 
 4. **Images**: a custom loader is configured, so `/_next/image` is not used for media. Renditions are pregenerated at upload time (see ADR-0026); widths come from the shared ladder in `src/modules/media/lib/image-ladder.mjs`.
 

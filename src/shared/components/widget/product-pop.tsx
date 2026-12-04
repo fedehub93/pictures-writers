@@ -31,6 +31,7 @@ import { submitDigitalDownload } from "@/modules/shop/products/lib/digital-downl
 import { FreeDigitalDownloadSchema } from "@/schemas";
 
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
+import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
 
 import { GenericInput } from "@/shared/components/form-component/generic-input";
 
@@ -59,6 +60,7 @@ export const WidgetProductPop = ({
   actionType,
   autoOpenDelay,
 }: WidgetProductPopProps) => {
+  const recaptchaSiteKey = useRecaptchaSiteKey();
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
@@ -119,7 +121,10 @@ export const WidgetProductPop = ({
         setSuccess("");
 
         setIsRecaptchaLoading(true);
-        const recaptchaToken = await getCaptchaToken("subscribe_product");
+        const recaptchaToken = await getCaptchaToken(
+          recaptchaSiteKey,
+          "subscribe_product",
+        );
         setIsRecaptchaLoading(false);
 
         if (!recaptchaToken) {

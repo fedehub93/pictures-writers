@@ -105,7 +105,7 @@ export const PageSeoForm = ({
           control={form.control}
           name="canonicalUrl"
           label="Canonical URL"
-          placeholder={process.env.NEXT_PUBLIC_APP_URL}
+          placeholder="/about/"
           disabled={isPending}
         />
         <GenericInput

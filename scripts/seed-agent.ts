@@ -218,6 +218,34 @@ async function upsertProbePage(userId: string) {
 }
 
 /**
+ * Record the agent site's canonical URL, the same write the Bootstrap will
+ * perform on a new Installation. Without it the build and the probes emit
+ * `null/...` absolute links, and the media address check refuses to run.
+ */
+async function upsertSiteUrl() {
+  const siteUrl = process.env.BETTER_AUTH_URL?.trim().replace(/\/+$/, "");
+
+  if (!siteUrl) {
+    throw new Error("BETTER_AUTH_URL must be set in .env.agent.");
+  }
+
+  const existing = await db.settings.findFirst({ select: { id: true } });
+
+  if (existing) {
+    await db.settings.update({ where: { id: existing.id }, data: { siteUrl } });
+    return;
+  }
+
+  const seo = await db.seo.create({
+    data: { title: "Pictures Writers", version: 1 },
+  });
+
+  await db.settings.create({
+    data: { siteName: "Pictures Writers", siteUrl, seoId: seo.id },
+  });
+}
+
+/**
  * A post version owns a SEO row from creation, and the admin post page reads it
  * without a null guard: a version without one crashes the page on CharsCounter.
  */
@@ -438,6 +466,7 @@ function writePageRootId(rootId: string) {
 async function main() {
   assertAgentDatabase();
   runMigrations();
+  await upsertSiteUrl();
 
   const user = await upsertProbeUser();
   const rootId = await upsertProbePage(user.id);

@@ -69,9 +69,12 @@ Values the image already provides and the compose file does not repeat:
 | `MEDIA_STORAGE_LOCAL_ROOT` | `/data/media` | The media volume is mounted there. |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | embedded at build | Fleet-wide and stable across releases; a runtime value would change between two containers of the same image. |
 
-The canonical-URL ticket moves absolute links from the build to the database; until then
-`NEXT_PUBLIC_APP_URL` is baked with its neutral value and the image is not used for a public site
-that sends email or sells.
+Absolute links in emails, checkouts and the media address check read the canonical URL recorded
+in the Installation's settings; no origin is baked into the image.
+
+Until the reCAPTCHA Integration lands (ticket 13), the site key is read from `RECAPTCHA_SITE_KEY`
+on the server. The compose file does not pass it, so a compose Installation has the captcha
+disabled until that ticket; the Integration lands before the cutover (ticket 14).
 
 ## Volumes and isolation
 

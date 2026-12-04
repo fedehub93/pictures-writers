@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MediaType, StoredFileKind } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+import { getSettings } from "@/data/settings";
 
 import { storedFileAddress } from "@/modules/media/lib/file-path";
 import { HEAD as headMedia } from "@/app/media/[...path]/route";
@@ -383,6 +384,59 @@ describe("checkMediaAddresses", () => {
       "status=no-response",
     );
     expect(addressCheckExitCode(report)).toBe(1);
+  });
+
+  it("uses the canonical URL recorded in settings when no origin is given", async () => {
+    const settings = await getSettings();
+    const originalSiteUrl = settings.siteUrl;
+    const media = await createLocalMedia();
+
+    try {
+      await db.settings.update({
+        where: { id: settings.id },
+        data: { siteUrl: "https://canonical.test/" },
+      });
+
+      const seen: string[] = [];
+      const report = await checkMediaAddresses({
+        request: async (url) => {
+          seen.push(new URL(url).origin);
+          return new Response(null, { status: 200 });
+        },
+        storedFileIds: [media.storedFileId],
+      });
+
+      expect(report.origin).toBe("https://canonical.test");
+      expect(seen).toEqual(["https://canonical.test"]);
+    } finally {
+      await db.settings.update({
+        where: { id: settings.id },
+        data: { siteUrl: originalSiteUrl },
+      });
+    }
+  });
+
+  it("refuses to check addresses when no canonical URL is recorded", async () => {
+    const settings = await getSettings();
+    const originalSiteUrl = settings.siteUrl;
+
+    try {
+      await db.settings.update({
+        where: { id: settings.id },
+        data: { siteUrl: null },
+      });
+
+      await expect(
+        checkMediaAddresses({
+          request: async () => new Response(null, { status: 200 }),
+        }),
+      ).rejects.toThrow(/canonical URL/i);
+    } finally {
+      await db.settings.update({
+        where: { id: settings.id },
+        data: { siteUrl: originalSiteUrl },
+      });
+    }
   });
 
   it("produces the same report when run twice", async () => {

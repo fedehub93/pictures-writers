@@ -2,6 +2,7 @@ import "server-only";
 
 import type { Prisma } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+import { getCanonicalUrl } from "@/data/settings";
 
 import { storedFilePath } from "@/modules/media/lib/file-path";
 
@@ -15,7 +16,7 @@ export type AddressCheckRequest = (
 ) => Promise<Response>;
 
 export interface AddressCheckOptions {
-  /** The Installation's origin; defaults to `NEXT_PUBLIC_APP_URL`. */
+  /** The Installation's origin; defaults to the canonical URL in settings. */
   origin?: string;
   /** Transport used for every address; defaults to `fetch`. */
   request?: AddressCheckRequest;
@@ -66,12 +67,12 @@ function originOf(value: string): string {
   return new URL(value).origin;
 }
 
-function configuredOrigin(): string {
-  const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+async function configuredOrigin(): Promise<string> {
+  const configured = await getCanonicalUrl();
 
   if (!configured) {
     throw new Error(
-      "NEXT_PUBLIC_APP_URL is required to check delivery addresses",
+      "The canonical URL is required to check delivery addresses: record it in the Installation's settings.",
     );
   }
 
@@ -151,7 +152,7 @@ export async function checkMediaAddresses({
   request = fetch,
   storedFileIds,
 }: AddressCheckOptions = {}): Promise<MediaAddressCheckReport> {
-  const base = originOf(origin ?? configuredOrigin());
+  const base = originOf(origin ?? (await configuredOrigin()));
 
   const files = await db.storedFile.findMany({
     where: storedFileIds ? { id: { in: storedFileIds } } : undefined,

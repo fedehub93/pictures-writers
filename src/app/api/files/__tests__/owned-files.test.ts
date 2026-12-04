@@ -3,7 +3,16 @@ import { mkdtemp, readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 vi.mock("@/lib/auth-service", () => ({
   authAdmin: async () => ({ id: "admin-user" }),
@@ -27,6 +36,7 @@ import { createCallerFactory } from "@/trpc/init";
 
 import { StoredFileKind, StoredFileOrigin } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
+import { getSettings } from "@/data/settings";
 import { conversationsRouter } from "@/modules/mails/conversations/server/procedures";
 import { usersRouter } from "@/modules/users/server/procedures";
 import { sendConversationMessage } from "@/modules/mails/conversations/lib/send-one-to-one";
@@ -153,6 +163,14 @@ describe("attachments and avatars on the Installation's own domain", () => {
   let accountIds: string[];
   let userIds: string[];
   let roleIds: string[];
+  let settingsId: string;
+  let originalSiteUrl: string | null;
+
+  beforeAll(async () => {
+    const settings = await getSettings();
+    settingsId = settings.id;
+    originalSiteUrl = settings.siteUrl;
+  });
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(tmpdir(), "owned-files-"));
@@ -163,11 +181,13 @@ describe("attachments and avatars on the Installation's own domain", () => {
 
     previousEnv = {
       MEDIA_STORAGE_LOCAL_ROOT: process.env.MEDIA_STORAGE_LOCAL_ROOT,
-      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     };
 
     process.env.MEDIA_STORAGE_LOCAL_ROOT = root;
-    process.env.NEXT_PUBLIC_APP_URL = "https://app.test";
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { siteUrl: "https://app.test" },
+    });
     await setStorageDriverSetting("local");
   });
 
@@ -200,6 +220,13 @@ describe("attachments and avatars on the Installation's own domain", () => {
         process.env[name] = value;
       }
     }
+  });
+
+  afterAll(async () => {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { siteUrl: originalSiteUrl },
+    });
   });
 
   async function createConversation() {

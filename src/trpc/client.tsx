@@ -26,14 +26,8 @@ function getQueryClient() {
   return browserQueryClient;
 }
 function getUrl() {
-  const base = (() => {
-    if (typeof window !== "undefined") return "";
-    if (process.env.NEXT_PUBLIC_APP_URL) {
-      return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-    }
-    return `http://localhost:${process.env.PORT ?? 3000}`;
-  })();
-  return `${base}/api/trpc`;
+  // The browser calls its own origin, so the same build serves any domain.
+  return "/api/trpc";
 }
 export function TRPCReactProvider(
   props: Readonly<{
