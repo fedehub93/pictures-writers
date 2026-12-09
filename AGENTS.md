@@ -24,7 +24,7 @@ Commands live in `package.json`; environment variables in `docs/self-hosting/app
 
 ### Local databases
 
-Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the in-process pump runs in development too and fires real cron triggers, drains automations and prunes terminal history every 60 seconds. The test database is PostgreSQL 16 on `localhost:5433`.
+Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the in-process pump runs in development too and fires real cron triggers, drains automations and prunes terminal history every five minutes. The test database is PostgreSQL 16 on `localhost:5433`.
 
 Both `docker-compose.test.yml` and `docker-compose.dev.yml` publish these ports on `127.0.0.1` only. A bare `5434:5432` also opens an IPv6 listener, and Docker Desktop on Windows accepts IPv6 connections it never forwards, so clients that resolve `localhost` to `::1` hang instead of failing. Both `src/lib/db.ts` and `src/shared/lib/db.ts` set a connect timeout for the same reason — a wedged connection must surface as an error, not as a `next build` that never finishes — and they must stay aligned, like the two auth files (gotcha 6).
 

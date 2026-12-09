@@ -48,8 +48,9 @@ services:
       # the container. On by default; `off` leaves only the protected
       # endpoints for a deployment that triggers them from outside.
       SCHEDULER_PUMP: ${SCHEDULER_PUMP:-on}
-      # How often the pump looks for due work, in milliseconds.
-      SCHEDULER_PUMP_INTERVAL_MS: ${SCHEDULER_PUMP_INTERVAL_MS:-60000}
+      # How often the pump looks for due work, in milliseconds. Five minutes,
+      # matching the external cron job it replaced.
+      SCHEDULER_PUMP_INTERVAL_MS: ${SCHEDULER_PUMP_INTERVAL_MS:-300000}
 
     ports:
       - "${APP_PORT:-3000}:3000"

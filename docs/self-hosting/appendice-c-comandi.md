@@ -406,9 +406,9 @@ docker logs <TRAEFIK_CONTAINER> 2>&1 | tail -100
 
 > **Non serve più configurare un cron esterno.** Scheduler e automazioni girano nel container con
 > il pump in-process, attivo per default (`SCHEDULER_PUMP=on`, intervallo
-> `SCHEDULER_PUMP_INTERVAL_MS`, default 60000 ms). Gli endpoint qui sotto restano per un trigger
-> manuale o per un deployment che imposta `SCHEDULER_PUMP=off`. Un cron esterno già configurato è
-> ridondante: le lease rendono sicura la sovrapposizione, ma si può rimuovere.
+> `SCHEDULER_PUMP_INTERVAL_MS`, default 300000 ms = 5 minuti). Gli endpoint qui sotto restano per
+> un trigger manuale o per un deployment che imposta `SCHEDULER_PUMP=off`. Un cron esterno già
+> configurato è ridondante: le lease rendono sicura la sovrapposizione, ma si può rimuovere.
 
 ```bash
 # Scheduler (trigger manuale)

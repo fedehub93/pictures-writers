@@ -89,13 +89,13 @@ describe("scheduler pump timer", () => {
 
   it("reads the interval from the environment with a default", () => {
     delete process.env.SCHEDULER_PUMP_INTERVAL_MS;
-    expect(resolvePumpIntervalMs()).toBe(60_000);
+    expect(resolvePumpIntervalMs()).toBe(300_000);
 
     process.env.SCHEDULER_PUMP_INTERVAL_MS = "5000";
     expect(resolvePumpIntervalMs()).toBe(5000);
 
     process.env.SCHEDULER_PUMP_INTERVAL_MS = "not-a-number";
-    expect(resolvePumpIntervalMs()).toBe(60_000);
+    expect(resolvePumpIntervalMs()).toBe(300_000);
   });
 });
 

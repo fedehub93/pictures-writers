@@ -13,7 +13,7 @@ Scheduled work runs **inside the application container**. A pump started from th
 - It starts with the application (`src/instrumentation.ts`) and is **on by default**.
 - Each tick runs, in order: the scheduler worker (due `ScheduledAction` rows), cron-trigger evaluation, the automation step drain, then terminal-history pruning.
 - It has an immediate first tick, a private global handle so a second start is a no-op, an `unref`'d timer, and per-tick error isolation: a failed tick is logged as `[scheduler:pump]` and the next tick still runs.
-- The default interval is 60 seconds; change it with `SCHEDULER_PUMP_INTERVAL_MS`.
+- The default interval is five minutes, matching the external cron job it replaces; change it with `SCHEDULER_PUMP_INTERVAL_MS` (milliseconds).
 - Turn it off with `SCHEDULER_PUMP=off`. The protected endpoints keep working for a manual trigger, or for a deployment that would rather call them from outside the container.
 
 Safety under two overlapping containers is provided by the existing leases and `FOR UPDATE SKIP LOCKED` claims: the pump does not assume it is the only process. A cron automation is additionally deduplicated by an idempotency key derived from its scheduled interval window, so two ticks that overlap enqueue one Run, not two.

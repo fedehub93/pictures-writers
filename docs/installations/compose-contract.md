@@ -63,7 +63,7 @@ read-only afterwards.
 | `BOOTSTRAP_SECRET` | yes | The secret the operator enters into the first-run step. Only a caller holding it can attempt the first run; the step then refuses every later attempt once an administrator exists. |
 | `INSTALLATION_SLUG` | no | Prefix of new media storage keys. Default `default`. |
 | `SCHEDULER_PUMP` | no | Runs scheduled publication and automations inside the container. Default `on`; `off` leaves only the protected endpoints for an external trigger. |
-| `SCHEDULER_PUMP_INTERVAL_MS` | no | How often the pump looks for due work, in milliseconds. Default `60000`. |
+| `SCHEDULER_PUMP_INTERVAL_MS` | no | How often the pump looks for due work, in milliseconds. Default `300000` (five minutes, the cadence of the external cron job it replaced). |
 
 Values the image already provides and the compose file does not repeat:
 
@@ -84,8 +84,9 @@ disabled until that ticket; the Integration lands before the cutover (ticket 14)
 
 Scheduled publication and automations run inside the application container. A pump started from
 the Next.js instrumentation hook evaluates cron triggers, drains due automation Steps, runs the
-common scheduler worker and prunes terminal history every `SCHEDULER_PUMP_INTERVAL_MS` (60 seconds
-by default). A new Installation therefore needs no external cron and no third-party account.
+common scheduler worker and prunes terminal history every `SCHEDULER_PUMP_INTERVAL_MS` (five minutes
+by default, the cadence of the external cron job it replaced). A new Installation therefore needs no
+external cron and no third-party account.
 
 `SCHEDULER_PUMP=off` turns the pump off; the protected `/api/scheduler/run/` and
 `/api/automations/run/` endpoints keep working for a manual trigger. The history retention window

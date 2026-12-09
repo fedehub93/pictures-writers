@@ -10,21 +10,24 @@ memory. The one image per release (ADR-0036) and the compose contract (ADR-0049)
 per-site setup steps; this decision removes the cron.
 
 A pump inside the application process, started from the Next.js instrumentation hook, runs the
-same due-work functions the protected endpoints run: the common scheduler worker, cron-trigger
-evaluation, the automation step drain, and terminal-history pruning. It is on by default, has an
-immediate first tick, a single global handle, an `unref`'d timer and per-tick error isolation, and
-is turned off with `SCHEDULER_PUMP=off`.
+same due-work functions the protected endpoints run — the common scheduler worker, cron-trigger
+evaluation, the automation step drain, and terminal-history pruning — every five minutes by
+default (`SCHEDULER_PUMP_INTERVAL_MS`). It is on by default, has an immediate first tick, a single
+global handle, an `unref`'d timer and per-tick error isolation, and is turned off with
+`SCHEDULER_PUMP=off`.
 
 Safety under two overlapping containers is already provided by the scheduler and automation
-leases and `FOR UPDATE SKIP LOCKED` claims, so the pump does not assume it is the only process. The
-faster internal tick exposed one correctness gap: two ticks could both read the same most recent
-Run and enqueue a cron Run. The evaluator now derives an idempotency key from the scheduled
-interval window (the computed due instant), and deduplication blocks a key that already ran, so two
-overlapping ticks collapse into one Run.
+leases and `FOR UPDATE SKIP LOCKED` claims, so the pump does not assume it is the only process.
+Two overlapping ticks could both read the same most recent Run and enqueue a cron Run, so the
+evaluator now derives an idempotency key from the scheduled interval window (the computed due
+instant), and deduplication blocks a key that already ran; two overlapping ticks collapse into one
+Run.
 
 Consequences:
 
 - A new Installation needs no external cron and no third-party scheduling account.
+- The default interval is five minutes, matching the cadence of the external cron job it replaces;
+  `SCHEDULER_PUMP_INTERVAL_MS` lowers it when a Wait or a cron trigger needs a faster wake-up.
 - The protected endpoints stay for a manual trigger and for a deployment that sets
   `SCHEDULER_PUMP=off`; they are no longer required for scheduled work.
 - The pump runs in development and production, so a restored production dump must be started with

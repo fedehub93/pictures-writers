@@ -10,8 +10,9 @@ export const DASHBOARD_LIST_LIMIT = 6;
  */
 export const PUMP_ENV_VAR = "SCHEDULER_PUMP";
 
-/** Interval of the in-process pump, in milliseconds. */
-export const PUMP_DEFAULT_INTERVAL_MS = 60_000;
+/** Interval of the in-process pump, in milliseconds. Five minutes, matching the
+ * cadence of the external cron job it replaces. */
+export const PUMP_DEFAULT_INTERVAL_MS = 300_000;
 
 /** Environment override for the pump interval, in milliseconds. */
 export const PUMP_INTERVAL_ENV_VAR = "SCHEDULER_PUMP_INTERVAL_MS";

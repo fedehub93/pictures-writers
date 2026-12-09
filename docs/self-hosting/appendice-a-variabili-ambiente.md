@@ -126,7 +126,7 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 |---|---|:---:|:---:|:---:|---|
 | `SCHEDULED_PUBLICATION_SECRET` | `<stringa lunga>` | ❌ | ✅ | ✅ | Autentica i trigger manuali; non serve più a un cron esterno |
 | `SCHEDULER_PUMP` | `on` | ❌ | ✅ | ❌ | Pump in-process di scheduler e automazioni; `off` lo disattiva e lascia solo gli endpoint protetti |
-| `SCHEDULER_PUMP_INTERVAL_MS` | `60000` | ❌ | ✅ | ❌ | Intervallo del pump in millisecondi |
+| `SCHEDULER_PUMP_INTERVAL_MS` | `300000` | ❌ | ✅ | ❌ | Intervallo del pump in millisecondi (default 5 minuti) |
 
 ### 3.9 Build dell'immagine (CI)
 

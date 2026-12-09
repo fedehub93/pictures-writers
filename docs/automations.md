@@ -20,7 +20,7 @@ A cron automation is deduplicated by an idempotency key derived from its schedul
 Scheduled publication and automations run **inside the application container**. `src/instrumentation.ts` starts the pump when the server boots; no external cron is needed.
 
 - It is **on by default**. Turn it off with `SCHEDULER_PUMP=off` if you would rather trigger the protected endpoints from outside the container.
-- The default interval is 60 seconds; change it with `SCHEDULER_PUMP_INTERVAL_MS`.
+- The default interval is five minutes, matching the external cron job it replaces; change it with `SCHEDULER_PUMP_INTERVAL_MS` (milliseconds).
 - Each tick runs the scheduler worker, cron-trigger evaluation, the automation step drain and terminal-history pruning.
 - A failed tick is logged (`[scheduler:pump]`) and the next tick still runs.
 
@@ -38,7 +38,7 @@ The endpoint remains available for a manual trigger (and for a deployment that t
 
 ## Development
 
-There is no separate development pump any more: `next dev` starts the same in-process pump when the server boots. It evaluates cron triggers and drains due Steps on an interval (default `60s`).
+There is no separate development pump any more: `next dev` starts the same in-process pump when the server boots. It evaluates cron triggers and drains due Steps on an interval (default `300000` ms, five minutes).
 
 - Disable it with `SCHEDULER_PUMP=off`.
 - Change the interval with `SCHEDULER_PUMP_INTERVAL_MS` (milliseconds).
