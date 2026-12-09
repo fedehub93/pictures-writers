@@ -30,7 +30,8 @@ Landed the in-process pump:
 
 - `src/instrumentation.ts` starts `src/modules/scheduler/server/pump.ts` on every Node runtime
   start. It is on by default and turned off with `SCHEDULER_PUMP=off` (also `false`, `0`, `no`,
-  case-insensitive). The interval is `SCHEDULER_PUMP_INTERVAL_MS`, 60 s by default. It has an
+  case-insensitive). The interval is `SCHEDULER_PUMP_INTERVAL_MS`, five minutes by default, the
+  same cadence as the external cron job it replaces. It has an
   immediate first tick, one global timer handle, an `unref`'d timer and per-tick error isolation
   (`[scheduler:pump]`).
 - Each tick runs `runScheduledActions`, `enqueueDueCronAutomations`, `pumpDueAutomations` and
