@@ -58,6 +58,11 @@ model Settings {
   /// upgrade never breaks uploads. NULL means no choice was made.
   storageDriver String?
 
+  /// Days terminal scheduler and automation history is kept before the
+  /// in-process pump prunes it. The application accepts a whole number of days
+  /// between 1 and 3650; the default is 30.
+  historyRetentionDays Int @default(30)
+
   /// [Scripts]
   scripts Json @default("null") @db.JsonB
 

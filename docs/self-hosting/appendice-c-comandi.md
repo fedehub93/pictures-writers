@@ -404,19 +404,25 @@ docker logs <TRAEFIK_CONTAINER> 2>&1 | tail -100
 
 ## 8. Cron (scheduler e automazioni)
 
+> **Non serve più configurare un cron esterno.** Scheduler e automazioni girano nel container con
+> il pump in-process, attivo per default (`SCHEDULER_PUMP=on`, intervallo
+> `SCHEDULER_PUMP_INTERVAL_MS`, default 60000 ms). Gli endpoint qui sotto restano per un trigger
+> manuale o per un deployment che imposta `SCHEDULER_PUMP=off`. Un cron esterno già configurato è
+> ridondante: le lease rendono sicura la sovrapposizione, ma si può rimuovere.
+
 ```bash
-# Scheduler
+# Scheduler (trigger manuale)
 curl -i -X POST https://<DOMAIN>/api/scheduler/run/ \
   -H "x-scheduled-publication-secret: <SCHEDULED_PUBLICATION_SECRET>"
 
-# Automazioni
+# Automazioni (trigger manuale)
 curl -i -X POST https://<DOMAIN>/api/automations/run/ \
   -H "x-scheduled-publication-secret: <SCHEDULED_PUBLICATION_SECRET>"
 ```
 
 Risposte attese: **200** con JSON. **401** = secret errato. **500** = errore applicativo/DB.
 
-### Cron della VPS (alternativa a cron-job.org)
+### Cron della VPS (opzionale, solo con `SCHEDULER_PUMP=off`)
 
 Crea `/root/pw-cron/pump.sh` (permessi 700):
 
@@ -447,7 +453,9 @@ Verifica:
 tail -n 50 /var/log/pw-cron.log
 ```
 
-> Se usi cron-job.org, non attivare anche il cron della VPS: raddoppieresti le chiamate (le lease proteggono, ma è inutile).
+> Con il pump in-process attivo (`SCHEDULER_PUMP=on`, il default) non serve né cron-job.org né il
+> cron della VPS. Attiva questo cron solo se hai impostato `SCHEDULER_PUMP=off`; non attivare
+> contemporaneamente cron-job.org e il cron della VPS (le lease proteggono, ma è inutile).
 
 ---
 

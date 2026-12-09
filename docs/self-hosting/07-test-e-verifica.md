@@ -131,7 +131,7 @@ Ripeti almeno le sezioni 1–8 dopo la fase C (database locale).
   Deve rispondere **200** e riportare l'azione processata.
 - [ ] Il post risulta pubblicato.
 - [ ] La pagina pubblica si aggiorna (revalidate).
-- [ ] Il cron reale (cron-job.org) ha girato nell'intervallo previsto (log).
+- [ ] Il pump in-process ha girato nell'intervallo previsto (log `[scheduler:pump]`).
 
 ---
 
@@ -304,7 +304,7 @@ curl -i -X POST https://<DOMAIN>/api/webhooks/stripe/ -H "Content-Type: applicat
 - [x] Idempotenza email (nessun doppio invio).
 - [x] Credenziali/ integrazioni usate dai nodi funzionano.
 
-> Il pump di sviluppo (`AUTOMATIONS_DEV_PUMP`) è disattivato in produzione. Se i run restano `PENDING`, il cron non sta chiamando l'endpoint o il secret è errato.
+> Il pump in-process (`SCHEDULER_PUMP`, attivo per default) esegue scheduler e automazioni dentro il container. Se i run restano `PENDING`, controlla che il pump non sia disattivato, che l'app sia viva e che i log non riportino errori `[scheduler:pump]`; con `SCHEDULER_PUMP=off` serve un trigger esterno con il secret corretto.
 
 ---
 

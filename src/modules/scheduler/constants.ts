@@ -4,6 +4,22 @@ export const SCHEDULER_BATCH_SIZE = 50;
 export const DASHBOARD_LIST_LIMIT = 6;
 
 /**
+ * Environment switch for the in-process pump. It is on by default and turned
+ * off with `SCHEDULER_PUMP=off`, for a deployment that would rather trigger the
+ * protected endpoints from outside the container.
+ */
+export const PUMP_ENV_VAR = "SCHEDULER_PUMP";
+
+/** Interval of the in-process pump, in milliseconds. */
+export const PUMP_DEFAULT_INTERVAL_MS = 60_000;
+
+/** Environment override for the pump interval, in milliseconds. */
+export const PUMP_INTERVAL_ENV_VAR = "SCHEDULER_PUMP_INTERVAL_MS";
+
+/** How many terminal history rows one prune deletes per table per tick. */
+export const HISTORY_PRUNE_BATCH_SIZE = 500;
+
+/**
  * Header used by the external cron trigger to authenticate against the
  * scheduler run endpoint.
  */

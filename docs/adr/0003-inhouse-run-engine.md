@@ -14,3 +14,8 @@ Automations need durable multi-step execution with multi-day waits (nurture emai
 
 - We own retries, leases and concurrency correctness, but the primitives already exist in the scheduler module.
 - The node abstraction (config + data in → data out) maps 1:1 to Inngest step functions, so migrating the execution layer later does not touch the editor or node definitions.
+
+**Revision (2026-12) - the pump is in the application process.** ADR-0051 replaces the external
+cron endpoint as the recurring trigger with an in-process pump started from the instrumentation
+hook. The endpoint stays for a manual trigger, and the engine, leases and ledger described above are
+unchanged.

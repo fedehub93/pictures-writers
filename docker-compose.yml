@@ -44,6 +44,12 @@ services:
       BOOTSTRAP_SECRET: ${BOOTSTRAP_SECRET:?set BOOTSTRAP_SECRET}
       # Prefix of new media storage keys; the image defaults to `default`.
       INSTALLATION_SLUG: ${INSTALLATION_SLUG:-default}
+      # The in-process pump runs scheduled publication and automations inside
+      # the container. On by default; `off` leaves only the protected
+      # endpoints for a deployment that triggers them from outside.
+      SCHEDULER_PUMP: ${SCHEDULER_PUMP:-on}
+      # How often the pump looks for due work, in milliseconds.
+      SCHEDULER_PUMP_INTERVAL_MS: ${SCHEDULER_PUMP_INTERVAL_MS:-60000}
 
     ports:
       - "${APP_PORT:-3000}:3000"

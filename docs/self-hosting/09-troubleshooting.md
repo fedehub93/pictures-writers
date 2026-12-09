@@ -413,10 +413,9 @@ La fonte è la riga `Integration` nel DB, non solo `NEXT_RESEND_KEY`. Vai in **A
 
 ### I run restano `PENDING`
 
-- Il cron non chiama `/api/automations/run/`.
-- Secret errato (401).
-- App ferma.
-- `AUTOMATIONS_DEV_PUMP` non impostato in produzione (corretto: non deve esserci).
+- Il pump in-process è disattivato (`SCHEDULER_PUMP=off`) e nessun cron chiama `/api/automations/run/`.
+- Con il pump attivo: app ferma o database irraggiungibile (controlla i log `[scheduler:pump]`).
+- Secret errato (401) se stai usando l'endpoint manuale.
 
 **Test manuale:**
 
@@ -427,8 +426,8 @@ curl -i -X POST https://<DOMAIN>/api/automations/run/ \
 
 ### Post schedulati non pubblicati
 
-- Cron non attivo.
-- Secret errato.
+- Pump disattivato (`SCHEDULER_PUMP=off`) e nessun trigger esterno.
+- App ferma o errore nel tick (log `[scheduler:pump]`).
 - Azione in `RETRY_WAIT` per errore transitorio.
 - Controlla `ScheduledAction`:
 

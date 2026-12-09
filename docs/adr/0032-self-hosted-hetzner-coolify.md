@@ -30,3 +30,9 @@ Consequences:
 bringing its own PostgreSQL and media volume instead of separate Coolify resources. The Nixpacks
 application described above remains the current production deployment until the cutover (ticket 14);
 the hosting decision itself - one Hetzner VPS with Coolify and Traefik - is unchanged.
+
+**Revision (2026-12) - the scheduler runs inside the container.** ADR-0051 moves the scheduled
+publication and automation pump into the application process. The external cron-job.org jobs this
+ADR relied on are no longer required: the pump is on by default and can be turned off with
+`SCHEDULER_PUMP=off`. The "no platform scheduler or background worker" trade-off above is now met by
+the application itself, not by a third-party job.

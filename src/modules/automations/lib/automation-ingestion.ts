@@ -20,6 +20,16 @@ export type EnqueueRunInput = {
   triggerType: string;
   payload?: unknown;
   idempotencyKey?: string | null;
+  /**
+   * Which existing Runs block a new one with the same idempotency key.
+   *
+   * `"active"` (the default) blocks only while a Run is RUNNING, so an event
+   * key can start a new cycle once the previous Run is terminal. `"any"` blocks
+   * a key that ever ran, and returns `null` when it deduplicates, so the caller
+   * can tell that nothing was enqueued. The cron evaluator uses `"any"` with a
+   * key derived from the scheduled interval window.
+   */
+  dedupe?: "active" | "any";
 };
 
 type AutomationReference = { id: string };
@@ -86,6 +96,10 @@ export async function enqueueRun(
     inputObject && "idempotencyKey" in inputObject
       ? inputObject.idempotencyKey
       : idempotencyKey;
+  const dedupe =
+    inputObject && "automationId" in inputObject
+      ? (inputObject.dedupe ?? "active")
+      : "active";
 
   if (!automationId || !triggerType) {
     return null;
@@ -128,13 +142,15 @@ export async function enqueueRun(
         where: {
           automationId,
           idempotencyKey: runIdempotencyKey,
-          status: AutomationRunStatus.RUNNING,
+          ...(dedupe === "active"
+            ? { status: AutomationRunStatus.RUNNING }
+            : {}),
         },
         orderBy: { createdAt: "desc" },
       });
 
       if (existing) {
-        return existing;
+        return dedupe === "any" ? null : existing;
       }
     }
 

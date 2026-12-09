@@ -13,6 +13,19 @@ The pump:
 
 Because `runDueAutomations` snapshots the due set before executing, the pump calls it repeatedly within one invocation so a linear chain is not limited to one node per tick. A `Wait` parks its Step with a `resumeAt`; the Run stays `RUNNING` and "sleeps as rows" until the pump sees it again.
 
+A cron automation is deduplicated by an idempotency key derived from its scheduled interval window, so two ticks that overlap enqueue one Run, not two.
+
+## The in-process pump
+
+Scheduled publication and automations run **inside the application container**. `src/instrumentation.ts` starts the pump when the server boots; no external cron is needed.
+
+- It is **on by default**. Turn it off with `SCHEDULER_PUMP=off` if you would rather trigger the protected endpoints from outside the container.
+- The default interval is 60 seconds; change it with `SCHEDULER_PUMP_INTERVAL_MS`.
+- Each tick runs the scheduler worker, cron-trigger evaluation, the automation step drain and terminal-history pruning.
+- A failed tick is logged (`[scheduler:pump]`) and the next tick still runs.
+
+The pump does not assume it is the only process: Steps are claimed with a lease and email sends are idempotent per `(runId, stepId)`, so two overlapping containers never double-execute a Step. The same leases and `FOR UPDATE SKIP LOCKED` claims make an external trigger safe too.
+
 ## Endpoint
 
 - **URL**: `POST <canonical URL>/api/automations/run/`
@@ -21,26 +34,14 @@ Because `runDueAutomations` snapshots the due set before executing, the pump cal
 
 Requests without the header, or with a mismatched value, receive `401 Unauthorized`. A failure evaluating cron triggers is logged (`[AUTOMATIONS_CRON]`) but does not stop already-enqueued Steps from draining. Infrastructure failures return `500 Internal Server Error`.
 
-## Production: cron-job.org
-
-Production runs on the self-hosted Hetzner VPS (Coolify) with `next start`. There is no background worker or platform scheduler in the container, so an external cron is required. In addition to the scheduler job (`/api/scheduler/run/`), configure a second cron-job.org job:
-
-1. Create a new cron job with:
-   - **Title**: `Run automations`
-   - **URL**: your production `/api/automations/run/` URL
-   - **Method**: `POST`
-   - **Headers**: `x-scheduled-publication-secret` with the value of `SCHEDULED_PUBLICATION_SECRET`
-   - **Schedule**: every `1`–`5` minutes
-2. Reuse the existing `SCHEDULED_PUBLICATION_SECRET`; do not commit it.
-
-Without this job, cron- and webhook-triggered Runs are enqueued but never executed.
+The endpoint remains available for a manual trigger (and for a deployment that turned the pump off). It is not required for scheduled work.
 
 ## Development
 
-There is no external cron in development, so `src/instrumentation.ts` starts a **development-only pump** when the server boots. It evaluates cron triggers and drains due Steps on an interval (default `15s`).
+There is no separate development pump any more: `next dev` starts the same in-process pump when the server boots. It evaluates cron triggers and drains due Steps on an interval (default `60s`).
 
-- Disable it with `AUTOMATIONS_DEV_PUMP=off`.
-- Change the interval with `AUTOMATIONS_DEV_PUMP_INTERVAL_MS` (milliseconds).
+- Disable it with `SCHEDULER_PUMP=off`.
+- Change the interval with `SCHEDULER_PUMP_INTERVAL_MS` (milliseconds).
 
 This makes manual "Run now", cron and webhook flows execute locally without a separate process.
 

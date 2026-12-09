@@ -61,11 +61,27 @@ export function isCronTriggerDue(
   now: Date,
   timeZone: string = DEFAULT_TIME_ZONE,
 ): boolean {
+  return dueCronFireAt(data, lastRunAt, now, timeZone) !== null;
+}
+
+/**
+ * The instant the trigger became due, or `null` when it is not due yet. Two
+ * ticks that read the same most recent Run compute the same instant, which is
+ * what lets the evaluator derive an idempotency key for the interval window.
+ */
+export function dueCronFireAt(
+  data: JsonObject,
+  lastRunAt: Date | null,
+  now: Date,
+  timeZone: string = DEFAULT_TIME_ZONE,
+): Date | null {
   const schedule = parseCronSchedule(data);
 
   if (!schedule) {
-    return false;
+    return null;
   }
 
-  return now.getTime() >= nextCronFireAt(schedule, lastRunAt, timeZone).getTime();
+  const due = nextCronFireAt(schedule, lastRunAt, timeZone);
+
+  return now.getTime() >= due.getTime() ? due : null;
 }

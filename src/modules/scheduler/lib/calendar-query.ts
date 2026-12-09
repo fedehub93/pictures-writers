@@ -21,15 +21,10 @@ import {
   buildScheduledActionUrl,
   describeScheduledActions,
 } from "./describe-scheduled-action";
-
-const TERMINAL_STATUSES: ScheduledActionStatus[] = [
-  ScheduledActionStatus.SUCCEEDED,
-  ScheduledActionStatus.FAILED,
-  ScheduledActionStatus.CANCELED,
-];
+import { TERMINAL_ACTION_STATUSES } from "./scheduled-action-repository";
 
 function isTerminalStatus(status: ScheduledActionStatus): boolean {
-  return TERMINAL_STATUSES.includes(status);
+  return TERMINAL_ACTION_STATUSES.includes(status);
 }
 
 function resolveActionStart(action: {

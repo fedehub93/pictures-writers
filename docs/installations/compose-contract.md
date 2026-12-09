@@ -41,11 +41,11 @@ development file, and Compose must never read it as an Installation's configurat
 
 These are the values the stack reads from `installation.env`. The application container receives
 only the ones that boot it: `DATABASE_URL` (derived from the three `POSTGRES_*` values),
-`BETTER_AUTH_URL`, the five secrets and `INSTALLATION_SLUG`. `COMPOSE_PROJECT_NAME`,
-`INSTALLATION_IMAGE` and `APP_PORT` are Compose inputs and never enter the container. Everything
-that identifies the site (brand, Stripe, reCAPTCHA, crawl rules) lives in the database and is
-edited from the backoffice; the canonical URL is recorded once by the first run and read-only
-afterwards.
+`BETTER_AUTH_URL`, the five secrets, `INSTALLATION_SLUG` and the optional pump switch.
+`COMPOSE_PROJECT_NAME`, `INSTALLATION_IMAGE` and `APP_PORT` are Compose inputs and never enter the
+container. Everything that identifies the site (brand, Stripe, reCAPTCHA, crawl rules) lives in the
+database and is edited from the backoffice; the canonical URL is recorded once by the first run and
+read-only afterwards.
 
 | Variable | Required | Meaning |
 | --- | :---: | --- |
@@ -62,6 +62,8 @@ afterwards.
 | `SCHEDULED_PUBLICATION_SECRET` | yes | Authenticates calls to the scheduler route. |
 | `BOOTSTRAP_SECRET` | yes | The secret the operator enters into the first-run step. Only a caller holding it can attempt the first run; the step then refuses every later attempt once an administrator exists. |
 | `INSTALLATION_SLUG` | no | Prefix of new media storage keys. Default `default`. |
+| `SCHEDULER_PUMP` | no | Runs scheduled publication and automations inside the container. Default `on`; `off` leaves only the protected endpoints for an external trigger. |
+| `SCHEDULER_PUMP_INTERVAL_MS` | no | How often the pump looks for due work, in milliseconds. Default `60000`. |
 
 Values the image already provides and the compose file does not repeat:
 
@@ -77,6 +79,18 @@ in the Installation's settings; no origin is baked into the image.
 Until the reCAPTCHA Integration lands (ticket 13), the site key is read from `RECAPTCHA_SITE_KEY`
 on the server. The compose file does not pass it, so a compose Installation has the captcha
 disabled until that ticket; the Integration lands before the cutover (ticket 14).
+
+## Scheduling
+
+Scheduled publication and automations run inside the application container. A pump started from
+the Next.js instrumentation hook evaluates cron triggers, drains due automation Steps, runs the
+common scheduler worker and prunes terminal history every `SCHEDULER_PUMP_INTERVAL_MS` (60 seconds
+by default). A new Installation therefore needs no external cron and no third-party account.
+
+`SCHEDULER_PUMP=off` turns the pump off; the protected `/api/scheduler/run/` and
+`/api/automations/run/` endpoints keep working for a manual trigger. The history retention window
+is a setting in the backoffice, 30 days by default. See `docs/scheduled-publication.md` and
+`docs/automations.md`.
 
 ## Volumes and isolation
 

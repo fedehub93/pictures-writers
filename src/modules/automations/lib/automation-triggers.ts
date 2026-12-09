@@ -6,7 +6,7 @@ import { AutomationStatus } from "@/generated/prisma";
 
 import { enqueueRun } from "./automation-ingestion";
 import { canonicalNodeType, parseAutomationGraph } from "./graph";
-import { isCronTriggerDue } from "./cron-schedule";
+import { dueCronFireAt } from "./cron-schedule";
 import { verifyWebhookSecret } from "./webhook-secret";
 
 /**
@@ -65,19 +65,33 @@ export async function enqueueDueCronAutomations(
       select: { startedAt: true },
     });
 
-    const due = cronNodes.some((node) =>
-      isCronTriggerDue(node.data, lastRun?.startedAt ?? null, now, timeZone),
-    );
+    const lastRunAt = lastRun?.startedAt ?? null;
+    const dueAt = cronNodes
+      .map((node) => dueCronFireAt(node.data, lastRunAt, now, timeZone))
+      .filter((at): at is Date => at !== null)
+      .reduce<Date | null>(
+        (earliest, at) =>
+          earliest === null || at.getTime() < earliest.getTime() ? at : earliest,
+        null,
+      );
 
-    if (!due) {
+    if (dueAt === null) {
       continue;
     }
+
+    // Two ticks that overlap read the same most recent Run and therefore
+    // compute the same due instant. The window key collapses them into one
+    // Run even if the first one has already finished by the time the second
+    // reaches the deduplication check.
+    const idempotencyKey = `cron:${dueAt.toISOString()}`;
 
     const run = await enqueueRun(
       {
         automationId: automation.id,
         triggerType: CRON_TRIGGER_TYPE,
         payload: { triggeredAt: now.toISOString() },
+        idempotencyKey,
+        dedupe: "any",
       },
       now,
     );

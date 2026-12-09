@@ -11,6 +11,7 @@ import {
   parsePublicOriginReserveMb,
 } from "@/modules/media/lib/quota";
 import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
+import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules/scheduler/lib/retention-policy";
 import { normalizeOrigin } from "@/shared/lib/origin";
 
 export async function PATCH(req: Request) {
@@ -104,6 +105,23 @@ export async function PATCH(req: Request) {
       }
 
       data.storageDriver = storageDriver;
+    }
+
+    if (values.historyRetentionDays !== undefined) {
+      const retentionDays = parseHistoryRetentionDays(
+        values.historyRetentionDays,
+      );
+
+      if (retentionDays === null) {
+        return NextResponse.json(
+          {
+            error: `History retention must be a whole number of days between 1 and ${MAX_HISTORY_RETENTION_DAYS}.`,
+          },
+          { status: 400 },
+        );
+      }
+
+      data.historyRetentionDays = retentionDays;
     }
 
     if (Array.isArray(values.scripts)) {

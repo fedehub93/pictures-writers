@@ -985,11 +985,12 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 
 ### 7.8 Cron non girano
 
-1. cron-job.org: job attivi, URL corretto, header corretto.
-2. Chiamata manuale con `curl`.
-3. Secret uguale a `SCHEDULED_PUBLICATION_SECRET`.
-4. App raggiungibile.
-5. Log `/api/scheduler/run/` e `/api/automations/run/`.
+1. Il pump in-process è attivo? `SCHEDULER_PUMP` non deve valere `off`; controlla i log `[scheduler:pump]`.
+2. Con il pump spento, verifica il trigger esterno (cron-job.org o cron della VPS): job attivi, URL corretto, header corretto.
+3. Chiamata manuale con `curl`.
+4. Secret uguale a `SCHEDULED_PUBLICATION_SECRET`.
+5. App raggiungibile.
+6. Log `/api/scheduler/run/` e `/api/automations/run/`.
 
 ### 7.9 Login rotto / redirect loop
 
@@ -1038,7 +1039,7 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 
 | Segreto | Procedura | Impatto |
 |---|---|---|
-| `SCHEDULED_PUBLICATION_SECRET` | Genera nuovo, aggiorna Coolify e cron-job.org, redeploy/restart | I cron con il vecchio secret ricevono 401 finché non aggiorni |
+| `SCHEDULED_PUBLICATION_SECRET` | Genera nuovo, aggiorna Coolify, redeploy/restart; aggiorna anche un eventuale trigger esterno | I trigger esterni con il vecchio secret ricevono 401 finché non aggiorni; il pump in-process non ne ha bisogno |
 | `STRIPE_WEBHOOK_SECRET` | Crea/ruota l'endpoint su Stripe, copia il nuovo secret, restart | Eventi persi durante la finestra |
 | `BETTER_AUTH_SECRET` | Nuovo valore, restart | Tutte le sessioni invalidate |
 | `SECRETS_ENCRYPTION_KEY` | **Non ruotare senza migrazione**: richiede ri-cifratura dei blob nel DB | Integrazioni illeggibili se fatto male |
