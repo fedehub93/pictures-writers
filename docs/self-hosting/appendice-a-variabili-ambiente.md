@@ -77,6 +77,7 @@ Se la password contiene caratteri speciali (`@`, `:`, `/`, `?`, `#`), codificala
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
 | `BETTER_AUTH_SECRET` | `<stringa lunga casuale>` | ❌ | ✅ | ✅ | **Non rigenerare** se vuoi mantenere le sessioni |
+| `BOOTSTRAP_SECRET` | `<stringa lunga casuale>` | ❌ | ✅ | ✅ | Guarda il primo avvio (`/first-run/`): crea il primo amministratore. Una volta che un amministratore attivo esiste, il passo rifiuta ogni tentativo |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | `<base64 32 byte>` | ✅ | ✅ | ✅ | Genera una volta e conserva; evita errori durante rolling update |
 
 Generazione:

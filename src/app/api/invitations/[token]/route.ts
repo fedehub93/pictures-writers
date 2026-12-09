@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/shared/lib/db";
+import { withTrustedUserCreation } from "@/shared/lib/user-creation-guard";
 import { hashInvitationToken, isInvitationUsable } from "@/modules/users/lib/invitation-token";
 import { recordAdministrativeActivity } from "@/modules/administrative-activity";
 
@@ -29,6 +30,7 @@ export async function POST(request: Request, { params }: Params) {
   if (!body.password || body.password.length < 8) {
     return NextResponse.json({ error: "Password must contain at least 8 characters" }, { status: 400 });
   }
+  const password = body.password;
 
   const invitation = await findInvitation(token);
   if (!invitation || !isInvitationUsable(invitation)) {
@@ -44,13 +46,15 @@ export async function POST(request: Request, { params }: Params) {
   let accountCreated = false;
   let userId: string | undefined;
   try {
-    const result = await auth.api.signUpEmail({
-      body: {
-        email: invitation.email,
-        password: body.password,
-        name: [body.firstName, body.lastName].filter(Boolean).join(" ") || invitation.email,
-      },
-    });
+    const result = await withTrustedUserCreation(() =>
+      auth.api.signUpEmail({
+        body: {
+          email: invitation.email,
+          password,
+          name: [body.firstName, body.lastName].filter(Boolean).join(" ") || invitation.email,
+        },
+      }),
+    );
     if (!result?.user) throw new Error("Unable to create the account");
     accountCreated = true;
     userId = result.user.id;

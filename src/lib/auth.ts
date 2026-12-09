@@ -9,6 +9,7 @@ import {
   reportOwnedFileCleanupFailures,
 } from "@/modules/media/server/owned-file";
 import { sendPasswordResetEmail } from "@/modules/users/server/emails";
+import { isTrustedUserCreation } from "@/shared/lib/user-creation-guard";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -24,10 +25,13 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-before: async (user, _context) => {
-          const invitation = await db.invitation.findFirst({ where: { email: user.email, status: "PENDING", expiresAt: { gt: new Date() } }, select: { id: true } });
-          return invitation ? false : undefined;
-        },
+        // Public sign-up is closed. Only the invitation acceptance and the
+        // first run call `auth.api.signUpEmail` inside
+        // `withTrustedUserCreation`; every other caller reaches this hook
+        // without the flag and the user is not created. `disableSignUp` is
+        // deliberately not set: Better Auth applies it to every caller,
+        // including those two server-side flows.
+        before: async (_user, _context) => (isTrustedUserCreation() ? undefined : false),
         after: async (_user, _context) => {},
       },
       delete: {
@@ -52,6 +56,20 @@ before: async (user, _context) => {
 
           return user?.accountStatus === "ACTIVE";
         },
+      },
+    },
+  },
+  account: {
+    // `Account.issuer` is required by the Prisma schema, but Better Auth's
+    // account schema does not know it. Declaring it here with a default is
+    // what makes the adapter write it when `linkAccount` creates the row;
+    // without it sign-up fails on a fresh database (see the disposable-build
+    // spike, "Incidental findings").
+    additionalFields: {
+      issuer: {
+        type: "string",
+        required: true,
+        defaultValue: () => "local:credential",
       },
     },
   },

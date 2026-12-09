@@ -149,3 +149,68 @@ describe("PATCH /api/settings publicOriginReserveMb", () => {
     await expect(storedReserve()).resolves.toBe(2);
   });
 });
+
+describe("PATCH /api/settings canonical URL", () => {
+  const canonicalUrl = "https://canonical.example";
+  const originalAuthUrl = process.env.BETTER_AUTH_URL;
+
+  beforeEach(async () => {
+    process.env.BETTER_AUTH_URL = canonicalUrl;
+    await db.settings.updateMany({ data: { siteUrl: canonicalUrl } });
+  });
+
+  afterEach(async () => {
+    if (originalAuthUrl === undefined) {
+      delete process.env.BETTER_AUTH_URL;
+    } else {
+      process.env.BETTER_AUTH_URL = originalAuthUrl;
+    }
+    await db.settings.updateMany({ data: { siteUrl: null } });
+  });
+
+  it("refuses to move the canonical URL once it is recorded", async () => {
+    const response = await PATCH(
+      patch({ siteUrl: "https://another-site.example" }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/first run/i);
+
+    const settings = await db.settings.findFirst({ select: { siteUrl: true } });
+    expect(settings?.siteUrl).toBe(canonicalUrl);
+  });
+
+  it("refuses a write even when it sends the recorded value back", async () => {
+    const response = await PATCH(patch({ siteUrl: canonicalUrl }));
+
+    expect(response.status).toBe(400);
+
+    const settings = await db.settings.findFirst({ select: { siteUrl: true } });
+    expect(settings?.siteUrl).toBe(canonicalUrl);
+  });
+
+  it("records the canonical URL once when the Installation has none", async () => {
+    await db.settings.updateMany({ data: { siteUrl: null } });
+
+    const response = await PATCH(patch({ siteUrl: `${canonicalUrl}/` }));
+
+    expect(response.status).toBe(200);
+
+    const settings = await db.settings.findFirst({ select: { siteUrl: true } });
+    expect(settings?.siteUrl).toBe(canonicalUrl);
+  });
+
+  it("refuses a first record that is not the auth origin", async () => {
+    await db.settings.updateMany({ data: { siteUrl: null } });
+
+    const response = await PATCH(
+      patch({ siteUrl: "https://another-site.example" }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/BETTER_AUTH_URL/);
+
+    const settings = await db.settings.findFirst({ select: { siteUrl: true } });
+    expect(settings?.siteUrl).toBeNull();
+  });
+});

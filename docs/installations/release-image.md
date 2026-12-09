@@ -49,7 +49,7 @@ A deployment names the commit it runs. A rollback is a tag change; nothing is re
 | --- | --- |
 | `DATABASE_URL` | the Installation's PostgreSQL, at start |
 | `BETTER_AUTH_URL` | the Installation's canonical origin |
-| `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET` | the Installation's secrets |
+| `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`, `BOOTSTRAP_SECRET` | the Installation's secrets; the last one guards the one-time first run |
 | `MEDIA_STORAGE_LOCAL_ROOT` | `/data/media` by default, on a volume |
 | `INSTALLATION_SLUG` | the Installation's key prefix; `default` when absent |
 | `RECAPTCHA_SITE_KEY` | the Installation's site key, read on the server, until the reCAPTCHA Integration (ticket 13) |
@@ -92,7 +92,8 @@ prints the arm64 size and start time in its step summary on every release.
 - The neutral home page, `robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` stay baked
   until the first run (or the cutover's revalidate-all) refreshes them with a layout-scoped
   revalidation. This is why `sitemap.xml` is still the empty build-time document in this ticket's
-  runs.
+  runs. The first run is documented in `docs/installations/compose-contract.md`: open
+  `/first-run/` and enter `BOOTSTRAP_SECRET`.
 - The Stripe publishable key is still built from a public environment variable; its Integration
   (ticket 07) removes it.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is

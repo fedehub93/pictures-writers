@@ -120,6 +120,7 @@ jobs:
           SECRETS_ENCRYPTION_KEY=ci-smoke-encryption-key
           AUTOMATION_CREDENTIALS_KEY=ci-smoke-legacy-key
           SCHEDULED_PUBLICATION_SECRET=ci-smoke-scheduler-secret
+          BOOTSTRAP_SECRET=ci-smoke-bootstrap-secret
           APP_PORT=3000
           EOF
 

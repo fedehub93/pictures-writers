@@ -72,7 +72,7 @@ Data: ________  Operatore: ________  Dominio: ________  VPS IP: ________
 - [ ] Ports Exposes: 3000.
 - [ ] `DATABASE_URL` solo a runtime, URL interno del PostgreSQL.
 - [ ] `BETTER_AUTH_URL` = `https://staging.<DOMAIN>`.
-- [ ] Segreti a runtime: `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`.
+- [ ] Segreti a runtime: `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`, `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`, `BOOTSTRAP_SECRET`.
 - [ ] `TZ=Europe/Rome`.
 - [ ] Volume media montato su `/data/media`.
 - [ ] `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` impostata come variabile di repository GitHub (non nell'ambiente del container).

@@ -10,6 +10,7 @@ import {
   reportOwnedFileCleanupFailures,
 } from "@/modules/media/server/owned-file";
 import { sendPasswordResetEmail } from "@/modules/users/server/emails";
+import { isTrustedUserCreation } from "@/shared/lib/user-creation-guard";
 
 export const auth = betterAuth({
   database: prismaAdapter(db, {
@@ -25,17 +26,11 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       create: {
-        before: async (user, _context) => {
-          const invitation = await db.invitation.findFirst({
-            where: {
-              email: user.email,
-              status: "PENDING",
-              expiresAt: { gt: new Date() },
-            },
-            select: { id: true },
-          });
-          return invitation ? false : undefined;
-        },
+        // Kept in step with `src/lib/auth.ts`: public sign-up is closed.
+        // Only the invitation acceptance and the first run call
+        // `auth.api.signUpEmail` inside `withTrustedUserCreation`.
+        // `disableSignUp` is deliberately not set: it would close those too.
+        before: async (_user, _context) => (isTrustedUserCreation() ? undefined : false),
         after: async (_user, _context) => {},
       },
       delete: {
@@ -59,6 +54,17 @@ export const auth = betterAuth({
 
           return user?.accountStatus === "ACTIVE";
         },
+      },
+    },
+  },
+  account: {
+    // Kept in step with `src/lib/auth.ts`: `Account.issuer` is required by the
+    // Prisma schema, but Better Auth's account schema does not know it.
+    additionalFields: {
+      issuer: {
+        type: "string",
+        required: true,
+        defaultValue: () => "local:credential",
       },
     },
   },

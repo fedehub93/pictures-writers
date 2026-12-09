@@ -11,6 +11,7 @@ import {
   parsePublicOriginReserveMb,
 } from "@/modules/media/lib/quota";
 import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
+import { normalizeOrigin } from "@/shared/lib/origin";
 
 export async function PATCH(req: Request) {
   try {
@@ -22,6 +23,41 @@ export async function PATCH(req: Request) {
     }
 
     const data: Record<string, unknown> = { ...values };
+
+    if (values.siteUrl !== undefined) {
+      const current = await db.settings.findFirst({
+        select: { siteUrl: true },
+      });
+
+      // Once recorded, the canonical URL is read-only: the domain is managed
+      // by the Host. An Installation that still has none (created before the
+      // first run existed, or with an administrator but no URL) gets the one
+      // completion path: record the origin BETTER_AUTH_URL already names.
+      if (current?.siteUrl) {
+        return NextResponse.json(
+          {
+            error:
+              "The canonical URL is recorded once by the first run and cannot be changed here: the domain is managed by the Host.",
+          },
+          { status: 400 },
+        );
+      }
+
+      const recordedOrigin = normalizeOrigin(values.siteUrl);
+      const expectedOrigin = normalizeOrigin(process.env.BETTER_AUTH_URL);
+
+      if (!recordedOrigin || recordedOrigin !== expectedOrigin) {
+        return NextResponse.json(
+          {
+            error:
+              "The canonical URL must be the origin in BETTER_AUTH_URL, with no path.",
+          },
+          { status: 400 },
+        );
+      }
+
+      data.siteUrl = recordedOrigin;
+    }
 
     if (values.mediaQuotaMb !== undefined) {
       const quotaMb = parseMediaQuotaMb(values.mediaQuotaMb);

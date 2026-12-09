@@ -25,7 +25,7 @@ PostgreSQL, con le migrazioni applicate dal container all'avvio e un healthcheck
       database può essere vuoto, lo schema lo crea il container.
 - [ ] Immagine raggiungibile su GHCR: pubblica, oppure privata con credenziali di registry.
 - [ ] I segreti dell'Installazione disponibili: `BETTER_AUTH_SECRET`, `SECRETS_ENCRYPTION_KEY`,
-      `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`.
+      `AUTOMATION_CREDENTIALS_KEY`, `SCHEDULED_PUBLICATION_SECRET`, `BOOTSTRAP_SECRET`.
 
 ---
 
@@ -124,6 +124,7 @@ INSTALLATION_SLUG=<slug>
 | `SECRETS_ENCRYPTION_KEY` | ❌ | ✅ |
 | `AUTOMATION_CREDENTIALS_KEY` | ❌ | ✅ |
 | `SCHEDULED_PUBLICATION_SECRET` | ❌ | ✅ |
+| `BOOTSTRAP_SECRET` | ❌ | ✅ |
 | `MEDIA_STORAGE_LOCAL_ROOT` / `INSTALLATION_SLUG` | ❌ | ✅ |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | ✅ variabile di repository GitHub | incorporata |
 
