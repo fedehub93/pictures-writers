@@ -79,6 +79,7 @@ folder.
 | [0005](./0005-domain-agnostic-engine.md) | Domain-agnostic engine: dedup via opaque idempotency key | accepted |
 | [0006](./0006-site-time-zone-and-wait-anchoring.md) | Site time zone for scheduled features, with Wait anchored to wall-clock time | accepted |
 | [0010](./0010-run-cancellation.md) | Run cancellation is terminal, passive, and frees the idempotency key | accepted |
+| [0051](./0051-scheduling-in-process-pump.md) | The recurring scheduler and automation pump runs inside the application process; external cron removed | accepted; revises [0032](./0032-self-hosted-hetzner-coolify.md) and refines [0003](./0003-inhouse-run-engine.md) |
 
 ## Site layout and Puck
 

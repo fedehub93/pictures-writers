@@ -40,7 +40,7 @@ Mappato sul codice il 2026-09-23:
 | Sync provider | ✅ | ResendAdapter (`createContactOnProvider`, sync audience/contatti) |
 | **Sequence automatizzate multi-step** | ✅ | Motore **Automations** interno (`Automation` / `AutomationRun` / `AutomationRunStep`, canvas + trigger a evento, ADR-0004, `docs/automations.md`); **S1 pubblicata** su questo motore |
 | Trigger eventi interni (download ebook / conferma iscrizione) | ✅ | `emitFormSubmitted` (form built-in ebook) e `emitSubscriptionConfirmed` → `enqueueEventRuns` (`src/modules/*/automations/emit.ts`) |
-| Cron server-side (scheduler + automations pump) | ✅ | `/api/scheduler/run/` + `/api/automations/run/` via cron-job.org (`docs/automations.md`) |
+| Cron server-side (scheduler + automations pump) | ✅ | Pump in-process nel container (`src/instrumentation.ts`, `SCHEDULER_PUMP`); `/api/scheduler/run/` + `/api/automations/run/` restano per il trigger manuale (`docs/automations.md`) |
 
 **Interazioni oggi tracciate** (chiavi di segmentazione disponibili):
 - `user_subscribed` — iscrizione newsletter **confermata** (impostata alla conferma via email, non alla richiesta dal widget)

@@ -214,3 +214,35 @@ describe("PATCH /api/settings canonical URL", () => {
     expect(settings?.siteUrl).toBeNull();
   });
 });
+
+describe("PATCH /api/settings historyRetentionDays", () => {
+  async function storedRetention(): Promise<number | undefined> {
+    const settings = await db.settings.findFirst({
+      select: { historyRetentionDays: true },
+    });
+
+    return settings?.historyRetentionDays;
+  }
+
+  afterEach(async () => {
+    await db.settings.updateMany({ data: { historyRetentionDays: 30 } });
+  });
+
+  it("saves a whole number of days", async () => {
+    const response = await PATCH(patch({ historyRetentionDays: "90" }));
+
+    expect(response.status).toBe(200);
+    await expect(storedRetention()).resolves.toBe(90);
+  });
+
+  it("rejects a fractional, zero or missing value instead of defaulting", async () => {
+    for (const value of ["1.5", 0, -1, "", null]) {
+      const response = await PATCH(patch({ historyRetentionDays: value }));
+
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toMatch(/whole number of days/i);
+    }
+
+    await expect(storedRetention()).resolves.toBe(30);
+  });
+});

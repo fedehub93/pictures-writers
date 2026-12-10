@@ -124,9 +124,9 @@ Google Tag Manager non è più una variabile d'ambiente: il container id si conf
 
 | Variabile | Esempio | Build | Runtime | Segreta | Note |
 |---|---|:---:|:---:|:---:|---|
-| `SCHEDULED_PUBLICATION_SECRET` | `<stringa lunga>` | ❌ | ✅ | ✅ | Stesso valore nei cron-job.org |
-| `AUTOMATIONS_DEV_PUMP` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
-| `AUTOMATIONS_DEV_PUMP_INTERVAL_MS` | non impostare | ❌ | ❌ | ❌ | Solo sviluppo |
+| `SCHEDULED_PUBLICATION_SECRET` | `<stringa lunga>` | ❌ | ✅ | ✅ | Autentica i trigger manuali; non serve più a un cron esterno |
+| `SCHEDULER_PUMP` | `on` | ❌ | ✅ | ❌ | Pump in-process di scheduler e automazioni; `off` lo disattiva e lascia solo gli endpoint protetti |
+| `SCHEDULER_PUMP_INTERVAL_MS` | `300000` | ❌ | ✅ | ❌ | Intervallo del pump in millisecondi (default 5 minuti) |
 
 ### 3.9 Build dell'immagine (CI)
 
@@ -198,7 +198,7 @@ BETTER_AUTH_URL=https://staging.<DOMAIN>
 
 La fase di estrazione da Vercel è conclusa: i valori di produzione vivono ora solo nell'ambiente Coolify e nel password manager. Non esiste più una fonte Vercel/Neon da cui copiare.
 
-Le uniche variabili che non vanno riprese da un vecchio ambiente sono quelle specifiche della piattaforma (`VERCEL_URL`, `VERCEL_ENV`, `VERCEL_REGION`, `NEXT_RUNTIME`), le variabili di sviluppo (`AUTOMATIONS_DEV_PUMP`) e qualsiasi URL di database diverso dall'URL interno del PostgreSQL Coolify.
+Le uniche variabili che non vanno riprese da un vecchio ambiente sono quelle specifiche della piattaforma (`VERCEL_URL`, `VERCEL_ENV`, `VERCEL_REGION`, `NEXT_RUNTIME`), le vecchie variabili di sviluppo del pump (`AUTOMATIONS_DEV_PUMP`, `AUTOMATIONS_DEV_PUMP_INTERVAL_MS`, sostituite da `SCHEDULER_PUMP` e `SCHEDULER_PUMP_INTERVAL_MS`) e qualsiasi URL di database diverso dall'URL interno del PostgreSQL Coolify.
 
 ---
 

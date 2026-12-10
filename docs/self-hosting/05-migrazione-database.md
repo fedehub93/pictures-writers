@@ -403,7 +403,7 @@ Su un DB piccolo è veloce. Se il DB è grande, eseguilo fuori dalla finestra.
 - Errori `P1001`, `P2024` (pool timeout), `too many connections`.
 - Latenza delle query (Coolify non la mostra; usa `pg_stat_statements` se serve).
 - Spazio disco e crescita del DB.
-- Job schedulati: `/api/scheduler/run/` e `/api/automations/run/` rispondono 200.
+- Job schedulati: il pump in-process gira (log `[scheduler:pump]`); `/api/scheduler/run/` e `/api/automations/run/` rispondono 200 al trigger manuale.
 - Email in uscita e inbound.
 - Checkout Stripe (con una carta di test).
 - Backup notturno: il primo backup dopo il cutover deve riuscire.

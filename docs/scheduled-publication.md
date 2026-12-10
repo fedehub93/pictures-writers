@@ -1,12 +1,22 @@
 # Scheduled publication
 
-This document describes the automatic scheduled-publication setup for blog Posts and newsletters.
+This document describes how blog Posts and newsletters are published on a schedule.
 
 ## Overview
 
 Editors can schedule a `DRAFT` or `CHANGED` Post for future publication. The Post moves to the `SCHEDULED` status and is published automatically when the scheduled time is reached. Newsletter single sends can be scheduled the same way.
 
-Automatic publication is triggered by a **single external recurring cron job** hosted on [cron-job.org](https://cron-job.org). The job calls a protected application endpoint on the self-hosted Hetzner VPS (Coolify) every five minutes. The endpoint triggers the **common scheduler worker**, which processes every due scheduled action (scheduled Post publications and newsletter sends) in a bounded batch. The cron is only the trigger; it does not inspect or mutate content itself.
+Scheduled work runs **inside the application container**. A pump started from the Next.js instrumentation hook evaluates cron triggers, drains due automation Steps and runs the common scheduler worker on an interval, so a new Installation needs no external cron and no third-party account. The pump is the same due-work path the protected endpoints call; the endpoints remain for a manual trigger.
+
+## The in-process pump
+
+- It starts with the application (`src/instrumentation.ts`) and is **on by default**.
+- Each tick runs, in order: the scheduler worker (due `ScheduledAction` rows), cron-trigger evaluation, the automation step drain, then terminal-history pruning.
+- It has an immediate first tick, a private global handle so a second start is a no-op, an `unref`'d timer, and per-tick error isolation: a failed tick is logged as `[scheduler:pump]` and the next tick still runs.
+- The default interval is five minutes, matching the external cron job it replaces; change it with `SCHEDULER_PUMP_INTERVAL_MS` (milliseconds).
+- Turn it off with `SCHEDULER_PUMP=off`. The protected endpoints keep working for a manual trigger, or for a deployment that would rather call them from outside the container.
+
+Safety under two overlapping containers is provided by the existing leases and `FOR UPDATE SKIP LOCKED` claims: the pump does not assume it is the only process. A cron automation is additionally deduplicated by an idempotency key derived from its scheduled interval window, so two ticks that overlap enqueue one Run, not two.
 
 ## Endpoint
 
@@ -18,40 +28,28 @@ The endpoint compares the value of the `x-scheduled-publication-secret` header w
 
 Publishing a Post revalidates the affected public routes on demand (`revalidatePath`, see ADR-0001). No full rebuild is triggered: content changes propagate from the running container, and the 24h ISR backstop is only a safety net.
 
-## cron-job.org configuration
+## One worker, many items
 
-1. Create a free account on [cron-job.org](https://cron-job.org).
-2. Create a new cron job with the following settings:
-   - **Title**: `Publish scheduled content`
-   - **URL**: your production `/api/scheduler/run/` URL
-   - **Method**: `POST`
-   - **Headers**: add `x-scheduled-publication-secret` with the value of `SCHEDULED_PUBLICATION_SECRET`
-   - **Schedule**: every `5` minutes
-3. Generate a long, random value for `SCHEDULED_PUBLICATION_SECRET` in your deployment environment (for example with `openssl rand -hex 32`) and copy it into the cron-job.org header.
-4. Do **not** commit the secret to the repository.
-
-## Why an external cron
-
-The production container runs `next start` and has no background worker or platform scheduler. The self-hosted setup therefore keeps cron-job.org as the recurring trigger; the application only exposes the protected endpoint. This also keeps the polling interval independent of any hosting plan's schedule precision.
-
-## One job, many items
-
-The cron job does **not** create one schedule per item. A single recurring job polls the application every five minutes. The application stores all scheduled publication instructions as `ScheduledAction` rows in the database. The common worker processes due actions in a bounded batch, claiming each one with a lease so concurrent invocations cannot double-publish.
+The pump does **not** create one timer per item. It polls the application on an interval. The application stores all scheduled publication instructions as `ScheduledAction` rows in the database. The common worker processes due actions in a bounded batch, claiming each one with a lease so concurrent invocations cannot double-publish.
 
 ## Batch limits
 
-Each invocation processes at most `SCHEDULER_BATCH_SIZE` (currently `50`) due actions. If more actions are due, they are picked up by subsequent invocations. This keeps each request short and lets the action lease reclaim unfinished work on the next tick.
+Each tick processes at most `SCHEDULER_BATCH_SIZE` (currently `50`) due actions. If more actions are due, they are picked up by subsequent ticks. This keeps each tick short and lets the action lease reclaim unfinished work on the next tick.
+
+## Retention
+
+Terminal scheduler and automation history is pruned by the pump after a window held in the Installation's settings. The window is **History retention (days)** on the main settings page, 30 days by default. Completed, failed and canceled `ScheduledAction` rows and `AutomationRun` rows (with their Steps) older than the window are deleted in bounded batches of `HISTORY_PRUNE_BATCH_SIZE` per table per tick. Non-terminal rows are never touched, so an in-flight publication or a Run sleeping on a Wait survives.
 
 ## Failure handling
 
 - A failure for one action does not block other actions in the same run.
-- **Transient** errors (provider outages, temporary infrastructure issues) leave the action `RETRY_WAIT` with exponential backoff; it is retried on a later invocation.
+- **Transient** errors (provider outages, temporary infrastructure issues) leave the action `RETRY_WAIT` with exponential backoff; it is retried on a later tick.
 - **Permanent** errors (validation failures, invalid state) mark the action `FAILED`. The affected Post stays `SCHEDULED` and is shown in the admin list as overdue so editors can review and reschedule or unschedule it. Published posts are never reverted.
 - Technical error details are logged server-side (`lastError`). No `FAILED` content status is introduced.
 
 ## Security
 
-- The secret is stored only in deployment environment variables and in the cron-job.org request header.
+- The secret is stored only in deployment environment variables.
 - It is not embedded in the URL, exposed to browser code, or committed to the repository.
 - Rotate the secret through deployment configuration if it is ever compromised.
 

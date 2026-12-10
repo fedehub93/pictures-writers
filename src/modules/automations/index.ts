@@ -11,7 +11,12 @@ export type {
   CronEvaluationResult,
   WebhookEnqueueResult,
 } from "./lib/automation-triggers";
-export { isCronTriggerDue, nextCronFireAt, parseCronSchedule } from "./lib/cron-schedule";
+export {
+  dueCronFireAt,
+  isCronTriggerDue,
+  nextCronFireAt,
+  parseCronSchedule,
+} from "./lib/cron-schedule";
 export type { CronSchedule } from "./lib/cron-schedule";
 export {
   alignToTimeOfDay,

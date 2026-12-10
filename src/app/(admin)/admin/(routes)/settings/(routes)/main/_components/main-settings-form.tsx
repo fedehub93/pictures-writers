@@ -38,6 +38,11 @@ import {
   STORAGE_DRIVER_LABELS,
   storageDriverNameFromSetting,
 } from "@/modules/media/lib/storage-driver";
+import {
+  DEFAULT_HISTORY_RETENTION_DAYS,
+  MAX_HISTORY_RETENTION_DAYS,
+  parseHistoryRetentionDays,
+} from "@/modules/scheduler/lib/retention-policy";
 
 /// A curated set of common IANA zones; add more as needed.
 const SITE_TIME_ZONES = [
@@ -82,6 +87,12 @@ const formSchema = z.object({
     .min(1, { error: "Public-origin reserve is required" })
     .refine((value) => parsePublicOriginReserveMb(value) !== null, {
       error: "Public-origin reserve must be a whole number of megabytes, zero or more",
+    }),
+  historyRetentionDays: z
+    .string()
+    .min(1, { error: "History retention is required" })
+    .refine((value) => parseHistoryRetentionDays(value) !== null, {
+      error: `History retention must be a whole number of days between 1 and ${MAX_HISTORY_RETENTION_DAYS}`,
     }),
 }).superRefine((values, context) => {
   const quotaMb = parseMediaQuotaMb(values.mediaQuotaMb);
@@ -139,6 +150,9 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
       publicOriginReserveMb: String(
         settings?.publicOriginReserveMb ?? PUBLIC_ORIGIN_RESERVE_DEFAULT_MB,
       ),
+      historyRetentionDays: String(
+        settings?.historyRetentionDays ?? DEFAULT_HISTORY_RETENTION_DAYS,
+      ),
     },
   });
 
@@ -161,6 +175,9 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
         publicOriginReserveMb:
           parsePublicOriginReserveMb(values.publicOriginReserveMb) ??
           PUBLIC_ORIGIN_RESERVE_DEFAULT_MB,
+        historyRetentionDays:
+          parseHistoryRetentionDays(values.historyRetentionDays) ??
+          DEFAULT_HISTORY_RETENTION_DAYS,
       });
 
       toast.success("Settings updated successfully");
@@ -284,6 +301,39 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
                 <FormDescription>
                   Automations schedule in this time zone (cron triggers and Wait
                   time-of-day).
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Separator />
+          <div className="flex flex-col gap-y-1">
+            <h3 className="text-lg font-bold">History</h3>
+            <p className="text-muted-foreground text-sm">
+              Terminal scheduler and automation history is pruned by the
+              in-process pump after the window below.
+            </p>
+          </div>
+          <FormField
+            control={form.control}
+            name="historyRetentionDays"
+            render={({ field }) => (
+              <FormItem className="min-w-40 flex-auto">
+                <FormLabel>Retention (days)</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={1}
+                    step={1}
+                    disabled={isLoading || isSubmitting}
+                    placeholder={String(DEFAULT_HISTORY_RETENTION_DAYS)}
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Completed, failed and canceled runs and scheduled actions
+                  older than this many days are deleted in bounded batches.
+                  Default: {DEFAULT_HISTORY_RETENTION_DAYS} days.
                 </FormDescription>
                 <FormMessage />
               </FormItem>

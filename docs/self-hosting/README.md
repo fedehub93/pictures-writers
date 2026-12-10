@@ -25,10 +25,10 @@ Vercel (Next.js serverless)                Traefik / Let's Encrypt (Coolify)
    ├── Stripe / Resend / SendGrid             ├── Volume media locale (`/data/media`)
    ├── Google Tag Manager / reCAPTCHA         ├── Stripe / Resend / SendGrid (invariati)
    └── cron-job.org (scheduler)               ├── GTM / reCAPTCHA (invariati)
-                                              └── cron-job.org oppure cron della VPS
+                                              └── pump in-process (scheduler + automazioni)
 ```
 
-**Cosa resta esterno e non va migrato:** Stripe (checkout e webhook), Resend/SendGrid (email), Google Tag Manager/Analytics, Google reCAPTCHA e cron-job.org restano invariati. I Media non sono più esterni: stanno sul volume della VPS e la loro copia off-site è l'archivio del volume (vedi `docs/media.md` e `08-operations-runbook.md` §4bis.5).
+**Cosa resta esterno e non va migrato:** Stripe (checkout e webhook), Resend/SendGrid (email), Google Tag Manager/Analytics e Google reCAPTCHA restano invariati. Scheduler e automazioni non richiedono più cron-job.org: girano nel container con il pump in-process. I Media non sono più esterni: stanno sul volume della VPS e la loro copia off-site è l'archivio del volume (vedi `docs/media.md` e `08-operations-runbook.md` §4bis.5).
 
 **Cosa cambia:** il processo Node che esegue Next.js, il database PostgreSQL, il reverse proxy/TLS e il sistema di deploy.
 

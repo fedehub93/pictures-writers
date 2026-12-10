@@ -80,7 +80,7 @@ Conseguenza: dopo il cambio DNS la propagazione può richiedere fino a ~15 minut
 | Media storage | Volume locale montato e incluso nel backup; nessun servizio esterno | Nessuna modifica |
 | reCAPTCHA | Key v3, dominio autorizzato | Nessuna modifica |
 | Google Tag Manager | Container attivo | Nessuna modifica |
-| cron-job.org | Due job: `/api/scheduler/run/` e `/api/automations/run/`, header corretto | Nessuna modifica **se** i job usano `https://<DOMAIN>/...`; se usano l'URL `*.vercel.app`, aggiornali |
+| Cron | Il pump in-process (`SCHEDULER_PUMP=on`, default) esegue scheduler e automazioni nel container; un cron-job.org già configurato è ridondante | Nessuna modifica; rimuovi i job quando il pump è verificato |
 | Email transazionali | Domini SPF/DKIM verificati su SendGrid/Resend | Nessuna modifica (MX non toccati) |
 
 > Se durante il collaudo usi `staging.<DOMAIN>`, ricordati di aggiungerlo:

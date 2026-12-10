@@ -140,6 +140,65 @@ describe("trigger ingestion", () => {
     expect(await db.automationRun.count()).toBe(0);
   });
 
+  it("collapses two overlapping cron ticks into one Run", async () => {
+    await db.automation.create({
+      data: {
+        name: "Cron flow",
+        status: AutomationStatus.PUBLISHED,
+        publishedSnapshot: cronGraph,
+      },
+    });
+    const now = new Date("2026-09-25T12:00:00.000Z");
+
+    const [first, second] = await Promise.all([
+      enqueueDueCronAutomations({ now }),
+      enqueueDueCronAutomations({ now }),
+    ]);
+
+    expect(await db.automationRun.count()).toBe(1);
+    expect(first.fired.length + second.fired.length).toBe(1);
+  });
+
+  it("skips an idempotency key that already ran when dedupe is any", async () => {
+    const automation = await db.automation.create({
+      data: {
+        name: "Cron flow",
+        status: AutomationStatus.PUBLISHED,
+        publishedSnapshot: cronGraph,
+      },
+    });
+    const now = new Date("2026-09-25T12:00:00.000Z");
+
+    const first = await enqueueRun(
+      {
+        automationId: automation.id,
+        triggerType: "cron",
+        idempotencyKey: "cron:window",
+        dedupe: "any",
+      },
+      now,
+    );
+    expect(first).not.toBeNull();
+
+    await db.automationRun.update({
+      where: { id: first!.id },
+      data: { status: AutomationRunStatus.COMPLETED, endedAt: now },
+    });
+
+    const second = await enqueueRun(
+      {
+        automationId: automation.id,
+        triggerType: "cron",
+        idempotencyKey: "cron:window",
+        dedupe: "any",
+      },
+      now,
+    );
+
+    expect(second).toBeNull();
+    expect(await db.automationRun.count()).toBe(1);
+  });
+
   it("starts a webhook Run when the caller secret matches", async () => {
     const secret = "hook-secret";
     const automation = await db.automation.create({

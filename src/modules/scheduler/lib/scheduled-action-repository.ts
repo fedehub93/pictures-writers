@@ -40,6 +40,16 @@ export const ACTIVE_ACTION_STATUSES: ScheduledActionStatus[] = [
   ScheduledActionStatus.PROCESSING,
 ];
 
+/**
+ * Statuses of an action that has finished. Its result is durable and it is the
+ * set retention pruning may delete.
+ */
+export const TERMINAL_ACTION_STATUSES: ScheduledActionStatus[] = [
+  ScheduledActionStatus.SUCCEEDED,
+  ScheduledActionStatus.FAILED,
+  ScheduledActionStatus.CANCELED,
+];
+
 export interface CreateScheduledActionInput {
   type: ScheduledActionType;
   targetType: SchedulerTargetType;

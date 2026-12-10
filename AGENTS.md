@@ -24,11 +24,11 @@ Commands live in `package.json`; environment variables in `docs/self-hosting/app
 
 ### Local databases
 
-Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the dev automation pump fires real cron triggers every 15 seconds. The test database is PostgreSQL 16 on `localhost:5433`.
+Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the in-process pump runs in development too and fires real cron triggers, drains automations and prunes terminal history every five minutes. The test database is PostgreSQL 16 on `localhost:5433`.
 
 Both `docker-compose.test.yml` and `docker-compose.dev.yml` publish these ports on `127.0.0.1` only. A bare `5434:5432` also opens an IPv6 listener, and Docker Desktop on Windows accepts IPv6 connections it never forwards, so clients that resolve `localhost` to `::1` hang instead of failing. Both `src/lib/db.ts` and `src/shared/lib/db.ts` set a connect timeout for the same reason — a wedged connection must surface as an error, not as a `next build` that never finishes — and they must stay aligned, like the two auth files (gotcha 6).
 
-**Ask before touching the development database.** Do not run `npm run dev:db:reset`, `docker compose down -v`, `prisma migrate reset`, `db push --force-reset`, or any `DROP`/`TRUNCATE`/`DELETE` against `pictures_writers_dev` without explicit confirmation from the user first: those commands discard data that is not reproducible from the repo. Prefer `dev:db:down` + `dev:db:up` to recreate a container (the volume survives), and ask before restoring a dump over the database as well.
+**Ask before touching the development database.** Do not run `npm run dev:db:reset`, `docker compose down -v`, `prisma migrate reset`, `db push --force-reset`, or any `DROP`/`TRUNCATE`/`DELETE` against `pictures_writers_dev` without explicit confirmation from the user first: those commands discard data that is not reproducible from the repo. Prefer `dev:db:down` + `dev:db:up` to recreate a container (the volume survives), and ask before restoring a dump over the database as well. The pump's retention pruning is the one routine delete, and it runs against a restored dump too: set `SCHEDULER_PUMP=off` before starting `next dev` against a database that is not disposable.
 
 **Agent sessions use a second database.** `npm run dev:agent` runs `next dev` against `pictures_writers_agent`, seeded by `npm run agent:env` + `npm run agent:seed` with a probe user and one page. `npm run build:agent` runs the production build against the same database, so a schema change never needs the development database. `pictures_writers_dev` can be a restored production dump, so an agent that reads it sees real content, credentials and session tokens; the agent environment is the boundary that keeps those out of a session. Browser probes run through `node --env-file=.env.agent scripts/builder-probe.mjs` — see `docs/agents/browser-probe.md`.
 
@@ -100,7 +100,7 @@ Rules that follow from this setup:
 - Rolling deploys keep the old container alive while the new one builds, so migrations must be backwards compatible (expand/contract) and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` must stay stable.
 - `NEXT_PUBLIC_*` variables are inlined at build time: changing one requires a redeploy, not a restart.
 - ISR cache is in-memory and per instance. The deployment is single-instance by design; freshness relies on `revalidatePath` (ADR-0001), with the 24h ISR backstop as a safety net.
-- Scheduled publication and automations still need the external cron-job.org jobs hitting `/api/scheduler/run/` and `/api/automations/run/`; there is no background worker inside the production container.
+- Scheduled publication and automations run inside the application container: the in-process pump starts from `src/instrumentation.ts`, is on by default and is turned off with `SCHEDULER_PUMP=off`. The protected `/api/scheduler/run/` and `/api/automations/run/` endpoints remain for a manual trigger. Existing external cron-job.org jobs are redundant and are removed once the pump is verified in production; the leases make the overlap safe.
 
 Operational docs:
 
