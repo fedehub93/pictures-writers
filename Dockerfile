@@ -46,12 +46,10 @@ ARG NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 ENV NEXT_SERVER_ACTIONS_ENCRYPTION_KEY=$NEXT_SERVER_ACTIONS_ENCRYPTION_KEY
 
 # Build-only placeholders. Next collects route configuration at build time and
-# `src/lib/stripe.ts` and the auth singleton are evaluated at module scope; no
-# key or request reaches an external service during the build. These are not
-# copied into the runtime stage: every value a container uses is provided at
-# start.
-ENV STRIPE_API_KEY=sk_test_build_only \
-    BETTER_AUTH_SECRET=build-only-secret-never-used-at-runtime \
+# the auth singleton is evaluated at module scope; no key or request reaches an
+# external service during the build. These are not copied into the runtime
+# stage: every value a container uses is provided at start.
+ENV BETTER_AUTH_SECRET=build-only-secret-never-used-at-runtime \
     BETTER_AUTH_URL=http://localhost:3000 \
     NODE_OPTIONS=--max-old-space-size=3072
 

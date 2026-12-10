@@ -14,6 +14,15 @@ const ROOT = process.cwd();
  */
 const PUBLIC_ENV = /\bNEXT_PUBLIC_[A-Z0-9_]+\b/g;
 
+/**
+ * Stripe's keys come from the `stripe` Integration row at request time. A
+ * `process.env.STRIPE_*` read in shipped source would reintroduce a second
+ * source of truth (ADR 0023) and, for the publishable key, a per-Installation
+ * value baked into the image.
+ */
+const STRIPE_ENV = /process\.env(?:\.|\[\s*["'`])STRIPE_[A-Z0-9_]/;
+
+
 function collectSource(directory: string): string[] {
   if (!existsSync(directory)) return [];
 
@@ -55,6 +64,14 @@ describe("no per-Installation public environment variable", () => {
 
       return [...names].map((name) => `${relative(file)}: ${name}`);
     });
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("reads no Stripe value from the environment in shipped source", () => {
+    const offenders = SOURCE_FILES.filter((file) =>
+      STRIPE_ENV.test(readFileSync(file, "utf8")),
+    ).map(relative);
 
     expect(offenders).toEqual([]);
   });
