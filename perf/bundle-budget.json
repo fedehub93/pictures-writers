@@ -21,10 +21,6 @@
       "clientJs": 1950000,
       "clientCss": 60000
     },
-    "/shop/checkout": {
-      "clientJs": 1600000,
-      "clientCss": 60000
-    },
     "/sign-in": {
       "clientJs": 600000,
       "clientCss": 40000

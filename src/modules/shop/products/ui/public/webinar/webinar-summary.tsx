@@ -12,6 +12,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { WebinarMetadata } from "@/modules/shop/products/types";
 
 import { BuyButton } from "@/shared/components/checkout/buy-button";
+import { CheckoutUnavailableNotice } from "@/shared/components/checkout/checkout-unavailable-notice";
 
 interface WebinarSummaryProps {
   id: string;
@@ -22,6 +23,7 @@ interface WebinarSummaryProps {
   acquisitionMode: ProductAcquisitionMode;
   data: WebinarMetadata;
   showCta?: boolean;
+  checkoutAvailable?: boolean;
 }
 
 export const WebinarSummary = ({
@@ -33,6 +35,7 @@ export const WebinarSummary = ({
   acquisitionMode,
   data,
   showCta = false,
+  checkoutAvailable = false,
 }: WebinarSummaryProps) => {
   return (
     <div className="w-full flex flex-col gap-y-4 sticky top-24">
@@ -110,7 +113,11 @@ export const WebinarSummary = ({
                   <Separator />
                   <div className="flex mx-auto items-center mt-2">
                     {acquisitionMode === ProductAcquisitionMode.PAID ? (
-                      <BuyButton productId={id} />
+                      checkoutAvailable ? (
+                        <BuyButton productId={id} />
+                      ) : (
+                        <CheckoutUnavailableNotice className="text-sm text-muted-foreground text-center" />
+                      )
                     ) : null}
                     {acquisitionMode === ProductAcquisitionMode.FORM && (
                       <Button type="button" asChild>

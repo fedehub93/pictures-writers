@@ -6,11 +6,15 @@ import { BeatLoader } from "react-spinners";
 
 import { Button } from "@/shared/ui/button";
 
+const CHECKOUT_ERROR_MESSAGE = "Qualcosa è andato storto!";
+
 interface BuyProps {
   productId: string;
 }
 export const BuyButton = ({ productId }: BuyProps) => {
   const [isLoading, setIsLoading] = useState(false);
+
+  const notifyFailure = () => toast.error(CHECKOUT_ERROR_MESSAGE);
 
   const onBuy = async () => {
     try {
@@ -20,12 +24,22 @@ export const BuyButton = ({ productId }: BuyProps) => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ productId }),
       });
-      const data = await res.json();
-      if (data.url) {
-        window.location.assign(data.url);
+
+      if (!res.ok) {
+        notifyFailure();
+        return;
       }
-    } catch (error) {
-      toast.error("Qualcosa è andato storto!");
+
+      const data: { url?: string } | null = await res.json().catch(() => null);
+
+      if (!data?.url) {
+        notifyFailure();
+        return;
+      }
+
+      window.location.assign(data.url);
+    } catch {
+      notifyFailure();
     } finally {
       setIsLoading(false);
     }

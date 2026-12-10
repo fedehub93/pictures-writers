@@ -22,6 +22,7 @@ interface ServiceProps {
   acquisitionMode: ProductAcquisitionMode;
   data: ServiceMetadata;
   faqs: { question: string; answer: string }[];
+  checkoutAvailable?: boolean;
 }
 
 export const Service = ({
@@ -31,6 +32,7 @@ export const Service = ({
   acquisitionMode,
   data,
   faqs,
+  checkoutAvailable = false,
 }: ServiceProps) => {
   return (
     <>
@@ -53,6 +55,7 @@ export const Service = ({
         ctaLabel="Richiedi la tua analisi"
         price={price}
         discountedPrice={discountedPrice}
+        checkoutAvailable={checkoutAvailable}
       />
     </>
   );
