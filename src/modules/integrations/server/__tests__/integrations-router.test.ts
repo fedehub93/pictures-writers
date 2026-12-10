@@ -40,6 +40,7 @@ import {
   INTEGRATION_PROVIDER_GTM,
   INTEGRATION_PROVIDER_IUBENDA,
   INTEGRATION_PROVIDER_RESEND,
+  INTEGRATION_PROVIDER_STRIPE,
   encryptIntegrationSecrets,
   decryptIntegrationSecrets,
 } from "@/modules/integrations/lib";
@@ -130,6 +131,32 @@ async function createGtmIntegration(overrides: {
   return integration;
 }
 
+const stripeConfig = { publishableKey: "pk_test_51NxExample" };
+
+const stripeSecrets = {
+  secretKey: "sk_test_51NxExample",
+  webhookSecret: "whsec_51NxExample",
+};
+
+async function createStripeIntegration(overrides: {
+  isEnabled?: boolean;
+  config?: Record<string, unknown>;
+  secrets?: Record<string, string>;
+} = {}) {
+  const integration = await db.integration.create({
+    data: {
+      provider: INTEGRATION_PROVIDER_STRIPE,
+      isEnabled: overrides.isEnabled ?? false,
+      config: overrides.config ?? stripeConfig,
+      secretEncrypted: encryptIntegrationSecrets(
+        overrides.secrets ?? stripeSecrets,
+      ),
+    },
+  });
+  integrationIds.push(integration.id);
+  return integration;
+}
+
 beforeEach(async () => {
   integrationIds.length = 0;
   userIds.length = 0;
@@ -189,7 +216,7 @@ describe("integrationsRouter", () => {
         (integration) => integration.provider === INTEGRATION_PROVIDER_RESEND,
       );
 
-      expect(result).toHaveLength(3);
+      expect(result).toHaveLength(4);
       expect(resend).toMatchObject({
         provider: INTEGRATION_PROVIDER_RESEND,
         isEnabled: true,
@@ -221,7 +248,7 @@ describe("integrationsRouter", () => {
         (integration) => integration.provider === INTEGRATION_PROVIDER_RESEND,
       );
 
-      expect(result).toHaveLength(3);
+      expect(result).toHaveLength(4);
       expect(resend).toMatchObject({
         provider: INTEGRATION_PROVIDER_RESEND,
         isEnabled: false,
@@ -318,6 +345,57 @@ describe("integrationsRouter", () => {
       });
       expect(gtm!.secrets).toEqual([]);
       expect(JSON.stringify(gtm)).not.toMatch(/apiKey|webhookSecret/i);
+    });
+
+    it("lists Stripe with configuration, credential presence and no connection test", async () => {
+      await createStripeIntegration({ isEnabled: true });
+
+      const result = await caller.getMany();
+      const stripe = result.find(
+        (integration) => integration.provider === INTEGRATION_PROVIDER_STRIPE,
+      );
+
+      expect(stripe).toMatchObject({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        isEnabled: true,
+        canEnable: true,
+        hasConnectionTest: false,
+        config: stripeConfig,
+      });
+      expect(stripe!.secrets).toEqual([
+        {
+          key: "secretKey",
+          label: "Secret key",
+          required: true,
+          present: true,
+        },
+        {
+          key: "webhookSecret",
+          label: "Webhook secret",
+          required: true,
+          present: true,
+        },
+      ]);
+      const serialized = JSON.stringify(stripe);
+      expect(serialized).not.toContain("sk_test_51NxExample");
+      expect(serialized).not.toContain("whsec_51NxExample");
+    });
+
+    it("reports a Stripe row with mixed test/live keys as not ready", async () => {
+      await createStripeIntegration({
+        config: { publishableKey: "pk_live_51NxExample" },
+        secrets: {
+          secretKey: "sk_test_51NxExample",
+          webhookSecret: "whsec_51NxExample",
+        },
+      });
+
+      const result = await caller.getMany();
+      const stripe = result.find(
+        (integration) => integration.provider === INTEGRATION_PROVIDER_STRIPE,
+      );
+
+      expect(stripe?.canEnable).toBe(false);
     });
   });
 
@@ -608,6 +686,178 @@ describe("integrationsRouter", () => {
       expect(after.config).toEqual(gtmConfig);
       expect(after.secretKeys).toEqual([]);
     });
+
+    it("creates and enables a complete Stripe integration", async () => {
+      const updated = await caller.update({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        config: stripeConfig,
+        secrets: stripeSecrets,
+        isEnabled: true,
+      });
+
+      integrationIds.push(
+        (await db.integration.findFirstOrThrow({
+          where: { provider: INTEGRATION_PROVIDER_STRIPE },
+        })).id,
+      );
+
+      expect(updated).toMatchObject({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        isEnabled: true,
+        canEnable: true,
+        hasConnectionTest: false,
+        config: stripeConfig,
+      });
+      expect(updated.secrets).toEqual([
+        {
+          key: "secretKey",
+          label: "Secret key",
+          required: true,
+          present: true,
+        },
+        {
+          key: "webhookSecret",
+          label: "Webhook secret",
+          required: true,
+          present: true,
+        },
+      ]);
+      expect(JSON.stringify(updated)).not.toContain("sk_test_51NxExample");
+    });
+
+    it("normalises whitespace around the Stripe keys", async () => {
+      const updated = await caller.update({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        config: { publishableKey: "  pk_test_51NxExample  " },
+        secrets: {
+          secretKey: "  sk_test_51NxExample  ",
+          webhookSecret: "  whsec_51NxExample  ",
+        },
+        isEnabled: true,
+      });
+
+      integrationIds.push(
+        (await db.integration.findFirstOrThrow({
+          where: { provider: INTEGRATION_PROVIDER_STRIPE },
+        })).id,
+      );
+
+      expect(updated.config).toEqual(stripeConfig);
+      const row = await db.integration.findFirstOrThrow({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      expect(decryptIntegrationSecrets(row.secretEncrypted)).toEqual(
+        stripeSecrets,
+      );
+    });
+
+    it("rejects a Stripe publishable key in the wrong shape", async () => {
+      await expect(
+        caller.update({
+          provider: INTEGRATION_PROVIDER_STRIPE,
+          config: { publishableKey: "pk_prod_51NxExample" },
+          secrets: stripeSecrets,
+        }),
+      ).rejects.toThrow(/invalid configuration/i);
+
+      const row = await db.integration.findFirst({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      expect(row).toBeNull();
+    });
+
+    it("rejects a Stripe secret key in the wrong shape", async () => {
+      await expect(
+        caller.update({
+          provider: INTEGRATION_PROVIDER_STRIPE,
+          config: stripeConfig,
+          secrets: { secretKey: "not-a-key", webhookSecret: "whsec_51NxExample" },
+        }),
+      ).rejects.toThrow(/invalid credentials/i);
+    });
+
+    it("rejects enabling Stripe when a required secret is missing", async () => {
+      await expect(
+        caller.update({
+          provider: INTEGRATION_PROVIDER_STRIPE,
+          config: stripeConfig,
+          secrets: { secretKey: "sk_test_51NxExample" },
+          isEnabled: true,
+        }),
+      ).rejects.toThrow(/required configuration or credentials/i);
+
+      const row = await db.integration.findFirst({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      expect(row).toBeNull();
+    });
+
+    it("rejects enabling Stripe when the publishable and secret keys are in different modes", async () => {
+      await expect(
+        caller.update({
+          provider: INTEGRATION_PROVIDER_STRIPE,
+          config: { publishableKey: "pk_live_51NxExample" },
+          secrets: stripeSecrets,
+          isEnabled: true,
+        }),
+      ).rejects.toThrow(/required configuration or credentials/i);
+
+      const row = await db.integration.findFirst({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      expect(row).toBeNull();
+    });
+
+    it("keeps a stored Stripe secret when the update field is blank", async () => {
+      await createStripeIntegration({
+        isEnabled: true,
+        secrets: { secretKey: "sk_test_OldKey", webhookSecret: "whsec_OldSecret" },
+      });
+
+      const updated = await caller.update({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        config: stripeConfig,
+        secrets: { secretKey: "", webhookSecret: "" },
+      });
+
+      expect(updated.isEnabled).toBe(true);
+      const row = await db.integration.findFirstOrThrow({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      expect(decryptIntegrationSecrets(row.secretEncrypted)).toEqual({
+        secretKey: "sk_test_OldKey",
+        webhookSecret: "whsec_OldSecret",
+      });
+    });
+
+    it("records Stripe configuration and secret presence in the audit payload without secret values", async () => {
+      await caller.update({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        config: stripeConfig,
+        secrets: stripeSecrets,
+        isEnabled: true,
+      });
+
+      const row = await db.integration.findFirstOrThrow({
+        where: { provider: INTEGRATION_PROVIDER_STRIPE },
+      });
+      integrationIds.push(row.id);
+
+      const activity = await db.administrativeActivity.findFirstOrThrow({
+        where: {
+          targetType: "INTEGRATION",
+          action: "INTEGRATION_CREATED",
+          targetId: row.id,
+        },
+      });
+      activityIds.push(activity.id);
+
+      const after = activity.after as Record<string, unknown>;
+      expect(after.config).toEqual(stripeConfig);
+      expect(after.secretKeys).toEqual(["secretKey", "webhookSecret"]);
+      expect(JSON.stringify(after)).not.toContain("sk_test_51NxExample");
+      expect(JSON.stringify(after)).not.toContain("whsec_51NxExample");
+    });
   });
 
   describe("setEnabled", () => {
@@ -745,6 +995,43 @@ describe("integrationsRouter", () => {
       await expect(
         caller.setEnabled({
           provider: INTEGRATION_PROVIDER_GTM,
+          isEnabled: true,
+        }),
+      ).rejects.toThrow(/required configuration or credentials/i);
+
+      const reloaded = await db.integration.findUniqueOrThrow({
+        where: { id: integration.id },
+      });
+      expect(reloaded.isEnabled).toBe(false);
+    });
+
+    it("enables a configured Stripe integration", async () => {
+      const integration = await createStripeIntegration({ isEnabled: false });
+
+      await caller.setEnabled({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        isEnabled: true,
+      });
+
+      const reloaded = await db.integration.findUniqueOrThrow({
+        where: { id: integration.id },
+      });
+      expect(reloaded.isEnabled).toBe(true);
+    });
+
+    it("rejects enabling Stripe with mixed test/live keys", async () => {
+      const integration = await createStripeIntegration({
+        isEnabled: false,
+        config: { publishableKey: "pk_live_51NxExample" },
+        secrets: {
+          secretKey: "sk_test_51NxExample",
+          webhookSecret: "whsec_51NxExample",
+        },
+      });
+
+      await expect(
+        caller.setEnabled({
+          provider: INTEGRATION_PROVIDER_STRIPE,
           isEnabled: true,
         }),
       ).rejects.toThrow(/required configuration or credentials/i);
@@ -916,6 +1203,28 @@ describe("integrationsRouter", () => {
       });
 
       expect(revalidateContent).toHaveBeenCalledWith("settings");
+    });
+
+    it("revalidates when Stripe is saved and when it is toggled", async () => {
+      await caller.update({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        config: stripeConfig,
+        secrets: stripeSecrets,
+      });
+      integrationIds.push(
+        (await db.integration.findFirstOrThrow({
+          where: { provider: INTEGRATION_PROVIDER_STRIPE },
+        })).id,
+      );
+
+      expect(revalidateContent).toHaveBeenCalledWith("settings");
+
+      await caller.setEnabled({
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        isEnabled: true,
+      });
+
+      expect(revalidateContent).toHaveBeenCalledTimes(2);
     });
 
     it("does not revalidate when an admin-only integration is saved", async () => {

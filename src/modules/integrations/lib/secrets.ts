@@ -33,6 +33,34 @@ export function decryptIntegrationSecrets(encrypted: string): Record<string, str
 }
 
 /**
+ * Drop empty values from a decrypted secrets object. Keeping the filter in one
+ * place makes "present" mean the same thing to the resolver, the admin
+ * projection and the public readiness read.
+ */
+export function presentIntegrationSecrets(
+  secrets: Record<string, string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(secrets).filter(([, value]) => value.length > 0),
+  );
+}
+
+/**
+ * Name the non-empty secrets stored on an Integration row without exposing
+ * their values. Used by the public readiness read, which must know that a
+ * required credential is present but never needs the credential itself.
+ */
+export function readIntegrationSecretKeys(encrypted: string): string[] {
+  try {
+    return Object.keys(
+      presentIntegrationSecrets(decryptIntegrationSecrets(encrypted)),
+    );
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Apply an update payload to the current secrets object with explicit
  * semantics:
  * - absent or blank field → keep current value

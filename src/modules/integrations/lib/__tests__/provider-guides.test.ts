@@ -45,4 +45,18 @@ describe("provider setup guides", () => {
     expect(text).toContain("Consent Mode");
     expect(text).toMatch(/Iubenda/i);
   });
+
+  it("tells the admin everything Stripe requires for a hosted checkout", () => {
+    const guide = PROVIDER_SETUP_GUIDES.stripe;
+    expect(guide).not.toBeNull();
+
+    const text = JSON.stringify(guide);
+    expect(text).toContain("pk_test_");
+    expect(text).toContain("sk_test_");
+    expect(text).toContain("whsec_");
+    expect(text).toContain("/api/webhooks/stripe/");
+    expect(text).toContain("checkout.session.completed");
+    expect(text).toMatch(/hosted checkout/i);
+    expect(text).toMatch(/test or live mode/i);
+  });
 });

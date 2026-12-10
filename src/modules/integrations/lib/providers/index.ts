@@ -2,6 +2,7 @@ import type { IntegrationProvider } from "../constants";
 import { gtmIntegrationDescriptor } from "./gtm";
 import { iubendaIntegrationDescriptor } from "./iubenda";
 import { resendIntegrationDescriptor } from "./resend";
+import { stripeIntegrationDescriptor } from "./stripe";
 import type {
   IntegrationProviderDescriptor,
   IntegrationSecretPresence,
@@ -16,6 +17,7 @@ export const INTEGRATION_DESCRIPTORS = {
   resend: resendIntegrationDescriptor,
   iubenda: iubendaIntegrationDescriptor,
   gtm: gtmIntegrationDescriptor,
+  stripe: stripeIntegrationDescriptor,
 } satisfies Record<IntegrationProvider, IntegrationProviderDescriptor>;
 
 export function getIntegrationDescriptor(

@@ -1,6 +1,7 @@
 import type { IntegrationProvider } from "./constants";
 import type { GtmConfig } from "./providers/gtm-config";
 import type { IubendaConfig } from "./providers/iubenda-config";
+import type { StripeConfig } from "./providers/stripe-config";
 import type { IntegrationSecretPresence } from "./providers/types";
 
 /** Read-only projection of an integration row returned by the router. */
@@ -23,8 +24,14 @@ export type ResendIntegrationSecrets = {
   webhookSecret?: string;
 };
 
+export type StripeIntegrationSecrets = {
+  secretKey: string;
+  webhookSecret: string;
+};
+
 export type IntegrationSecretsByProvider = {
   resend: ResendIntegrationSecrets;
+  stripe: StripeIntegrationSecrets;
   /** Iubenda has no credentials; resolving secrets for it is a programming error. */
   iubenda: Record<string, never>;
   /** Google Tag Manager has no credentials; only a public container id. */
@@ -38,6 +45,7 @@ export type IntegrationPublicConfigByProvider = {
   resend: Record<string, unknown>;
   iubenda: IubendaConfig;
   gtm: GtmConfig;
+  stripe: StripeConfig;
 };
 
 export type IntegrationPublicConfig<P extends IntegrationProvider> =

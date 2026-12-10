@@ -5,6 +5,7 @@ import type { IntegrationProviderDescriptor } from "@/modules/integrations/lib/p
 import { gtmIntegrationDescriptor } from "@/modules/integrations/lib/providers/gtm";
 import { iubendaIntegrationDescriptor } from "@/modules/integrations/lib/providers/iubenda";
 import { resendIntegrationDescriptor } from "@/modules/integrations/lib/providers/resend";
+import { stripeIntegrationDescriptor } from "@/modules/integrations/lib/providers/stripe";
 
 import { testResendConnection } from "./lib/test-resend";
 
@@ -20,6 +21,7 @@ const SERVER_DESCRIPTORS = {
   },
   iubenda: iubendaIntegrationDescriptor,
   gtm: gtmIntegrationDescriptor,
+  stripe: stripeIntegrationDescriptor,
 } satisfies Record<IntegrationProvider, IntegrationProviderDescriptor>;
 
 export function getServerIntegrationDescriptor(
