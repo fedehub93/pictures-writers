@@ -1381,6 +1381,10 @@ model Purchase {
   product   ProductRoot @relation(fields: [productId], references: [id])
   productId String
 
+  /// Stripe Checkout session id. The uniqueness constraint is the webhook's
+  /// idempotency key: legacy rows keep it null.
+  stripeSessionId String? @unique
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
