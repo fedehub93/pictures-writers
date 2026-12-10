@@ -15,13 +15,14 @@ const ROOT = process.cwd();
 const PUBLIC_ENV = /\bNEXT_PUBLIC_[A-Z0-9_]+\b/g;
 
 /**
- * Stripe's keys come from the `stripe` Integration row at request time. A
- * `process.env.STRIPE_*` read in shipped source would reintroduce a second
- * source of truth (ADR 0023) and, for the publishable key, a per-Installation
- * value baked into the image.
+ * Stripe's keys come from the `stripe` Integration row at request time. Any
+ * reference to the old environment names in shipped source would reintroduce a
+ * second source of truth (ADR 0023) and, for the publishable key, a
+ * per-Installation value baked into the image. The word boundaries keep the
+ * `STRIPE_WEBHOOK_SECRET_MESSAGE` constant out of the match.
  */
-const STRIPE_ENV = /process\.env(?:\.|\[\s*["'`])STRIPE_[A-Z0-9_]/;
-
+const STRIPE_ENV_VALUE =
+  /\bSTRIPE_(?:API_KEY|WEBHOOK_SECRET|PUBLISHABLE_KEY)\b/;
 
 function collectSource(directory: string): string[] {
   if (!existsSync(directory)) return [];
@@ -56,7 +57,7 @@ function relative(file: string): string {
   return path.relative(ROOT, file);
 }
 
-describe("no per-Installation public environment variable", () => {
+describe("no per-Installation value in the environment", () => {
   it("reads no NEXT_PUBLIC_* value in shipped source", () => {
     const offenders = SOURCE_FILES.flatMap((file) => {
       const source = readFileSync(file, "utf8");
@@ -68,11 +69,24 @@ describe("no per-Installation public environment variable", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("reads no Stripe value from the environment in shipped source", () => {
+  it("names no Stripe environment variable in shipped source", () => {
     const offenders = SOURCE_FILES.filter((file) =>
-      STRIPE_ENV.test(readFileSync(file, "utf8")),
+      STRIPE_ENV_VALUE.test(readFileSync(file, "utf8")),
     ).map(relative);
 
     expect(offenders).toEqual([]);
+  });
+
+  it("catches every form of a Stripe environment read", () => {
+    const sources = [
+      "const key = process.env.STRIPE_API_KEY;",
+      'const key = process.env["STRIPE_WEBHOOK_SECRET"];',
+      "const { STRIPE_PUBLISHABLE_KEY } = process.env;",
+      "const key = env.STRIPE_API_KEY;",
+    ];
+
+    for (const source of sources) {
+      expect(STRIPE_ENV_VALUE.test(source)).toBe(true);
+    }
   });
 });
