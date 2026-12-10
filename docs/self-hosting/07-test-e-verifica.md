@@ -203,16 +203,9 @@ Ripeti almeno le sezioni 1–8 dopo la fase C (database locale).
 - [x] Download ebook funzionante.
 - [x] Accesso al contenuto sbloccato.
 
-### 8.3 Checkout embedded
-
-- [x] Il form embedded si carica.
-- [x] `return_url` corretto.
-- [x] Pagamento completato.
-- [x] Webhook e `Purchase` creati.
-
 > **In produzione Stripe è live:** non usare la carta 4242. Crea un prodotto di test da €1, acquista, verifica e rimborsa. Oppure configura chiavi/test webhook su staging. Non testare con importi reali alti.
 
-### 8.4 Webhook
+### 8.3 Webhook
 
 ```bash
 # Verifica che l'endpoint risponda (senza firma valida otterrai 400, è normale)
@@ -221,7 +214,7 @@ curl -i -X POST https://<DOMAIN>/api/webhooks/stripe/ -H "Content-Type: applicat
 
 - [x] Stripe Dashboard mostra l'endpoint come **Enabled**.
 - [x] Gli eventi recenti hanno risposta **200**.
-- [x] Il signing secret corrisponde a `STRIPE_WEBHOOK_SECRET`.
+- [x] Il signing secret in **Admin → Integrations → Stripe** corrisponde a quello dell'endpoint.
 
 ---
 

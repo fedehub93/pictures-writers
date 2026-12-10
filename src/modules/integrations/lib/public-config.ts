@@ -8,6 +8,7 @@ import {
   getCachedIntegrationPublicConfig,
   setCachedIntegrationPublicConfig,
 } from "./resolution-cache";
+import { readIntegrationSecretKeys } from "./secrets";
 import type { IntegrationPublicConfig } from "./types";
 
 type PublicConfigUnavailableReason =
@@ -90,9 +91,17 @@ export async function resolveIntegrationPublicConfig<
     const descriptor = getIntegrationDescriptor(provider);
     const parsed = descriptor.configSchema.safeParse(row.config ?? {});
 
+    // A provider that declares secret fields is only ready when the required
+    // credentials are also stored. Only the key names are read: the public
+    // configuration never carries a secret value.
+    const secretKeys =
+      descriptor.secretFields.length > 0
+        ? readIntegrationSecretKeys(row.secretEncrypted)
+        : [];
+
     if (
       !parsed.success ||
-      !descriptor.isReady({ config: parsed.data, secretKeys: [] })
+      !descriptor.isReady({ config: parsed.data, secretKeys })
     ) {
       return unavailable(provider, "incomplete");
     }

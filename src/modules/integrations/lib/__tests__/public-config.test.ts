@@ -5,6 +5,7 @@ import { db } from "@/shared/lib/db";
 import {
   INTEGRATION_PROVIDER_GTM,
   INTEGRATION_PROVIDER_IUBENDA,
+  INTEGRATION_PROVIDER_STRIPE,
   encryptIntegrationSecrets,
   resolveIntegrationPublicConfig,
   withIntegrationResolutionCache,
@@ -20,11 +21,22 @@ const completeConfig = {
 
 const completeGtmConfig = { containerId: "GTM-ABC1234" };
 
+const completeStripeConfig = { publishableKey: "pk_test_51NxExample" };
+
+const completeStripeSecrets = {
+  secretKey: "sk_test_51NxExample",
+  webhookSecret: "whsec_51NxExample",
+};
+
 async function resetIntegrations() {
   await db.integration.deleteMany({
     where: {
       provider: {
-        in: [INTEGRATION_PROVIDER_IUBENDA, INTEGRATION_PROVIDER_GTM],
+        in: [
+          INTEGRATION_PROVIDER_IUBENDA,
+          INTEGRATION_PROVIDER_GTM,
+          INTEGRATION_PROVIDER_STRIPE,
+        ],
       },
     },
   });
@@ -54,6 +66,26 @@ async function createGtmRow(overrides: {
       isEnabled: overrides.isEnabled ?? true,
       config: overrides.config ?? completeGtmConfig,
       secretEncrypted: encryptIntegrationSecrets({}),
+    },
+  });
+}
+
+async function createStripeRow(overrides: {
+  isEnabled?: boolean;
+  config?: Record<string, unknown>;
+  secrets?: Record<string, string> | null;
+  secretEncrypted?: string;
+} = {}) {
+  return db.integration.create({
+    data: {
+      provider: INTEGRATION_PROVIDER_STRIPE,
+      isEnabled: overrides.isEnabled ?? true,
+      config: overrides.config ?? completeStripeConfig,
+      secretEncrypted:
+        overrides.secretEncrypted ??
+        encryptIntegrationSecrets(
+          overrides.secrets ?? completeStripeSecrets,
+        ),
     },
   });
 }
@@ -203,6 +235,93 @@ describe("resolveIntegrationPublicConfig", () => {
 
       await expect(
         resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_GTM),
+      ).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("Stripe", () => {
+    it("returns the publishable key for an enabled, complete row", async () => {
+      await createStripeRow();
+
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+      ).resolves.toEqual(completeStripeConfig);
+    });
+
+    it("never returns a stored secret", async () => {
+      await createStripeRow();
+
+      const config = await resolveIntegrationPublicConfig(
+        INTEGRATION_PROVIDER_STRIPE,
+      );
+
+      expect(JSON.stringify(config)).not.toContain("sk_test_51NxExample");
+      expect(JSON.stringify(config)).not.toContain("whsec_51NxExample");
+    });
+
+    it("returns null when the integration row is missing, without logging", async () => {
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+      ).resolves.toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("returns null when the integration is disabled, without logging", async () => {
+      await createStripeRow({ isEnabled: false });
+
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+      ).resolves.toBeNull();
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it("returns null when the publishable key is missing and logs it", async () => {
+      await createStripeRow({ config: {} });
+
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+      ).resolves.toBeNull();
+      expect(JSON.parse(warn.mock.calls[0][0] as string)).toEqual({
+        area: "integrations",
+        event: "public_config_unavailable",
+        provider: INTEGRATION_PROVIDER_STRIPE,
+        reason: "incomplete",
+      });
+    });
+
+    it.each([["secretKey"], ["webhookSecret"]])(
+      "returns null when the required secret %s is missing",
+      async (missing) => {
+        const secrets = { ...completeStripeSecrets } as Record<string, string>;
+        delete secrets[missing];
+        await createStripeRow({ secrets });
+
+        await expect(
+          resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+        ).resolves.toBeNull();
+        expect(warn).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("returns null instead of throwing when the secrets cannot be read", async () => {
+      await createStripeRow({
+        secretEncrypted: "enc:v1:primary:not-valid-base64!!!",
+      });
+
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+      ).resolves.toBeNull();
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns null instead of throwing when the read fails", async () => {
+      vi.spyOn(db.integration, "findUnique").mockRejectedValueOnce(
+        new Error("database unavailable"),
+      );
+
+      await expect(
+        resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
       ).resolves.toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
     });

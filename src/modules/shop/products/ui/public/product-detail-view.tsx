@@ -1,5 +1,8 @@
 import { getSettings } from "@/data/settings";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { INTEGRATION_PROVIDER_STRIPE } from "@/modules/integrations/lib/constants";
+import { resolveIntegrationPublicConfig } from "@/modules/integrations/lib/public-config";
+import { withIntegrationResolutionCache } from "@/modules/integrations/lib/resolution-cache";
 
 import { ProductJsonLd } from "./json-ld/product";
 import { BreadcrumbListJsonLd } from "@/app/(home)/_components/seo/json-ld/breadcrumb-list";
@@ -28,6 +31,15 @@ interface ProductDetailViewProps {
 
 export const ProductDetailView = async ({ product }: ProductDetailViewProps) => {
   const { siteUrl, siteShopUrl, siteName } = await getSettings();
+
+  // Resolved once on the server and passed to both PAID call-to-action
+  // surfaces. The public read is fail-open: absent, disabled or incomplete
+  // Stripe renders the explanation instead of the buy action, and the product
+  // page still renders.
+  const stripeConfig = await withIntegrationResolutionCache(() =>
+    resolveIntegrationPublicConfig(INTEGRATION_PROVIDER_STRIPE),
+  );
+  const checkoutAvailable = stripeConfig !== null;
 
   if (!product.category) {
     return null;
@@ -163,6 +175,7 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
             data={product.metadata}
             reviews={product.reviews}
             faqs={product.faqs}
+            checkoutAvailable={checkoutAvailable}
           />
         )}
         {isServiceMetadata(product.metadata) && (
@@ -176,6 +189,7 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
             acquisitionMode={product.acquisitionMode}
             data={product.metadata}
             faqs={product.faqs}
+            checkoutAvailable={checkoutAvailable}
           />
         )}
       </div>

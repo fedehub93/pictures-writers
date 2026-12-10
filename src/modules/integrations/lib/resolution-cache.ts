@@ -24,9 +24,15 @@ const publicConfigCache = new AsyncLocalStorage<
   Map<IntegrationProvider, PublicConfig>
 >();
 
+const serverClientCache = new AsyncLocalStorage<
+  Map<IntegrationProvider, unknown>
+>();
+
 export function withIntegrationResolutionCache<T>(fn: () => T): T {
   return resolutionCache.run(new Map(), () =>
-    publicConfigCache.run(new Map(), fn),
+    publicConfigCache.run(new Map(), () =>
+      serverClientCache.run(new Map(), fn),
+    ),
   );
 }
 
@@ -64,4 +70,22 @@ export function setCachedIntegrationPublicConfig(
   config: PublicConfig,
 ): void {
   publicConfigCache.getStore()?.set(provider, config);
+}
+
+/**
+ * Per-request memo for a provider's constructed server client, such as the
+ * Stripe SDK client. The cache is generic so this module never imports a
+ * provider SDK.
+ */
+export function getCachedIntegrationServerClient<T>(
+  provider: IntegrationProvider,
+): T | undefined {
+  return serverClientCache.getStore()?.get(provider) as T | undefined;
+}
+
+export function setCachedIntegrationServerClient<T>(
+  provider: IntegrationProvider,
+  client: T,
+): void {
+  serverClientCache.getStore()?.set(provider, client);
 }

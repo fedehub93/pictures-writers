@@ -15,7 +15,7 @@ Riferimento completo per Coolify. Nessun valore reale è incluso: usa il passwor
    - **Runtime**: available / not available;
    - **Locked** per i segreti (impedisce la copia accidentale).
 4. Salva.
-5. Se hai cambiato una variabile **build-time** o una `NEXT_PUBLIC_*`: **Deploy** (rebuild).
+5. Se hai cambiato una variabile **build-time**: **Deploy** (rebuild).
 6. Se hai cambiato solo una variabile **runtime**: **Restart**.
 
 > Coolify, di default, rende una variabile disponibile sia in build sia a runtime. Va bene per la maggior parte dei casi. Per i segreti non necessari in build, restringi lo scope.
@@ -26,8 +26,7 @@ Riferimento completo per Coolify. Nessun valore reale è incluso: usa il passwor
 
 - **Niente slash finale** in `BETTER_AUTH_URL` e in `Settings.siteUrl`: il codice costruisce URL come `${canonical}/shop/...`, e uno slash finale produrrebbe `//`.
 - L'URL canonico del sito è un valore del database (`Settings.siteUrl`), non una variabile d'ambiente: link nelle email, checkout e controllo indirizzi lo leggono a runtime.
-- Resta una sola `NEXT_PUBLIC_*`: la publishable key di Stripe, in attesa della sua Integration. Le `NEXT_PUBLIC_*` sono **pubbliche** e vengono **inlined** nel bundle: chiunque può vederle. Non metterci segreti.
-- Cambiare una `NEXT_PUBLIC_*` richiede un **nuovo build**, non un semplice restart.
+- Non resta alcuna `NEXT_PUBLIC_*`: l'URL canonico, le chiavi Stripe e il container GTM vivono nel database (settings e `Integration`) e si leggono a runtime (ADR 0023, ADR 0036). La site key di reCAPTCHA resta per ora una variabile letta dal server, non cotta nel bundle, fino alla sua Integration (§3.7).
 - `DATABASE_URL` serve anche in build (Prisma + prerender).
 - Non committare `.env`, `.env.production`, `.env.local`.
 - Non incollare segreti in chat, issue, log o screenshot.
@@ -95,13 +94,12 @@ openssl rand -base64 32
 
 > Senza queste chiavi, un backup del DB non basta a recuperare le credenziali delle integrazioni. Vanno conservate **insieme** al backup. Vedi `docs/integrations-runbook.md`.
 
-### 3.5 Stripe
+### 3.5 Stripe (Integration)
 
-| Variabile | Esempio | Build | Runtime | Segreta | Note |
-|---|---|:---:|:---:|:---:|---|
-| `STRIPE_API_KEY` | `sk_live_...` | ❌ | ✅ | ✅ | Server |
-| `STRIPE_WEBHOOK_SECRET` | `whsec_...` | ❌ | ✅ | ✅ | Deve corrispondere all'endpoint |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | `pk_live_...` | ✅ | ✅ | ❌ | Pubblica |
+Stripe non è una variabile d'ambiente. Publishable key, secret key e webhook signing secret si
+configurano da **Admin → Integrations → Stripe**, con i segreti cifrati da
+`SECRETS_ENCRYPTION_KEY`; il checkout e il webhook li leggono dalla riga `Integration` a ogni
+richiesta. Cambiarli è un salvataggio nel backoffice, non un deploy.
 
 ### 3.6 Email
 
@@ -158,10 +156,9 @@ nell'immagine.
 > Questo è il `.env` di un container dell'immagine. Il compose canonico
 > (`docker-compose.yml`) non lo incolla così: legge `installation.env` e deriva `DATABASE_URL` dalle
 > `POSTGRES_*` della sua PostgreSQL. Vedi `installation.env.example` e
-> `docs/installations/compose-contract.md`. L'applicazione Nixpacks ancora in produzione fino al
-> cutover ha in più le chiavi Stripe/reCAPTCHA in ambiente. La publishable key di Stripe è ancora
-> cotta nel bundle e sparirà con la sua Integration; la site key di reCAPTCHA e i segreti sono letti
-> dal server.
+> `docs/installations/compose-contract.md`. Le credenziali Stripe non compaiono qui: vivono
+> nell'Integration (vedi §3.5). La site key di reCAPTCHA e i suoi segreti sono ancora letti dal
+> server fino alla sua Integration.
 
 ```dotenv
 TZ=Europe/Rome
@@ -209,7 +206,7 @@ docker exec <APP_CONTAINER> printenv | sort | grep -E \
   '^(NODE_ENV|PORT|HOSTNAME|TZ|BETTER_AUTH_URL|DATABASE_URL|RECAPTCHA_SITE_KEY|NEXT_SERVER_ACTIONS_ENCRYPTION_KEY)='
 ```
 
-Per le variabili `NEXT_PUBLIC_*`, ricorda che il valore usato dal browser è quello **al momento del build**. Se hai cambiato la variabile ma non hai rideployato, il browser usa ancora il vecchio valore.
+Non esistono variabili `NEXT_PUBLIC_*`: il bundle non dipende da un valore deciso al build.
 
 ---
 
@@ -224,4 +221,4 @@ Per le variabili `NEXT_PUBLIC_*`, ricorda che il valore usato dal browser è que
 | Integrazioni "not configured" | credenziali nel DB, non env | Admin → Integrations |
 | Webhook 400 | secret errato | Copia il signing secret corretto |
 | `Failed to find Server Action` | chiave cambiata tra build | Chiave stabile + redeploy |
-| Variabile visibile nel bundle | è `NEXT_PUBLIC_*` | Non metterci segreti |
+| Valore per-Installazione nel bundle | era una `NEXT_PUBLIC_*` | Spostalo nell'Integration o nelle impostazioni: oggi non ne resta nessuna |

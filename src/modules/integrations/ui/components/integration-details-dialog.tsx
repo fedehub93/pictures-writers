@@ -3,13 +3,16 @@
 import "client-only";
 
 import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
-import { Badge } from "@/shared/ui/badge";
 import { Separator } from "@/shared/ui/separator";
 import type { IntegrationListItem } from "@/modules/integrations/lib";
 import { getIntegrationDescriptor } from "@/modules/integrations/lib/providers";
 
 import { ProviderSetupChecklist } from "./provider-setup-guide";
-import { CredentialStatusList, TestStatus } from "./integration-status";
+import {
+  CredentialStatusList,
+  IntegrationStatusBadge,
+  TestStatus,
+} from "./integration-status";
 
 interface IntegrationDetailsDialogProps {
   integration: IntegrationListItem;
@@ -33,9 +36,7 @@ export const IntegrationDetailsDialog = ({
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium">Status</span>
-            <Badge variant={integration.isEnabled ? "default" : "secondary"}>
-              {integration.isEnabled ? "Enabled" : "Disabled"}
-            </Badge>
+            <IntegrationStatusBadge integration={integration} />
           </div>
 
           <CredentialStatusList integration={integration} />

@@ -55,10 +55,11 @@ produzione per aggirare il problema.
 
 ### `BetterAuthError: You are using the default secret` / `Neither apiKey nor config.authenticator`
 
-**Causa:** mancano i placeholder di build del `Dockerfile` (`BETTER_AUTH_SECRET`,
-`STRIPE_API_KEY`). Next valuta i singleton durante la raccolta delle route, prima di servire.
+**Causa:** manca il placeholder di build `BETTER_AUTH_SECRET` nel `Dockerfile`. Next valuta il
+singleton dell'autenticazione durante la raccolta delle route, prima di servire. Il client Stripe
+non è più costruito al caricamento del modulo: non serve alcun placeholder per le sue chiavi.
 
-**Rimedio:** ripristina gli `ENV` build-only nel builder. Non sono valori usati a runtime.
+**Rimedio:** ripristina l'`ENV` build-only nel builder. Non è un valore usato a runtime.
 
 ### `Killed` / exit code 137 / `JavaScript heap out of memory`
 
@@ -238,7 +239,9 @@ Non usare `migrate reset` in produzione.
 
 **Causa:** in Coolify una variabile può essere marcata **Locked** per impedirne la copia accidentale; il valore resta disponibile al container ma non è leggibile dalla UI.
 
-**Rimedio:** recuperala dal password manager o dal provider (Stripe, Resend, ecc.) e ruotala se il valore è perso. Vedi `appendice-a-variabili-ambiente.md`.
+**Rimedio:** recuperala dal password manager o dal provider e ruotala se il valore è perso. Le
+credenziali delle integrazioni (Stripe, Resend) non sono variabili Coolify: si reinseriscono da
+**Admin → Integrations**. Vedi `appendice-a-variabili-ambiente.md`.
 
 ---
 
@@ -311,7 +314,7 @@ IP origine errato o firewall che blocca Cloudflare. Verifica A record e porte 80
 
 ### Webhook 400
 
-- `STRIPE_WEBHOOK_SECRET` errato.
+- Il webhook signing secret in **Admin → Integrations → Stripe** è diverso da quello dell'endpoint.
 - Body modificato (non dovrebbe accadere con Traefik).
 - Endpoint URL sbagliato.
 
@@ -322,6 +325,17 @@ IP origine errato o firewall che blocca Cloudflare. Verifica A record e porte 80
 - `sendWebinarPurchaseEmail` fallisce.
 
 **Rimedio:** log app + Stripe Dashboard → eventi → retry.
+
+### Webhook 503
+
+- L'Integration Stripe non è configurata, è disabilitata o è incompleta. Nei log compare
+  `stripe_unavailable` con il motivo; completala nel backoffice e Stripe ritenterà da solo.
+
+### Checkout: il pulsante di acquisto non compare
+
+Il prodotto è PAID ma Stripe non è abilitato e completo: la pagina mostra la spiegazione al posto
+del pulsante. Configura l'Integration (publishable key, secret key e webhook secret nella stessa
+modalità test/live) e abilitala.
 
 ### Checkout: `success_url` sbagliato
 

@@ -91,7 +91,6 @@ Data: ________  Operatore: ________  Dominio: ________  VPS IP: ________
 
 - [ ] Home, blog, articolo, pagina Puck.
 - [ ] Shop, prodotto, checkout hosted.
-- [ ] Checkout embedded.
 - [ ] Login/logout/reset password.
 - [ ] Admin: post, pagina, prodotto, categoria, tag.
 - [ ] Scheduling + endpoint scheduler.

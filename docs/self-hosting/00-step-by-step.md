@@ -52,7 +52,7 @@ Fatto:
 
 Da chiudere (non bloccano la fase 1):
 
-- [ ] Confermare di avere i valori reali di `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY` e delle altre env necessarie (Stripe, Resend, ecc.) nel password manager.
+- [ ] Confermare di avere i valori reali di `SECRETS_ENCRYPTION_KEY`, `BETTER_AUTH_SECRET`, `AUTOMATION_CREDENTIALS_KEY` e delle altre env necessarie nel password manager; le credenziali Stripe e Resend vivono nell'Integration, non nell'ambiente.
 - [x] TTL DNS lasciato a **900 s** (nessuna modifica prima del cutover).
 - [x] Backup schedulato configurato e primo dump scaricato dal bucket sul PC, su attestazione dell'operatore (2026-12-01).
 
@@ -214,7 +214,7 @@ Obiettivo: dimostrare che **tutte** le funzioni operano come su Vercel.
 - [ ] Email inbound + allegati.
 - [ ] Email marketing.
 - [ ] Automazioni (manuale, cron, webhook).
-- [ ] Stripe hosted + embedded + webhook.
+- [ ] Stripe hosted + webhook.
 - [ ] Ads, widget, dashboard.
 - [ ] SEO: sitemap, robots, canonical, JSON-LD.
 - [ ] Backup/restore test.

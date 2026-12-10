@@ -20,10 +20,6 @@
       "clientJsCompressed": 1138552,
       "clientCssCompressed": 35007
     },
-    "/shop/checkout": {
-      "clientJsCompressed": 352064,
-      "clientCssCompressed": 35007
-    },
     "/sign-in": {
       "clientJsCompressed": 418892,
       "clientCssCompressed": 26352

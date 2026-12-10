@@ -4,6 +4,7 @@ import { db } from "@/shared/lib/db";
 
 import {
   INTEGRATION_PROVIDER_RESEND,
+  INTEGRATION_PROVIDER_STRIPE,
   encryptIntegrationSecrets,
   resolveIntegrationSecrets,
   IntegrationResolutionError,
@@ -18,6 +19,35 @@ async function resetIntegrationTable() {
 
 function encryptResendSecrets(secrets: { apiKey?: string; webhookSecret?: string }): string {
   return encryptIntegrationSecrets(secrets);
+}
+
+async function resetStripeIntegration() {
+  await db.integration.deleteMany({
+    where: { provider: INTEGRATION_PROVIDER_STRIPE },
+  });
+}
+
+async function createReadyStripeRow(overrides: {
+  isEnabled?: boolean;
+  config?: Record<string, unknown>;
+  secrets?: Record<string, string>;
+  secretEncrypted?: string;
+} = {}) {
+  return db.integration.create({
+    data: {
+      provider: INTEGRATION_PROVIDER_STRIPE,
+      isEnabled: overrides.isEnabled ?? true,
+      config: overrides.config ?? { publishableKey: "pk_test_51NxExample" },
+      secretEncrypted:
+        overrides.secretEncrypted ??
+        encryptIntegrationSecrets(
+          overrides.secrets ?? {
+            secretKey: "sk_test_51NxExample",
+            webhookSecret: "whsec_51NxExample",
+          },
+        ),
+    },
+  });
 }
 
 describe("resolveIntegrationSecrets", () => {
@@ -154,6 +184,86 @@ describe("integration secrets encryption", () => {
     const encrypted = encryptIntegrationSecrets({ apiKey: "secret" });
 
     expect(encrypted).toMatch(/^enc:v1:primary:/);
+  });
+});
+
+describe("resolveStripeSecrets", () => {
+  const originalPrimaryKey = process.env.SECRETS_ENCRYPTION_KEY;
+
+  beforeEach(async () => {
+    process.env.SECRETS_ENCRYPTION_KEY = "primary-key-0123456789abcdef";
+    await resetStripeIntegration();
+  });
+
+  afterEach(async () => {
+    if (originalPrimaryKey === undefined) {
+      delete process.env.SECRETS_ENCRYPTION_KEY;
+    } else {
+      process.env.SECRETS_ENCRYPTION_KEY = originalPrimaryKey;
+    }
+
+    await resetStripeIntegration();
+  });
+
+  it("reports not configured when no integration row exists", async () => {
+    await expect(
+      resolveIntegrationSecrets(INTEGRATION_PROVIDER_STRIPE),
+    ).rejects.toThrow(/\bStripe\b.*not configured/i);
+  });
+
+  it("returns both secrets from an enabled, complete integration row", async () => {
+    await createReadyStripeRow();
+
+    const secrets = await resolveIntegrationSecrets(
+      INTEGRATION_PROVIDER_STRIPE,
+    );
+
+    expect(secrets).toEqual({
+      secretKey: "sk_test_51NxExample",
+      webhookSecret: "whsec_51NxExample",
+    });
+  });
+
+  it("throws an explicit error when the integration row is disabled", async () => {
+    await createReadyStripeRow({ isEnabled: false });
+
+    await expect(
+      resolveIntegrationSecrets(INTEGRATION_PROVIDER_STRIPE),
+    ).rejects.toThrow(/Stripe integration is disabled/i);
+  });
+
+  it.each([["secretKey"], ["webhookSecret"]])(
+    "throws an explicit error naming the missing %s",
+    async (missing) => {
+      const secrets = {
+        secretKey: "sk_test_51NxExample",
+        webhookSecret: "whsec_51NxExample",
+      } as Record<string, string>;
+      delete secrets[missing];
+      await createReadyStripeRow({ secrets });
+
+      await expect(
+        resolveIntegrationSecrets(INTEGRATION_PROVIDER_STRIPE),
+      ).rejects.toThrow(new RegExp(missing, "i"));
+    },
+  );
+
+  it("throws an explicit error when the publishable key is missing", async () => {
+    await createReadyStripeRow({ config: {} });
+
+    await expect(
+      resolveIntegrationSecrets(INTEGRATION_PROVIDER_STRIPE),
+    ).rejects.toThrow(/incomplete/i);
+  });
+
+  it("throws an explicit error when the ciphertext is malformed", async () => {
+    await createReadyStripeRow({
+      secretEncrypted: "enc:v1:primary:not-valid-base64!!!",
+    });
+
+    await expect(
+      resolveIntegrationSecrets(INTEGRATION_PROVIDER_STRIPE),
+    ).rejects.toThrow(IntegrationResolutionError);
   });
 });
 

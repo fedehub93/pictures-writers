@@ -8,13 +8,21 @@ const ROOT = process.cwd();
 /**
  * A per-Installation value in a `NEXT_PUBLIC_*` variable is baked into the
  * client bundle at build time, so one image cannot serve two Installations
- * with different values. The canonical URL and the reCAPTCHA site key now come
- * from the request (settings and the public layout); the Stripe publishable key
- * is the one value still waiting for its Integration
- * (`.scratch/stripe-integration/spec.md`).
+ * with different values. The canonical URL and the reCAPTCHA site key come
+ * from the request (settings and the public layout), and the Stripe keys come
+ * from the Integration row. There is no exception.
  */
 const PUBLIC_ENV = /\bNEXT_PUBLIC_[A-Z0-9_]+\b/g;
-const PENDING_INTEGRATION = new Set(["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]);
+
+/**
+ * Stripe's keys come from the `stripe` Integration row at request time. Any
+ * reference to the old environment names in shipped source would reintroduce a
+ * second source of truth (ADR 0023) and, for the publishable key, a
+ * per-Installation value baked into the image. The word boundaries keep the
+ * `STRIPE_WEBHOOK_SECRET_MESSAGE` constant out of the match.
+ */
+const STRIPE_ENV_VALUE =
+  /\bSTRIPE_(?:API_KEY|WEBHOOK_SECRET|PUBLISHABLE_KEY)\b/;
 
 function collectSource(directory: string): string[] {
   if (!existsSync(directory)) return [];
@@ -49,17 +57,36 @@ function relative(file: string): string {
   return path.relative(ROOT, file);
 }
 
-describe("no per-Installation public environment variable", () => {
-  it("reads no NEXT_PUBLIC_* value in shipped source except the pending Stripe key", () => {
+describe("no per-Installation value in the environment", () => {
+  it("reads no NEXT_PUBLIC_* value in shipped source", () => {
     const offenders = SOURCE_FILES.flatMap((file) => {
       const source = readFileSync(file, "utf8");
       const names = new Set(source.match(PUBLIC_ENV) ?? []);
 
-      return [...names]
-        .filter((name) => !PENDING_INTEGRATION.has(name))
-        .map((name) => `${relative(file)}: ${name}`);
+      return [...names].map((name) => `${relative(file)}: ${name}`);
     });
 
     expect(offenders).toEqual([]);
+  });
+
+  it("names no Stripe environment variable in shipped source", () => {
+    const offenders = SOURCE_FILES.filter((file) =>
+      STRIPE_ENV_VALUE.test(readFileSync(file, "utf8")),
+    ).map(relative);
+
+    expect(offenders).toEqual([]);
+  });
+
+  it("catches every form of a Stripe environment read", () => {
+    const sources = [
+      "const key = process.env.STRIPE_API_KEY;",
+      'const key = process.env["STRIPE_WEBHOOK_SECRET"];',
+      "const { STRIPE_PUBLISHABLE_KEY } = process.env;",
+      "const key = env.STRIPE_API_KEY;",
+    ];
+
+    for (const source of sources) {
+      expect(STRIPE_ENV_VALUE.test(source)).toBe(true);
+    }
   });
 });

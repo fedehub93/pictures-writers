@@ -37,10 +37,10 @@ un ticket successivo.
 | `DATABASE_URL` | ✅ | Database **usa-e-getta** del build, mai quello di un'Installazione. Serve a `prisma generate`, a `prisma migrate deploy` e al prerender. |
 | `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` | ✅ in CI | Base64 di una chiave AES da 32 byte. È incorporata nell'output e deve restare la stessa tra release e tra container. |
 
-Il Dockerfile fornisce da sé dei placeholder per `STRIPE_API_KEY`, `BETTER_AUTH_SECRET` e
-`BETTER_AUTH_URL`: Next valuta i singleton di `src/lib/stripe.ts` e dell'autenticazione durante la
-raccolta delle route, ma nessuna chiave reale o richiesta esterna serve al build. Nessuno di questi
-placeholder arriva al runtime.
+Il Dockerfile fornisce da sé dei placeholder per `BETTER_AUTH_SECRET` e `BETTER_AUTH_URL`: Next
+valuta il singleton dell'autenticazione durante la raccolta delle route, ma nessuna chiave reale o
+richiesta esterna serve al build. Nessuno di questi placeholder arriva al runtime. Le chiavi Stripe
+non servono al build: il client viene costruito a richiesta dalla riga `Integration`.
 
 ## 3. `.dockerignore`
 

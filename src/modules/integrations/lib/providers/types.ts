@@ -27,6 +27,12 @@ export interface IntegrationSecretPresence {
 export interface IntegrationEnableContext {
   config: Record<string, unknown>;
   secretKeys: readonly string[];
+  /**
+   * Decrypted secret values, supplied only by the server-side admin paths.
+   * The public readiness read never passes them, so a rule must not require
+   * them to declare a provider ready: presence is all the public site knows.
+   */
+  secretValues?: Record<string, string>;
 }
 
 export interface IntegrationProviderFormValues {

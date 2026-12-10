@@ -18,7 +18,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
-import { Badge } from "@/shared/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,7 +28,11 @@ import { Switch } from "@/shared/ui/switch";
 import type { IntegrationListItem } from "@/modules/integrations/lib";
 import { getIntegrationDescriptor } from "@/modules/integrations/lib/providers";
 
-import { CredentialStatusList, TestStatus } from "./integration-status";
+import {
+  CredentialStatusList,
+  IntegrationStatusBadge,
+  TestStatus,
+} from "./integration-status";
 
 interface IntegrationCardProps {
   integration: IntegrationListItem;
@@ -91,11 +94,7 @@ export const IntegrationCard = ({
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">{presentation.name}</CardTitle>
-            <Badge
-              variant={integration.isEnabled ? "default" : "secondary"}
-            >
-              {integration.isEnabled ? "Enabled" : "Disabled"}
-            </Badge>
+            <IntegrationStatusBadge integration={integration} />
           </div>
           <CardDescription>{presentation.description}</CardDescription>
         </div>

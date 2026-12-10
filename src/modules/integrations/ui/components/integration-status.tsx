@@ -2,8 +2,32 @@ import "client-only";
 
 import { CheckCircleIcon, XCircleIcon } from "lucide-react";
 
+import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
 import type { IntegrationListItem } from "@/modules/integrations/lib";
+
+/**
+ * The three actionable states of an Integration: not configured yet, configured
+ * but disabled, and enabled with every required value present ("ready").
+ * "Incomplete" covers an enabled row whose configuration or a required secret
+ * disappeared underneath it.
+ */
+export const IntegrationStatusBadge = ({
+  integration,
+}: {
+  integration: IntegrationListItem;
+}) => {
+  if (integration.isEnabled && integration.canEnable) {
+    return <Badge variant="default">Ready</Badge>;
+  }
+  if (integration.isEnabled) {
+    return <Badge variant="destructive">Incomplete</Badge>;
+  }
+  if (integration.canEnable) {
+    return <Badge variant="secondary">Disabled</Badge>;
+  }
+  return <Badge variant="outline">Not configured</Badge>;
+};
 
 const PresenceDot = ({ present }: { present: boolean }) => (
   <span

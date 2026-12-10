@@ -19,6 +19,7 @@ import {
   encryptIntegrationSecrets,
   getIntegrationSecretPresence,
   parseIntegrationConfig,
+  presentIntegrationSecrets,
   withIntegrationResolutionCache,
   type IntegrationProvider,
   type IntegrationProviderDescriptor,
@@ -49,14 +50,17 @@ const manageProcedure = permissionProcedure(
   PERMISSIONS.INTEGRATIONS_MANAGE,
 ).use(({ next }) => withIntegrationResolutionCache(() => next()));
 
-function decryptSecretKeys(encrypted: string): string[] {
+function decryptSecretEntries(encrypted: string): {
+  keys: string[];
+  values: Record<string, string>;
+} {
   try {
-    const secrets = decryptIntegrationSecrets(encrypted);
-    return Object.entries(secrets)
-      .filter(([, value]) => value.length > 0)
-      .map(([key]) => key);
+    const values = presentIntegrationSecrets(
+      decryptIntegrationSecrets(encrypted),
+    );
+    return { keys: Object.keys(values), values };
   } catch {
-    return [];
+    return { keys: [], values: {} };
   }
 }
 
@@ -78,14 +82,16 @@ function toIntegrationListItem(
 ) {
   const descriptor = getServerIntegrationDescriptor(provider);
   const config = parseIntegrationConfig(descriptor, row?.config);
-  const secretKeys = row ? decryptSecretKeys(row.secretEncrypted) : [];
+  const { keys: secretKeys, values: secretValues } = row
+    ? decryptSecretEntries(row.secretEncrypted)
+    : { keys: [], values: {} };
 
   return {
     provider,
     isEnabled: row?.isEnabled ?? false,
     config,
     secrets: getIntegrationSecretPresence(descriptor, secretKeys),
-    canEnable: descriptor.isReady({ config, secretKeys }),
+    canEnable: descriptor.isReady({ config, secretKeys, secretValues }),
     hasConnectionTest: Boolean(descriptor.connectionTest),
     lastTestedAt: row?.lastTestedAt ?? null,
     lastTestStatus: row?.lastTestStatus ?? null,
@@ -93,7 +99,10 @@ function toIntegrationListItem(
 }
 
 function buildAuditPayload(row: Integration) {
-  return buildIntegrationAuditPayload(row, decryptSecretKeys(row.secretEncrypted));
+  return buildIntegrationAuditPayload(
+    row,
+    decryptSecretEntries(row.secretEncrypted).keys,
+  );
 }
 
 async function findIntegration(
@@ -130,8 +139,9 @@ function assertCanEnable(
   descriptor: IntegrationProviderDescriptor,
   config: Record<string, unknown>,
   secretKeys: readonly string[],
+  secretValues?: Record<string, string>,
 ) {
-  if (!descriptor.isReady({ config, secretKeys })) {
+  if (!descriptor.isReady({ config, secretKeys, secretValues })) {
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: `Integration ${descriptor.provider} cannot be enabled: required configuration or credentials are missing`,
@@ -213,7 +223,12 @@ async function upsertIntegration(
   const nextEnabled = data.isEnabled ?? existing?.isEnabled ?? false;
   if (nextEnabled) {
     const validatedSecrets = parseSecretsOrThrow(descriptor, nextSecrets);
-    assertCanEnable(descriptor, nextConfig, Object.keys(validatedSecrets));
+    assertCanEnable(
+      descriptor,
+      nextConfig,
+      Object.keys(validatedSecrets),
+      validatedSecrets,
+    );
   }
 
   return db.integration.upsert({
@@ -289,7 +304,12 @@ export const integrationsRouter = createTRPCRouter({
           descriptor,
           decryptSecretsOrThrow(row),
         );
-        assertCanEnable(descriptor, config, Object.keys(secrets));
+        assertCanEnable(
+          descriptor,
+          config,
+          Object.keys(secrets),
+          secrets,
+        );
       }
 
       const updated = await db.integration.update({
@@ -349,7 +369,13 @@ export const integrationsRouter = createTRPCRouter({
         decryptSecretsOrThrow(row),
       );
 
-      if (!descriptor.isReady({ config, secretKeys: Object.keys(secrets) })) {
+      if (
+        !descriptor.isReady({
+          config,
+          secretKeys: Object.keys(secrets),
+          secretValues: secrets,
+        })
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: `Integration ${input.provider} is missing required credentials`,

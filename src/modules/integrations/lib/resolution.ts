@@ -2,8 +2,16 @@ import "server-only";
 
 import { db } from "@/shared/lib/db";
 
-import { INTEGRATION_PROVIDER_RESEND, type IntegrationProvider } from "./constants";
-import { decryptIntegrationSecrets } from "./secrets";
+import {
+  INTEGRATION_PROVIDER_RESEND,
+  INTEGRATION_PROVIDER_STRIPE,
+  type IntegrationProvider,
+} from "./constants";
+import { getIntegrationDescriptor, parseIntegrationConfig } from "./providers";
+import {
+  decryptIntegrationSecrets,
+  presentIntegrationSecrets,
+} from "./secrets";
 import {
   getCachedIntegrationSecrets,
   setCachedIntegrationSecrets,
@@ -13,6 +21,7 @@ import {
   type IntegrationSecrets,
   type IntegrationSecretsByProvider,
   type ResendIntegrationSecrets,
+  type StripeIntegrationSecrets,
 } from "./types";
 
 type Resolver<P extends IntegrationProvider> = () => Promise<IntegrationSecretsByProvider[P]>;
@@ -61,10 +70,68 @@ async function resolveResendSecrets(): Promise<IntegrationSecretsByProvider["res
   };
 }
 
+async function resolveStripeSecrets(): Promise<
+  IntegrationSecretsByProvider["stripe"]
+> {
+  const row = await db.integration.findUnique({
+    where: { provider: INTEGRATION_PROVIDER_STRIPE },
+  });
+
+  if (!row) {
+    throw new IntegrationResolutionError(
+      "Stripe integration is not configured",
+      "not_configured",
+    );
+  }
+
+  if (!row.isEnabled) {
+    throw new IntegrationResolutionError(
+      "Stripe integration is disabled",
+      "disabled",
+    );
+  }
+
+  let secrets: StripeIntegrationSecrets;
+  try {
+    secrets = decryptIntegrationSecrets(
+      row.secretEncrypted,
+    ) as StripeIntegrationSecrets;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new IntegrationResolutionError(
+      `Stripe integration secrets cannot be decrypted: ${message}`,
+      "undecryptable",
+    );
+  }
+
+  const descriptor = getIntegrationDescriptor(INTEGRATION_PROVIDER_STRIPE);
+  const config = parseIntegrationConfig(descriptor, row.config);
+  const secretKeys = Object.keys(presentIntegrationSecrets(secrets));
+
+  if (!descriptor.isReady({ config, secretKeys, secretValues: secrets })) {
+    const missingFields = descriptor.secretFields
+      .filter((field) => field.required && !secretKeys.includes(field.key))
+      .map((field) => field.key);
+
+    throw new IntegrationResolutionError(
+      missingFields.length > 0
+        ? `Stripe integration is incomplete: ${missingFields.join(", ")} is required`
+        : "Stripe integration is incomplete",
+      "incomplete",
+    );
+  }
+
+  return {
+    secretKey: secrets.secretKey,
+    webhookSecret: secrets.webhookSecret,
+  };
+}
+
 const resolvers: Partial<{
   [P in IntegrationProvider]: Resolver<P>;
 }> = {
   [INTEGRATION_PROVIDER_RESEND]: resolveResendSecrets,
+  [INTEGRATION_PROVIDER_STRIPE]: resolveStripeSecrets,
 };
 
 /**

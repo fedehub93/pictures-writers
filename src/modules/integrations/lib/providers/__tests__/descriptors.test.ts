@@ -117,4 +117,75 @@ describe("integration provider descriptors", () => {
       }),
     ).toBe(false);
   });
+
+  it("describes Stripe as a public, credential-bearing provider without a test", () => {
+    const descriptor = getIntegrationDescriptor("stripe");
+
+    expect(descriptor.presentation.name).toBe("Stripe");
+    expect(descriptor.presentation.description).toMatch(/hosted checkout/i);
+    expect(descriptor.secretFields).toEqual([
+      { key: "secretKey", label: "Secret key", required: true },
+      { key: "webhookSecret", label: "Webhook secret", required: true },
+    ]);
+    expect(descriptor.secretsSchema).toBeDefined();
+    expect(descriptor.connectionTest).toBeUndefined();
+    expect(descriptor.affectsPublicSite).toBe(true);
+  });
+
+  it("readies Stripe only for a valid publishable key and both stored secrets", () => {
+    const descriptor = getIntegrationDescriptor("stripe");
+    const config = { publishableKey: "pk_test_51NxExample" };
+
+    expect(
+      descriptor.isReady({
+        config,
+        secretKeys: ["secretKey", "webhookSecret"],
+      }),
+    ).toBe(true);
+    expect(descriptor.isReady({ config, secretKeys: [] })).toBe(false);
+    expect(
+      descriptor.isReady({
+        config,
+        secretKeys: ["secretKey"],
+      }),
+    ).toBe(false);
+    expect(
+      descriptor.isReady({
+        config: {},
+        secretKeys: ["secretKey", "webhookSecret"],
+      }),
+    ).toBe(false);
+    expect(
+      descriptor.isReady({
+        config: { publishableKey: "pk_prod_51NxExample" },
+        secretKeys: ["secretKey", "webhookSecret"],
+      }),
+    ).toBe(false);
+  });
+
+  it("rejects a Stripe key pair whose test/live modes differ", () => {
+    const descriptor = getIntegrationDescriptor("stripe");
+
+    expect(
+      descriptor.isReady({
+        config: { publishableKey: "pk_live_51NxExample" },
+        secretKeys: ["secretKey", "webhookSecret"],
+        secretValues: {
+          secretKey: "sk_test_51NxExample",
+          webhookSecret: "whsec_51NxExample",
+        },
+      }),
+    ).toBe(false);
+
+    expect(
+      descriptor.isReady({
+        config: { publishableKey: "pk_live_51NxExample" },
+        secretKeys: ["secretKey", "webhookSecret"],
+        secretValues: {
+          secretKey: "sk_live_51NxExample",
+          webhookSecret: "whsec_51NxExample",
+        },
+      }),
+    ).toBe(true);
+  });
 });

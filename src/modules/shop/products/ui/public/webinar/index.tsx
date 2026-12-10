@@ -34,6 +34,7 @@ interface WebinarProps {
     verifiedPurchase: boolean;
   }[];
   faqs: { question: string; answer: string }[];
+  checkoutAvailable?: boolean;
 }
 
 export const Webinar = ({
@@ -47,6 +48,7 @@ export const Webinar = ({
   data,
   reviews,
   faqs,
+  checkoutAvailable = false,
 }: WebinarProps) => {
   return (
     <>
@@ -72,6 +74,7 @@ export const Webinar = ({
             acquisitionMode={acquisitionMode}
             data={data}
             showCta
+            checkoutAvailable={checkoutAvailable}
           />
         </div>
       </div>
@@ -81,6 +84,7 @@ export const Webinar = ({
         ctaLabel="Vai alla submission"
         price={price}
         discountedPrice={discountedPrice}
+        checkoutAvailable={checkoutAvailable}
       />
     </>
   );

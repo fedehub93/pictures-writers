@@ -72,3 +72,18 @@ A source-level placement test (`public-head-placement.test.ts`) asserts that the
 - A regression that moves the CMP block back into the React-rendered `<head>` or reorders the scripts fails the placement and rendering tests.
 - ADR 0028's third-party-scripts section is amended: Iubenda is no longer loaded by `AppScripts`.
 - Adding another provider leaves the generic integration CRUD and schema untouched: it is a descriptor plus a form, and a provider that consumes credentials also adds its resolver entry.
+
+**Revision (2026-12) - public readiness includes credentials.**
+
+The public configuration read now evaluates the same completeness rule as the enable path. For a
+descriptor that declares secret fields, the read derives the presence of the stored secret keys
+(never their values) and passes those names to `isReady`; a descriptor with no secrets keeps the
+empty list, so Iubenda and GTM are unchanged. Stripe is the first publicly rendered,
+credential-bearing provider: without this rule an enabled row missing its secret key would still
+render the buy action while the checkout answered 503.
+
+The public read stays fail-open, returns only non-secret configuration, and still never throws.
+Readiness also closes the `NEXT_PUBLIC_*` exception: no per-Installation value is baked into the
+bundle, so the Stripe publishable key lives in the Integration row rather than in a public
+environment variable. The environment therefore carries no per-Installation `NEXT_PUBLIC_*` value;
+the reCAPTCHA keys remain server-read variables until their own Integration.

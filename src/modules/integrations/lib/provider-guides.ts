@@ -175,4 +175,52 @@ export const PROVIDER_SETUP_GUIDES: Record<
       },
     ],
   },
+  stripe: {
+    title: "Configuring Stripe",
+    intro:
+      "Stripe powers the hosted checkout for paid products. The publishable key is stored as configuration; the secret key and the webhook secret are stored encrypted and are write-only. All three are required before the integration can be enabled, and the publishable and secret keys must belong to the same test or live mode.",
+    steps: [
+      {
+        title: "Open the API keys",
+        description:
+          "In the Stripe dashboard open Developers → API keys and stay in the test or live mode you want this Installation to use. Keys from different modes cannot be mixed.",
+        links: [
+          { label: "Stripe dashboard", href: "https://dashboard.stripe.com/" },
+          {
+            label: "API keys",
+            href: "https://dashboard.stripe.com/apikeys",
+          },
+        ],
+      },
+      {
+        title: "Copy the publishable and secret keys",
+        description:
+          "Copy the publishable key (pk_test_… or pk_live_…) and the secret key (sk_test_…, sk_live_…, rk_test_… or rk_live_…). Paste them into this integration: the secret key is never returned to the browser once saved.",
+        code: ["pk_test_…", "sk_test_…"],
+      },
+      {
+        title: "Add the checkout webhook",
+        description:
+          "In Developers → Webhooks add an endpoint pointing to this app and subscribe only to checkout.session.completed. Keep the trailing slash in the URL.",
+        code: ["https://<your-app>/api/webhooks/stripe/", "checkout.session.completed"],
+        links: [
+          {
+            label: "Webhooks",
+            href: "https://dashboard.stripe.com/webhooks",
+          },
+        ],
+      },
+      {
+        title: "Store the webhook signing secret",
+        description:
+          "Open the endpoint and copy its signing secret (whsec_…). Paste it into this integration's Webhook secret field. It is stored encrypted and never shown again.",
+        code: ["whsec_…"],
+      },
+      {
+        title: "Enable and verify with a test purchase",
+        description:
+          "Save the three values, enable Stripe and confirm the card reports ready. On a staging copy of this Installation complete a test purchase: the hosted checkout opens, the redirect lands on the confirmation page and exactly one purchase is recorded.",
+      },
+    ],
+  },
 };
