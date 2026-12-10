@@ -108,11 +108,12 @@ INSTALLATION_SLUG=<slug>
 > dell'immagine. Il file esatto, con la descrizione di ogni valore, è `installation.env.example`
 > e `docs/installations/compose-contract.md`.
 
-> Un'Installazione nata prima dell'immagine conserva le credenziali Stripe/email/reCAPTCHA nel
-> database e nell'ambiente, come oggi. Le variabili `NEXT_PUBLIC_*` sono ancora quelle della
-> vecchia applicazione: l'immagine le cuoce con valori neutri finché l'URL canonico e le chiavi
-> pubbliche non passano al runtime. Fino a quel momento non usare l'immagine per un sito pubblico
-> che manda email o vende.
+> Le credenziali delle integrazioni (Stripe, Resend) e i valori che identificano il sito (URL
+> canonico, container GTM, site key reCAPTCHA) vivono nel database e si modificano dal backoffice.
+> Non esistono `NEXT_PUBLIC_*`: nessun valore per-Installazione è cotto nell'immagine (ADR 0023,
+> ADR 0036). Al primo avvio registra l'URL canonico e configura le integrazioni da
+> **Admin → Integrations**; finché Stripe non è abilitato e completo il prodotto mostra la
+> spiegazione al posto del pulsante di acquisto, senza rompere la pagina.
 
 ### 3.1 Scope
 

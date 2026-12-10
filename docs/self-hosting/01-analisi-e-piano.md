@@ -17,7 +17,7 @@ Questo documento fotografa **tutto ciò che Pictures Writers usava prima della m
 | Database | PostgreSQL su **Neon**, con pooler (`-pooler` nell'host) | Prisma 7 + `@prisma/adapter-pg` |
 | ORM | Prisma 7, client generato in `generated/prisma` | `query_compiler_fast_bg.wasm` |
 | Auth | Better Auth + adapter Prisma | sessioni nel DB, cookie |
-| Pagamenti | Stripe Checkout (hosted + embedded) + webhook | endpoint `/api/webhooks/stripe/` |
+| Pagamenti | Stripe Checkout (hosted) + webhook | endpoint `/api/webhooks/stripe/` |
 | Email | SendGrid + Resend | credenziali anche nel DB (`Integration`) |
 | File | UploadThing | immagini, PDF, allegati email |
 | Page builder | Puck | dati nel DB |
@@ -46,7 +46,7 @@ Questo documento fotografa **tutto ciò che Pictures Writers usava prima della m
 
 - Home, pagine CMS create con Puck (`/[...slug]/`).
 - Blog: lista, categoria, tag, articolo (`/blog/[slug]/`), bozze (`/draft/[...slug]/`).
-- Shop: categorie, prodotti ebook/webinar/servizi, dettaglio, submission, checkout hosted ed embedded, download ebook.
+- Shop: categorie, prodotti ebook/webinar/servizi, dettaglio, submission, checkout hosted, download ebook.
 - Form contatti/newsletter/iscrizione, unsubscribe.
 - Recensioni, widget, pubblicità (campaign/block/item).
 - SEO: `sitemap.xml`, `robots.txt`, JSON-LD, canonical, `llms.txt`, `llms-full.txt`.
@@ -144,9 +144,6 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `BETTER_AUTH_SECRET` | firma sessioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `SECRETS_ENCRYPTION_KEY` | cifratura credenziali integrazioni | ❌ | ✅ | ✅ | **non rigenerare** |
 | `AUTOMATION_CREDENTIALS_KEY` | decrypt credenziali legacy automazioni | ❌ | ✅ | ✅ | copiare identica |
-| `STRIPE_API_KEY` | Stripe server | ❌ | ✅ | ✅ | invariato |
-| `STRIPE_WEBHOOK_SECRET` | verifica webhook | ❌ | ✅ | ✅ | invariato se l'endpoint non cambia |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe client | ✅ | ✅ | ❌ | |
 | `NEXT_SENDGRID_KEY` | **non necessaria a runtime** | — | — | — | L'invio usa `EmailSetting.emailApiKey` nel DB; la env è solo un default (client) nel form impostazioni |
 | `NEXT_RESEND_KEY` | **obsoleta** | — | — | — | non è letta dal codice: la fonte è solo `Integration` nel DB (ADR-0023) |
 | `NEXT_RESEND_WEBHOOK_SECRET` | **obsoleta** | — | — | — | non è letta dal codice: il webhook secret è in `Integration` |
@@ -164,6 +161,10 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `NODE_OPTIONS` | memoria build | ✅ | ❌ | ❌ | `--max-old-space-size=3072` |
 | `NIXPACKS_NODE_VERSION` | versione Node | ✅ | ❌ | ❌ | `24` |
 
+> Stripe non compare in questo elenco: publishable key, secret key e webhook signing secret vivono
+> nella riga `Integration` e si gestiscono da **Admin → Integrations** (ADR 0023). Anche il container
+> id di GTM e la site key di reCAPTCHA non sono più variabili d'ambiente.
+>
 > `NEXT_RUNTIME` e `VERCEL_URL` erano variabili interne della piattaforma e non vanno impostate.
 > Il client usa l'URL relativo nel browser (`/api/trpc`, `/api/auth`), quindi non serve alcun
 > origin inlined; il server compone i link assoluti da `Settings.siteUrl`.
@@ -179,7 +180,6 @@ Questi valori non sono "configurazione": sono chiavi crittografiche. Se cambiano
 | `SECRETS_ENCRYPTION_KEY` | Le credenziali in `Integration.secretEncrypted` non si decifrano. Resend/SendGrid nel DB diventano inutilizzabili. Vanno reinserite a mano. |
 | `AUTOMATION_CREDENTIALS_KEY` | Le credenziali legacy delle automazioni non si decifrano. |
 | `BETTER_AUTH_SECRET` | Le sessioni esistenti possono invalidarsi; i token di reset password in volo non valgono più. |
-| `STRIPE_WEBHOOK_SECRET` | I webhook Stripe falliscono con 400 (se cambi endpoint, Stripe genera un nuovo secret: è normale, ma va aggiornato). |
 | `SCHEDULED_PUBLICATION_SECRET` | I cron ricevono 401. |
 
 **Procedura sicura:** esporta le variabili da Vercel in un password manager, poi inseriscile in Coolify. Non passare dal copia-incolla in chat o da file non cifrati.

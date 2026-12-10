@@ -95,8 +95,11 @@ Se il vecchio container è già stato fermato (nessun healthcheck o errore di ro
 
 ### 2.4 Modifica di variabili d'ambiente
 
-- **Runtime only** (es. `STRIPE_API_KEY`): salva + **Restart**.
-- **Build-time** (es. `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, l'unica `NEXT_PUBLIC_*` rimasta): salva + **Deploy** (rebuild).
+- **Runtime only** (es. `BETTER_AUTH_URL`): salva + **Restart**.
+- **Build-time** (es. `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`): salva + **Deploy** (rebuild).
+- **Credenziali delle integrazioni** (Stripe, Resend, GTM, reCAPTCHA): non sono variabili
+  d'ambiente. Si modificano da **Admin → Integrations** e valgono dalla richiesta successiva, senza
+  restart né deploy.
 - **Segreti**: non incollarli nei log, non metterli in URL, non committarli.
 - Dopo la modifica, verifica che il container abbia il valore:
 
@@ -979,9 +982,13 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 
 1. Stripe Dashboard → Webhooks → eventi recenti.
 2. URL corretto e endpoint abilitato.
-3. `STRIPE_WEBHOOK_SECRET` corrisponde.
-4. Risposta 200; se 400, firma/secret; se 500, log app.
+3. Il webhook signing secret salvato in **Admin → Integrations → Stripe** corrisponde a quello
+   dell'endpoint.
+4. Risposta 200; se 400 firma/secret errato; se 503 l'Integration Stripe non è abilitata o completa
+   (cerca `stripe_unavailable` nei log, con il motivo); se 500, log app.
 5. body non modificato dal proxy (Traefik non lo altera).
+
+Per il cutover ordinato e il rollback vedi `docs/integrations-runbook.md`.
 
 ### 7.8 Cron non girano
 
@@ -1040,12 +1047,12 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 | Segreto | Procedura | Impatto |
 |---|---|---|
 | `SCHEDULED_PUBLICATION_SECRET` | Genera nuovo, aggiorna Coolify, redeploy/restart; aggiorna anche un eventuale trigger esterno | I trigger esterni con il vecchio secret ricevono 401 finché non aggiorni; il pump in-process non ne ha bisogno |
-| `STRIPE_WEBHOOK_SECRET` | Crea/ruota l'endpoint su Stripe, copia il nuovo secret, restart | Eventi persi durante la finestra |
+| Webhook signing secret Stripe | Crea/ruota l'endpoint su Stripe, salva il nuovo secret in **Admin → Integrations → Stripe** | Eventi persi durante la finestra; Stripe ritenta |
 | `BETTER_AUTH_SECRET` | Nuovo valore, restart | Tutte le sessioni invalidate |
 | `SECRETS_ENCRYPTION_KEY` | **Non ruotare senza migrazione**: richiede ri-cifratura dei blob nel DB | Integrazioni illeggibili se fatto male |
 | `AUTOMATION_CREDENTIALS_KEY` | Idem | Credenziali legacy illeggibili |
 | Chiavi SSH | Nuova chiave, aggiungi, testa, rimuovi la vecchia | Nessuno se fatto in ordine |
-| Token Stripe/Resend | Ruota dal provider, aggiorna env/DB, test | Funzioni esterne |
+| Token Stripe/Resend | Ruota dal provider, salva l'Integration nel DB, test | Funzioni esterne |
 
 **Regola:** ruota un segreto alla volta, in finestra controllata, e verifica subito.
 

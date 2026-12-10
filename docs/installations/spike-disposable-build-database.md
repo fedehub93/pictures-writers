@@ -24,7 +24,7 @@ generated discovery files a Bootstrap revalidation can repair.
   the build.
 - Build: the real `next build` (`next@16.5.0`, Turbopack, Node 24.18.0) with
   `DATABASE_URL` overridden to the disposable database and the same
-  `BETTER_AUTH_SECRET`/`STRIPE_API_KEY` shape as `scripts/build-agent.mjs`. The
+  `BETTER_AUTH_SECRET` placeholder shape as `scripts/build-agent.mjs`. The
   `NEXT_PUBLIC_APP_URL`/`BETTER_AUTH_URL` origin was `http://127.0.0.1:3400`.
 - Runtime: `next start` on port 3400 against the same database, first with the database
   the build saw, then with content inserted *after* the build so every content route was
@@ -215,8 +215,8 @@ material and are not committed. To repeat the measurement:
 
 1. Create an empty database on the test container and apply the migrations
    (`npx prisma migrate deploy` with `DATABASE_URL` pointing at it).
-2. Remove `.next` and run `next build` with that `DATABASE_URL` and a throwaway
-   `STRIPE_API_KEY`; record the durations from the build log.
+2. Remove `.next` and run `next build` with that `DATABASE_URL` (the auth build placeholders come
+   from `scripts/build-agent.mjs`); record the durations from the build log.
 3. Inspect `.next/server/app/robots.txt.body`, `sitemap.xml.body`, `llms.txt.body` and
    `llms-full.txt.body`; they carry the neutral defaults.
 4. Start `next start` against the same database, insert content and a canonical URL,

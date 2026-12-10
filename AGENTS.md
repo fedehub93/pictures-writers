@@ -98,7 +98,7 @@ Rules that follow from this setup:
 - The build container must reach PostgreSQL because `next build` prerenders pages that call Prisma (`getSettings`, `generateStaticParams`, sitemap/robots). That is why migrations run inside the build command, before `next build`.
 - Keep migrations in the build command and the start script. Don't use Coolify's "Pre-deployment command" for them: it runs in the old container and is skipped on the first deploy.
 - Rolling deploys keep the old container alive while the new one builds, so migrations must be backwards compatible (expand/contract) and `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` must stay stable.
-- `NEXT_PUBLIC_*` variables are inlined at build time: changing one requires a redeploy, not a restart.
+- No `NEXT_PUBLIC_*` variable remains: every per-Installation value arrives at runtime from the settings or an Integration (ADR 0023, ADR 0036), and a guard test fails on any `NEXT_PUBLIC_*` in shipped source.
 - ISR cache is in-memory and per instance. The deployment is single-instance by design; freshness relies on `revalidatePath` (ADR-0001), with the 24h ISR backstop as a safety net.
 - Scheduled publication and automations run inside the application container: the in-process pump starts from `src/instrumentation.ts`, is on by default and is turned off with `SCHEDULER_PUMP=off`. The protected `/api/scheduler/run/` and `/api/automations/run/` endpoints remain for a manual trigger. Existing external cron-job.org jobs are redundant and are removed once the pump is verified in production; the leases make the overlap safe.
 

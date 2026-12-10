@@ -65,7 +65,7 @@ folder.
 | [0008](./0008-consent-policy-at-mail-effect-boundary.md) | Keep consent out of the generic mail primitives; enforce it as a delivery policy | accepted |
 | [0009](./0009-provider-native-unsubscribe-on-broadcasts.md) | Keep the provider-native unsubscribe on single-send broadcasts; the app owns consent for sequences | accepted |
 | [0022](./0022-global-provider-multiple-email-accounts.md) | Global email provider with multiple conversation accounts | — |
-| [0031](./0031-consent-provider-in-integrations.md) | Consent provider lives in Integrations; public configuration fails open | — |
+| [0031](./0031-consent-provider-in-integrations.md) | Consent provider lives in Integrations; public configuration fails open | — (updated 2026-12: public readiness includes required credentials) |
 | [0033](./0033-sandboxed-iframe-for-email-bodies.md) | Render email bodies in a sandboxed iframe | accepted |
 | [0034](./0034-email-address-is-contact-identity.md) | Email address is the Contact identity, compared case-insensitively | accepted |
 | [0035](./0035-reconfirmation-restores-consent.md) | Re-confirmation restores consent | accepted |
@@ -101,7 +101,7 @@ folder.
 
 | ADR | Decision | Status |
 | --- | --- | --- |
-| [0023](./0023-integration-is-the-only-credential-source.md) | The Integration row is the only credential source | — |
+| [0023](./0023-integration-is-the-only-credential-source.md) | The Integration row is the only credential source | — (updated 2026-12: Stripe; no per-Installation `NEXT_PUBLIC_*` remains) |
 | [0032](./0032-self-hosted-hetzner-coolify.md) | Self-host the application on a Hetzner VPS with Coolify | accepted |
 | [0036](./0036-one-image-runtime-configuration.md) | Build one image and configure each Installation at runtime | accepted (revised 2026-12: the build uses a disposable database, never an Installation's) |
 | [0048](./0048-off-site-database-dump.md) | The nightly database dump leaves the Host for its own private R2 bucket, server-side encryption only | accepted |

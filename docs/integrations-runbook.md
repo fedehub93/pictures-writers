@@ -46,6 +46,38 @@ Enabling GTM is the only gate: an enabled, complete integration renders in devel
 
 If the container misbehaves after enabling, disable the integration; the public site keeps rendering without GTM.
 
+## Cutting Stripe over from the environment
+
+Stripe used to take its publishable key from a public environment variable and its secret key and
+webhook signing secret from runtime variables. It is now an Integration provider like Resend and
+GTM (ADR 0023, ADR 0031): the publishable key is non-secret configuration and the secret key and
+webhook signing secret are stored, write-only secrets. The checkout and the webhook resolve them at
+request time and the environment is never read. There is no fallback and no import action, so the
+cutover is manual and ordered:
+
+1. **Seed the Integration in the running Installation.** Open **Integrations** → **Stripe** and
+   save the live publishable key, the secret key and the webhook signing secret (the values that
+   used to live in the three variables). The card must report **Ready**. This is safe before the
+   deploy: the old container still uses its environment.
+2. **Deploy the release that reads the Integration.** Between this deploy and a correct
+   configuration the buy action is hidden, never broken; the product page keeps rendering with the
+   explanation.
+3. **Verify on a staging copy.** Complete a test purchase: Stripe creates the hosted session, the
+   redirect lands on the confirmation page, exactly one `Purchase` is written with the Stripe
+   session id, one confirmation email arrives, and the Stripe dashboard shows the webhook delivered
+   with a 200.
+4. **Remove the three variables** from the deployment environment. Nothing in the application reads
+   them, so removing them needs no deploy or restart.
+
+**Rollback:** redeploy the previous image tag and restore the three environment values. The Stripe
+dashboard endpoint and its event selection do not change; only the source of the signing secret
+moves. Stripe retries deliveries, so a short window is recoverable.
+
+A redelivery of the same completed session answers 200 without a second `Purchase` and without a
+second email: the uniqueness of `Purchase.stripeSessionId` is the idempotency mechanism. A webhook
+that answers 503 means the Integration is not configured, disabled or incomplete; fix it in the
+backoffice and Stripe retries.
+
 ## Backup and the encryption key
 
 `Integration.secretEncrypted` is encrypted with `SECRETS_ENCRYPTION_KEY`. A database backup without that variable cannot recover the stored secrets; they must be re-entered from the provider dashboard. `SECRETS_ENCRYPTION_KEY` is bootstrap-only and must be preserved alongside backups.

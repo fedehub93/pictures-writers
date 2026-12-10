@@ -39,9 +39,10 @@ A deployment names the commit it runs. A rollback is a tag change; nothing is re
   **Settings → Secrets and variables → Actions → Variables** to `openssl rand -base64 32`.
 - The job builds and loads the image, starts it against a second, empty database, and only then
   pushes the commit tag. An image that does not start is never published.
-- `STRIPE_API_KEY`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are fixed build-only placeholders
-  inside the Dockerfile. Next evaluates the Stripe and auth singletons while collecting route
-  configuration; no key is used and no request leaves the build.
+- `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` are fixed build-only placeholders inside the
+  Dockerfile. Next evaluates the auth singleton while collecting route configuration; no key is
+  used and no request leaves the build. The Stripe client is built per request from the Integration
+  row, so no Stripe value is needed at build time.
 
 ## The runtime contract
 
@@ -94,8 +95,6 @@ prints the arm64 size and start time in its step summary on every release.
   revalidation. This is why `sitemap.xml` is still the empty build-time document in this ticket's
   runs. The first run is documented in `docs/installations/compose-contract.md`: open
   `/first-run/` and enter `BOOTSTRAP_SECRET`.
-- The Stripe publishable key is still built from a public environment variable; its Integration
-  (`.scratch/stripe-integration/spec.md`) removes it.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is
   why it is ~2.9 GiB uncompressed.
 - The compose contract is shipped: `docker-compose.yml` starts this image with its own PostgreSQL
