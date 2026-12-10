@@ -109,11 +109,12 @@ INSTALLATION_SLUG=<slug>
 > e `docs/installations/compose-contract.md`.
 
 > Le credenziali delle integrazioni (Stripe, Resend) e i valori che identificano il sito (URL
-> canonico, container GTM, site key reCAPTCHA) vivono nel database e si modificano dal backoffice.
-> Non esistono `NEXT_PUBLIC_*`: nessun valore per-Installazione è cotto nell'immagine (ADR 0023,
-> ADR 0036). Al primo avvio registra l'URL canonico e configura le integrazioni da
-> **Admin → Integrations**; finché Stripe non è abilitato e completo il prodotto mostra la
-> spiegazione al posto del pulsante di acquisto, senza rompere la pagina.
+> canonico, container GTM) vivono nel database e si modificano dal backoffice. Non esistono
+> `NEXT_PUBLIC_*`: nessun valore per-Installazione è cotto nell'immagine (ADR 0023, ADR 0036); la
+> site key di reCAPTCHA resta una variabile letta dal server fino alla sua Integration. Al primo
+> avvio registra l'URL canonico e configura le integrazioni da **Admin → Integrations**; finché
+> Stripe non è abilitato e completo il prodotto mostra la spiegazione al posto del pulsante di
+> acquisto, senza rompere la pagina.
 
 ### 3.1 Scope
 

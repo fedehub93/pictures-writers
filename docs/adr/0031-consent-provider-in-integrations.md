@@ -73,7 +73,7 @@ A source-level placement test (`public-head-placement.test.ts`) asserts that the
 - ADR 0028's third-party-scripts section is amended: Iubenda is no longer loaded by `AppScripts`.
 - Adding another provider leaves the generic integration CRUD and schema untouched: it is a descriptor plus a form, and a provider that consumes credentials also adds its resolver entry.
 
-## Update: public readiness includes credentials (2026-12)
+**Revision (2026-12) - public readiness includes credentials.**
 
 The public configuration read now evaluates the same completeness rule as the enable path. For a
 descriptor that declares secret fields, the read derives the presence of the stored secret keys
@@ -85,4 +85,5 @@ render the buy action while the checkout answered 503.
 The public read stays fail-open, returns only non-secret configuration, and still never throws.
 Readiness also closes the `NEXT_PUBLIC_*` exception: no per-Installation value is baked into the
 bundle, so the Stripe publishable key lives in the Integration row rather than in a public
-environment variable. The environment therefore carries infrastructure bootstrap only.
+environment variable. The environment therefore carries no per-Installation `NEXT_PUBLIC_*` value;
+the reCAPTCHA keys remain server-read variables until their own Integration.

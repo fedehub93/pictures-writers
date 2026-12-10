@@ -26,7 +26,7 @@ Riferimento completo per Coolify. Nessun valore reale è incluso: usa il passwor
 
 - **Niente slash finale** in `BETTER_AUTH_URL` e in `Settings.siteUrl`: il codice costruisce URL come `${canonical}/shop/...`, e uno slash finale produrrebbe `//`.
 - L'URL canonico del sito è un valore del database (`Settings.siteUrl`), non una variabile d'ambiente: link nelle email, checkout e controllo indirizzi lo leggono a runtime.
-- Non resta alcuna `NEXT_PUBLIC_*`: i valori per-Installazione (URL canonico, chiavi Stripe, site key reCAPTCHA, container GTM) vivono nel database e si leggono a runtime (ADR 0023, ADR 0036). Nessuno di questi valori è cotto nel bundle.
+- Non resta alcuna `NEXT_PUBLIC_*`: l'URL canonico, le chiavi Stripe e il container GTM vivono nel database (settings e `Integration`) e si leggono a runtime (ADR 0023, ADR 0036). La site key di reCAPTCHA resta per ora una variabile letta dal server, non cotta nel bundle, fino alla sua Integration (§3.7).
 - `DATABASE_URL` serve anche in build (Prisma + prerender).
 - Non committare `.env`, `.env.production`, `.env.local`.
 - Non incollare segreti in chat, issue, log o screenshot.

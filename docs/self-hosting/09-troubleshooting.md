@@ -318,6 +318,14 @@ IP origine errato o firewall che blocca Cloudflare. Verifica A record e porte 80
 - Body modificato (non dovrebbe accadere con Traefik).
 - Endpoint URL sbagliato.
 
+### Webhook 500
+
+- Errore applicativo nel handler.
+- DB non raggiungibile.
+- `sendWebinarPurchaseEmail` fallisce.
+
+**Rimedio:** log app + Stripe Dashboard → eventi → retry.
+
 ### Webhook 503
 
 - L'Integration Stripe non è configurata, è disabilitata o è incompleta. Nei log compare
@@ -328,14 +336,6 @@ IP origine errato o firewall che blocca Cloudflare. Verifica A record e porte 80
 Il prodotto è PAID ma Stripe non è abilitato e completo: la pagina mostra la spiegazione al posto
 del pulsante. Configura l'Integration (publishable key, secret key e webhook secret nella stessa
 modalità test/live) e abilitala.
-
-### Webhook 500
-
-- Errore applicativo nel handler.
-- DB non raggiungibile.
-- `sendWebinarPurchaseEmail` fallisce.
-
-**Rimedio:** log app + Stripe Dashboard → eventi → retry.
 
 ### Checkout: `success_url` sbagliato
 

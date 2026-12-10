@@ -162,8 +162,9 @@ Elenco completo ricavato dal codice e dal `.env` (senza valori). Dettaglio in `a
 | `NIXPACKS_NODE_VERSION` | versione Node | ✅ | ❌ | ❌ | `24` |
 
 > Stripe non compare in questo elenco: publishable key, secret key e webhook signing secret vivono
-> nella riga `Integration` e si gestiscono da **Admin → Integrations** (ADR 0023). Anche il container
-> id di GTM e la site key di reCAPTCHA non sono più variabili d'ambiente.
+> nella riga `Integration` e si gestiscono da **Admin → Integrations** (ADR 0023). Lo stesso vale
+> per il container id di GTM; la site key di reCAPTCHA resta una variabile letta dal server fino
+> alla sua Integration.
 >
 > `NEXT_RUNTIME` e `VERCEL_URL` erano variabili interne della piattaforma e non vanno impostate.
 > Il client usa l'URL relativo nel browser (`/api/trpc`, `/api/auth`), quindi non serve alcun

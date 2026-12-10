@@ -13,7 +13,7 @@ We chose this because two sources of truth (environment and database) produce be
 - Provider credential rotation is a backoffice action, never a deploy.
 - The `Credential` store for automations is unaffected and remains a separate entity for arbitrary per-Node secrets.
 
-## Update: Stripe, and no `NEXT_PUBLIC_*` (2026-12)
+**Revision (2026-12) - Stripe, and no `NEXT_PUBLIC_*`.**
 
 Stripe is the last per-Installation provider that still had environment values: a publishable key
 in a `NEXT_PUBLIC_*` variable and a secret key plus a webhook signing secret read at runtime. It is
@@ -22,8 +22,8 @@ secrets are stored write-only, and the checkout and the webhook resolve them fro
 request time through a server-only accessor. No Stripe value is read from the environment and no
 client is constructed at module load.
 
-That leaves the environment with infrastructure bootstrap only. The consequence above — that the
-environment holds `NEXT_PUBLIC_*` — no longer holds: the canonical URL comes from the settings and
-every other per-Installation value comes from an Integration or the settings row. A guard test
-rejects any `NEXT_PUBLIC_*` in shipped source, so reintroducing one is a failing build rather than
-a convention.
+That removes the environment exception in the Consequences above: no `NEXT_PUBLIC_*` remains. The
+canonical URL is a setting and the Stripe values are an Integration; the reCAPTCHA site key and
+secret remain server-read variables until their own provider, but neither is baked into the bundle.
+A guard test rejects any `NEXT_PUBLIC_*` in shipped source, so reintroducing one is a failing build
+rather than a convention.

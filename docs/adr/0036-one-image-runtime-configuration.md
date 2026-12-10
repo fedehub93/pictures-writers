@@ -37,3 +37,10 @@ Consequences:
 - **Build one image per Installation** (the de facto behaviour today, since Nixpacks builds per app): keeps build-time prerendering and needs no changes to the app. Rejected: N builds per release, a release that fails for one Tenant leaves the Fleet on mixed versions, the build requires every tenant database to be reachable and healthy, and it still does not remove the need for runtime configuration, because the domain and the publishable keys would otherwise be baked in.
 - **One multi-tenant application with a tenant column**: far cheaper per customer and no provisioning. Rejected: 71 models and three singletons that are single-row by construction (`Settings` via `findFirst`/`updateMany({})`, `EmailSetting`, `Integration.provider` unique), plus no row-level isolation — a rewrite of the data layer, not a feature.
 - **Hybrid: per-Installation container, shared storage and scheduler**: keeps the provisioning model but reintroduces coupling in exactly the places where isolation is the reason customers choose to self-host. Rejected.
+
+**Revision (2026-12) - the last public environment values are gone.** The `NEXT_PUBLIC_*` variables
+named in the Problem statement were the state before this decision. `NEXT_PUBLIC_APP_URL` and
+`NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` no longer exist: the canonical URL is a setting and the Stripe
+publishable key is an Integration. `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` became the server-read
+`RECAPTCHA_SITE_KEY` until its own Integration, so no `NEXT_PUBLIC_*` is left and no
+per-Installation value is baked into the bundle.

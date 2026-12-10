@@ -984,8 +984,8 @@ echo | openssl s_client -servername <DOMAIN> -connect <DOMAIN>:443 2>/dev/null |
 2. URL corretto e endpoint abilitato.
 3. Il webhook signing secret salvato in **Admin → Integrations → Stripe** corrisponde a quello
    dell'endpoint.
-4. Risposta 200; se 400 firma/secret errato; se 503 l'Integration Stripe non è abilitata o completa
-   (cerca `stripe_unavailable` nei log, con il motivo); se 500, log app.
+4. Risposta 200; per 400, 503 e 500 vedi `09-troubleshooting.md` §6 (dove 503 significa
+   `stripe_unavailable`: Integration non configurata, disabilitata o incompleta).
 5. body non modificato dal proxy (Traefik non lo altera).
 
 Per il cutover ordinato e il rollback vedi `docs/integrations-runbook.md`.
