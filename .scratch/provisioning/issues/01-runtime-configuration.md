@@ -1,6 +1,6 @@
 # 01 — Runtime configuration instead of build-time environment
 
-Status: in progress — GTM done; reCAPTCHA and Stripe open
+Status: in progress — GTM done; Stripe spec ready; reCAPTCHA open
 Blocked by: —
 
 **Split:** this ticket bundles one global change (the canonical URL) with N per-provider changes. It should be delivered as one spec per provider — GTM first, then reCAPTCHA, then Stripe — plus one spec for the URL. See the extraction plan in `../spec.md`.
@@ -11,7 +11,7 @@ Blocked by: —
 | --- | --- | --- |
 | Google Tag Manager | **Done** — `gtm` provider (descriptor + form), public rendering from the Integration, `affectsPublicSite` revalidation, both GTM variables removed from code and docs | `.scratch/gtm-integration/`, cutover in `docs/integrations-runbook.md` |
 | reCAPTCHA | Open | this ticket |
-| Stripe | Open | this ticket |
+| Stripe | **Spec + 4 tickets ready** — `.scratch/stripe-integration/` | separate feature |
 | Canonical URL from `Settings.siteUrl` | Open | this ticket |
 
 ## Problem
@@ -69,7 +69,7 @@ Because the CRUD, list and admin surface read the catalogue, the three providers
 ## Done when
 
 - `grep -r "NEXT_PUBLIC_" src/` returns no per-Installation value.
-- Stripe, reCAPTCHA and GTM appear in the Integrations backoffice on a fresh Installation, each with its own form, and can be enabled, edited and disabled. **GTM done; reCAPTCHA and Stripe open.**
+- Stripe, reCAPTCHA and GTM appear in the Integrations backoffice on a fresh Installation, each with its own form, and can be enabled, edited and disabled. **GTM done; Stripe spec ready, implementation pending; reCAPTCHA open.**
 - Two databases, same image, different domains: each page emits its own URL, Stripe key and GTM id. **GTM id done; URL and Stripe key open.**
 - Changing the GTM id in the backoffice takes effect on the public site without a deploy. **Done.**
 - Checkout completes end to end on the second Installation with keys set only in the backoffice.

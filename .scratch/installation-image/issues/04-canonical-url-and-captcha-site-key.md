@@ -43,8 +43,9 @@ key returns `null` without throwing, and the page still renders.
 
 The guard test `no-public-installation-env.test.ts` scans `src`, `scripts`, the workflows, the
 Dockerfile, the compose files and the Next config. It fails on any `NEXT_PUBLIC_*` except the
-Stripe publishable key, which is allowlisted until its Integration (ticket 07); that ticket must
-remove the allowlist when it removes the variable.
+Stripe publishable key, which is allowlisted until its Integration
+(`.scratch/stripe-integration/spec.md`); that spec owns removing the allowlist when it removes
+the variable.
 
 Verification: `npm run lint` - 0 errors, 247 pre-existing warnings; `npm run typecheck` - pass;
 `npm run test:run` - 308 files, 2,737 tests passed; `npm run build:agent` - production build

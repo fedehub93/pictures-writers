@@ -10,7 +10,8 @@ const ROOT = process.cwd();
  * client bundle at build time, so one image cannot serve two Installations
  * with different values. The canonical URL and the reCAPTCHA site key now come
  * from the request (settings and the public layout); the Stripe publishable key
- * is the one value still waiting for its Integration (ticket 07).
+ * is the one value still waiting for its Integration
+ * (`.scratch/stripe-integration/spec.md`).
  */
 const PUBLIC_ENV = /\bNEXT_PUBLIC_[A-Z0-9_]+\b/g;
 const PENDING_INTEGRATION = new Set(["NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"]);
