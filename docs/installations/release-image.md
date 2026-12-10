@@ -95,7 +95,7 @@ prints the arm64 size and start time in its step summary on every release.
   runs. The first run is documented in `docs/installations/compose-contract.md`: open
   `/first-run/` and enter `BOOTSTRAP_SECRET`.
 - The Stripe publishable key is still built from a public environment variable; its Integration
-  (ticket 07) removes it.
+  (`.scratch/stripe-integration/spec.md`) removes it.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is
   why it is ~2.9 GiB uncompressed.
 - The compose contract is shipped: `docker-compose.yml` starts this image with its own PostgreSQL

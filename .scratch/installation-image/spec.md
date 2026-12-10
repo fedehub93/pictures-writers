@@ -255,9 +255,10 @@ The image and the compose file are not unit-tested; the container job is their t
   its own, and each ticket states what changes in production and how to undo it. One branch
   per ticket, merged to the trunk; only the cutover is an atomic branch of a few days, merged
   with a proven rollback.
-- **Order.** Spike → image and compose → canonical URL → first run → scheduling → Stripe →
-  robots → identity settings → generated sitemap and llms → brand out of code → **second
-  Installation** → reCAPTCHA keys → **cutover** → standalone. The brand comes before the second
+- **Order.** Spike → image and compose → canonical URL → first run → scheduling → Stripe
+  (own spec: `.scratch/stripe-integration/spec.md`) → robots → identity settings → generated
+  sitemap and llms → brand out of code → **second Installation** → reCAPTCHA keys → **cutover** →
+  standalone. The brand comes before the second
   Installation because a site handed to a customer cannot carry another customer's identity.
   The second Installation comes before the cutover because it is the cheapest proof that the
   artifact is isolated; touching production after that proof, not before. reCAPTCHA's keys come
