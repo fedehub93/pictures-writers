@@ -1,24 +1,35 @@
-import { HeroSection } from "./_components/hero-section";
-import { HomeReviewsView } from "@/modules/reviews";
-import { ServicesCta } from "./_components/services-cta";
-import { CreativeFeatures } from "./_components/services";
-import { LatestNews } from "./_components/latest-news";
-import { ContactUs } from "./_components/contact-us";
-import { getSettings } from "@/data/settings";
+import type { Data } from "@puckeditor/core";
 
+import { getHomePage } from "@/modules/pages/server/queries";
+import { PuckRender } from "@/puck/render-config";
+
+import { LegacyHome } from "./_components/legacy-home";
+
+export const revalidate = 86400;
+
+/**
+ * A live Home whose document was never saved still renders an editorial page:
+ * an empty document shows the header and footer, not another customer's Home.
+ */
+const EMPTY_HOME_DOCUMENT: Data = { root: {}, content: [] };
+
+/**
+ * The Installation's front page.
+ *
+ * When a Home Page is assigned, `/` renders its live Puck document. While none
+ * is assigned — or the assigned Page has no live version — the legacy Home is
+ * the fallback, so a data problem never turns the front page into a 404
+ * (ADR-0052). The internal slug is never a public URL; the normal page route
+ * refuses to serve it.
+ */
 const HomePage = async () => {
-  const { contactEmail, siteUrl } = await getSettings();
+  const home = await getHomePage();
 
-  return (
-    <>
-      <HeroSection />
-      <HomeReviewsView />
-      <ServicesCta />
-      <CreativeFeatures />
-      <LatestNews />
-      <ContactUs contactEmail={contactEmail} siteUrl={siteUrl} />
-    </>
-  );
+  if (home) {
+    return <PuckRender initialData={home.puckData ?? EMPTY_HOME_DOCUMENT} />;
+  }
+
+  return <LegacyHome />;
 };
 
 export default HomePage;

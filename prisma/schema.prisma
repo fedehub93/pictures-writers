@@ -104,6 +104,14 @@ model Settings {
   /// [Scripts]
   scripts Json @default("null") @db.JsonB
 
+  /// The Page this Installation serves at `/`. NULL until an editorial Home
+  /// is assigned; `/` renders the legacy fallback while it is null. The
+  /// database refuses to delete the referenced Page (`onDelete: Restrict`),
+  /// and the unique index guarantees a Page is at most one Installation's
+  /// Home (ADR-0052).
+  homePage   PageRoot? @relation("InstallationHomePage", fields: [homePageId], references: [id], onDelete: Restrict)
+  homePageId String?   @unique
+
   seo   Seo?    @relation(fields: [seoId], references: [id])
   seoId String?
 
@@ -576,6 +584,9 @@ model PageRoot {
   liveVersionId String?      @unique
 
   versions PageVersion[]
+
+  /// The Installation that serves this root at `/`, if any (ADR-0052).
+  homeInstallation Settings? @relation("InstallationHomePage")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

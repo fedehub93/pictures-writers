@@ -8,6 +8,7 @@ import * as z from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getSettings } from "@/data/settings";
+import { createStarterHome } from "@/modules/pages/server/create-starter-home";
 import { ADMIN_ROLE_KEY } from "@/modules/roles/constants";
 import { hasActiveAdministrator } from "@/modules/users/server/administrators";
 import { normalizeOrigin } from "@/shared/lib/origin";
@@ -141,11 +142,18 @@ export async function POST(request: Request) {
           },
         });
 
+        // The Home is created inside the same transaction that assigns the
+        // new administrator's role and records the Installation identity: a
+        // fresh Installation is never left with an empty `/`, and a retry
+        // cannot produce a second Home.
+        const home = await createStarterHome(transaction, user.id);
+
         await transaction.settings.update({
           where: { id: settings.id },
           data: {
             siteName: parsed.data.siteName,
             siteUrl: recordedOrigin,
+            homePageId: home.id,
           },
         });
 

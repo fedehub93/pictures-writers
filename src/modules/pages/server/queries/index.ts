@@ -10,6 +10,8 @@ export {
 
 export { getPublishedPagesBuilding } from "./get-published-pages-building";
 
+export { getHomePage, type GetHomePage } from "./get-home-page";
+
 export {
   getDraftPageBySlug,
   getPublishedDraftPagesBuilding,

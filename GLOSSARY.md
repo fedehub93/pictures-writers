@@ -113,6 +113,10 @@ _Avoid_: Product category, Category when the distinction matters.
 
 ## Public rendering
 
+**Home**:
+The Page an Installation serves at `/`. It is a normal Page with its own revisions, cannot be deleted or unpublished, and is not also published at its slug.
+_Avoid_: Homepage template, home component, front controller.
+
 **On-demand revalidation**:
 The mechanism (`revalidatePath`) that regenerates and re-caches a public route at publish/edit time so content changes go live without a full application build.
 _Avoid_: Rebuild, deploy-on-publish when referring to the retired webhook-build flow.

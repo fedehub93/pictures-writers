@@ -28,6 +28,7 @@ folder.
 | [0013](./0013-root-plus-version-for-post.md) | Split the Post model into `PostRoot` + `PostVersion` | accepted |
 | [0014](./0014-root-plus-version-for-product.md) | Split Product into `ProductRoot` + `ProductVersion`, and take `ProductCategory` out of versioning | accepted |
 | [0026](./0026-media-storage-seam-and-pregenerated-renditions.md) | Media storage seam and pregenerated renditions | accepted (revised 2026-12: bytes stream from the local volume through the application route, provider removed, manifest canonical) |
+| [0052](./0052-home-is-a-page-referenced-by-settings.md) | The Home is a Page referenced by the Installation settings | accepted; refines [0011](./0011-root-plus-version-for-page.md) |
 
 ## Forms and public bundle
 
