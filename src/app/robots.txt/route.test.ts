@@ -33,7 +33,7 @@ describe("GET /robots.txt", () => {
     await seedRobots(null, null);
   });
 
-  it("serves today's rules until the form is saved", async () => {
+  it("serves the neutral defaults until the form is saved", async () => {
     const { contentType, body } = await served();
 
     expect(contentType).toMatch(/^text\/plain/);

@@ -25,18 +25,31 @@ export interface RobotsConfig {
   extraBlock: string;
 }
 
+/**
+ * Non-public surfaces present in every Installation: the backoffice, the API,
+ * authentication and invitation pages, the draft preview, the subscription
+ * actions, and the transactional shop routes. None of these belongs in a search
+ * index, and none carries a customer's content.
+ *
+ * Content rules belong to the Installation and are added from the backoffice;
+ * the defaults must not mention one customer's pages or slugs. Wildcards in the
+ * shop patterns are the `*` the robots standard supports and the major crawlers
+ * honour.
+ */
 export const DEFAULT_ROBOTS_DISALLOW_RULES: string[] = [
   "/admin/",
-  "/confirm-subscription",
-  "/cancel-subscription",
+  "/api/",
+  "/sign-in",
+  "/forgot-password",
+  "/reset-password",
+  "/first-run",
+  "/invite/",
+  "/draft/",
   "/conferma-sottoscrizione",
   "/rimuovi-sottoscrizione",
-  "/download-ebooks",
-  "/shop/ebooks/download",
-  "/cos-e-il-linguaggio-cinematografico-scrivere-per-il cinema",
-  "/ebooks/",
-  "/ebooks/introduzione-alla-sceneggiatura/",
-  "/concorso-tre-colori-2025/",
+  "/shop/checkout/",
+  "/shop/*/download",
+  "/shop/*/submission",
 ];
 
 /**

@@ -10,23 +10,25 @@ import {
 } from "@/shared/lib/robots";
 
 /**
- * The rules the site served before the configuration was editable. Pinned as
- * literals so a default drifting away from today's file fails here rather than
- * in a customer's crawler logs.
+ * The defaults shipped to a new Installation. Pinned as literals so a customer's
+ * content or one Installation's paths cannot quietly become everyone's default.
  */
-const TODAYS_DISALLOW = [
+const NEUTRAL_DISALLOW = [
   "/admin/",
-  "/confirm-subscription",
-  "/cancel-subscription",
+  "/api/",
+  "/sign-in",
+  "/forgot-password",
+  "/reset-password",
+  "/first-run",
+  "/invite/",
+  "/draft/",
   "/conferma-sottoscrizione",
   "/rimuovi-sottoscrizione",
-  "/download-ebooks",
-  "/shop/ebooks/download",
-  "/cos-e-il-linguaggio-cinematografico-scrivere-per-il cinema",
-  "/ebooks/",
-  "/ebooks/introduzione-alla-sceneggiatura/",
-  "/concorso-tre-colori-2025/",
+  "/shop/checkout/",
+  "/shop/*/download",
+  "/shop/*/submission",
 ];
+
 
 const TODAYS_AI_CRAWLERS = [
   "GPTBot",
@@ -42,30 +44,41 @@ const TODAYS_AI_CRAWLERS = [
 ];
 
 describe("robots defaults", () => {
-  it("seeds the rules the site hardcodes today", () => {
-    expect(DEFAULT_ROBOTS_DISALLOW_RULES).toEqual(TODAYS_DISALLOW);
+  it("ships neutral rules a new Installation can start from", () => {
+    expect(DEFAULT_ROBOTS_DISALLOW_RULES).toEqual(NEUTRAL_DISALLOW);
     expect(DEFAULT_ROBOTS_AI_CRAWLERS).toEqual(TODAYS_AI_CRAWLERS);
     expect(DEFAULT_ROBOTS_CONFIG).toEqual({
-      disallowRules: TODAYS_DISALLOW,
+      disallowRules: NEUTRAL_DISALLOW,
       aiCrawlerPolicy: "allow",
       aiCrawlers: TODAYS_AI_CRAWLERS,
       sitemapEnabled: true,
       extraBlock: "",
     });
   });
+
+  it("does not carry one Installation's content into the defaults", () => {
+    for (const customerPath of [
+      "/concorso-tre-colori-2025/",
+      "/ebooks/",
+      "/ebooks/introduzione-alla-sceneggiatura/",
+      "/cos-e-il-linguaggio-cinematografico-scrivere-per-il cinema",
+    ]) {
+      expect(DEFAULT_ROBOTS_DISALLOW_RULES).not.toContain(customerPath);
+    }
+  });
 });
 
 describe("renderRobotsFile", () => {
-  it("renders the file the metadata route served with the defaults", () => {
+  it("renders the file a new Installation serves with the defaults", () => {
     const expected = [
       "User-Agent: *",
       "Allow: /",
-      ...TODAYS_DISALLOW.map((rule) => `Disallow: ${rule}`),
+      ...NEUTRAL_DISALLOW.map((rule) => `Disallow: ${rule}`),
       "",
       ...TODAYS_AI_CRAWLERS.flatMap((crawler) => [
         `User-Agent: ${crawler}`,
         "Allow: /",
-        ...TODAYS_DISALLOW.map((rule) => `Disallow: ${rule}`),
+        ...NEUTRAL_DISALLOW.map((rule) => `Disallow: ${rule}`),
         "",
       ]),
       "Sitemap: https://example.com/sitemap.xml",
