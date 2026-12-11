@@ -90,12 +90,12 @@ prints the arm64 size and start time in its step summary on every release.
 
 ## What this image does not do yet
 
-- The neutral home page, `sitemap.xml`, `llms.txt` and `llms-full.txt` stay baked
-  until the first run (or the cutover's revalidate-all) refreshes them with a layout-scoped
-  revalidation. This is why `sitemap.xml` is still the empty build-time document in this ticket's
-  runs. `robots.txt` left this list when the crawl rules became a setting: it is generated on
-  every request from the Installation's configuration. The first run is documented in
-  `docs/installations/compose-contract.md`: open `/first-run/` and enter `BOOTSTRAP_SECRET`.
+- The neutral home page stays baked until the first run (or the cutover's revalidate-all)
+  refreshes it with a layout-scoped revalidation. `sitemap.xml`, `llms.txt`, `llms-full.txt` and
+  `robots.txt` left this list: each is generated on every request from the Installation's own
+  settings and published content, so it is this Installation's from the first request. The first
+  run is documented in `docs/installations/compose-contract.md`: open `/first-run/` and enter
+  `BOOTSTRAP_SECRET`.
 - The image keeps the full application tree. `output: "standalone"` is a later ticket; that is
   why it is ~2.9 GiB uncompressed.
 - The compose contract is shipped: `docker-compose.yml` starts this image with its own PostgreSQL

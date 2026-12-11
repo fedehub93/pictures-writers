@@ -75,7 +75,7 @@ Quindi: **~€13,40/mese IVA inclusa senza backup Hetzner**, **~€16/mese con i
 
 Questi non sono consigli generici: derivano dal codice di Pictures Writers.
 
-1. **Il build di Next.js legge il database.** `generateStaticParams`, `sitemap.ts` e i layout chiamano `getSettings()`/Prisma durante `next build`. Il build dell'immagine gira in CI contro un PostgreSQL **usa-e-getta**, mai quello di un'Installazione, e applica `prisma migrate deploy` prima di `next build`. La VPS non compila e non deve raggiungere il database in build. Vedi `04-deploy-applicazione.md` e `docs/installations/release-image.md`.
+1. **Il build di Next.js legge il database.** `generateStaticParams` e i layout chiamano `getSettings()`/Prisma durante `next build`. Il build dell'immagine gira in CI contro un PostgreSQL **usa-e-getta**, mai quello di un'Installazione, e applica `prisma migrate deploy` prima di `next build`. La VPS non compila e non deve raggiungere il database in build. Vedi `04-deploy-applicazione.md` e `docs/installations/release-image.md`.
 2. **`prisma.config.ts` usa `env('DATABASE_URL')`.** Anche `prisma generate` (eseguito dal `postinstall`) richiede `DATABASE_URL` in fase di build: nell'immagine è il DSN del database usa-e-getta del workflow.
 3. **`SECRETS_ENCRYPTION_KEY` non va rigenerata.** Le credenziali delle integrazioni sono cifrate nel DB con questa chiave. Se cambia, le integrazioni (Resend, ecc.) non si decifrano più e vanno reinserite a mano. Vedi `docs/integrations-runbook.md`.
 4. **`BETTER_AUTH_SECRET` non va cambiato** se vuoi mantenere valide le sessioni esistenti (e comunque va copiato identico).

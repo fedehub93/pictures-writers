@@ -166,6 +166,13 @@ Per file:
 could not carry the admin's validated extra block verbatim. The sitemap and both `llms` files keep
 the static ISR behaviour measured above; the layout-scoped revalidation still repairs those three.
 
+**Addendum (2026-12-11, later):** the sitemap and llms ticket moved the remaining three files to
+request time as well. `src/app/sitemap.ts` and both `llms` route handlers export `force-dynamic`
+and are generated from settings and published content on every request. The measurements and the
+per-file answer above describe the implementation before that ticket: revalidation is no longer
+what keeps those three files correct, and `/sitemap.xml` is no longer the empty build-time
+document.
+
 **Answer to the ticket's question:** revalidating the neutral home at Bootstrap is
 enough for each of the three, provided it is the layout scope. A page-only revalidation
 leaves all four serving the build-time bodies. Keeping them request-time unconditionally

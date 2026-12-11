@@ -27,3 +27,14 @@ wrapped in `unstable_cache` under the `site-regions` tag with a short TTL.
 Publish and unpublish revalidate both `/` with the `layout` scope and that tag,
 so the read cache cannot serve a superseded region. The route-level policy above
 is unchanged for every other content type.
+
+## Update: the discovery files are request-time (2026-12-11)
+
+`robots.txt`, `sitemap.xml`, `llms.txt` and `llms-full.txt` are generated on
+every request (`force-dynamic`) from the Installation's settings and published
+content. `revalidateContent()` therefore no longer calls
+`revalidatePath("/sitemap.xml")`: the call had become a no-op, and the sitemap
+was the only discovery file it named. The `force-dynamic` rejection in
+*Considered options* is scoped to these four files; public content routes keep
+ISR and on-demand revalidation. ADR-0036 records the exception in its
+runtime-configuration revisions.
