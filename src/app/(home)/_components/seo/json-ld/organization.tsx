@@ -16,6 +16,8 @@ export interface OrganizationJsonLdProps {
   /** ISO 3166-1 alpha-2 country code, e.g. "IT". */
   addressCountry?: string | null;
   founder?: string | null;
+  /** The organisation's founding year or ISO date. */
+  foundingDate?: string | null;
 }
 
 export const OrganizationJsonLd: FC<OrganizationJsonLdProps> = ({
@@ -29,6 +31,7 @@ export const OrganizationJsonLd: FC<OrganizationJsonLdProps> = ({
   address,
   addressCountry,
   founder,
+  foundingDate,
 }) => {
   const postalAddress = address
     ? {
@@ -76,6 +79,7 @@ export const OrganizationJsonLd: FC<OrganizationJsonLdProps> = ({
           },
         }
       : {}),
+    ...(foundingDate ? { foundingDate } : {}),
   };
 
   return <JsonLd json={json} />;

@@ -17,6 +17,13 @@ const typeLabel: Record<string, string> = {
   [ProductType.SERVICE]: "Servizio",
 };
 
+function contactLines(
+  contactEmail: string | null | undefined,
+  siteUrl: string | null | undefined,
+): string {
+  return `${contactEmail ? `- Email: ${contactEmail}\n` : ""}- Sito: ${siteUrl ?? ""}`;
+}
+
 export async function buildLlmsTxt() {
   const { siteUrl, siteShopUrl, siteName, seo, contactEmail } =
     await getSettings();
@@ -52,7 +59,7 @@ Pictures Writers offre editing professionale di sceneggiature con il metodo "Dou
 - [eBook gratuito: Introduzione alla sceneggiatura cinematografica](${siteShopUrl}/ebooks/introduzione-alla-sceneggiatura/): risorsa di partenza gratuita.
 
 ## Contatti
-${contactEmail ? `- Email: ${contactEmail}\n` : ""}- Sito: ${siteUrl}
+${contactLines(contactEmail, siteUrl)}
 `;
 }
 
@@ -182,6 +189,6 @@ ${faqLines}
 
 ## Contatti
 
-${contactEmail ? `- Email: ${contactEmail}\n` : ""}- Sito: ${siteUrl}
+${contactLines(contactEmail, siteUrl)}
 `;
 }

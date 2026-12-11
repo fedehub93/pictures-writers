@@ -76,8 +76,8 @@ describe("metadata language formats", () => {
   });
 
   it("falls back to a neutral locale when none is recorded", () => {
-    expect(DEFAULT_SITE_LOCALE).toBe("en");
+    expect(DEFAULT_SITE_LOCALE).toBe("en-US");
     expect(htmlLanguage(null)).toBe("en");
-    expect(openGraphLocale(undefined)).toBe("en");
+    expect(openGraphLocale(undefined)).toBe("en_US");
   });
 });

@@ -204,7 +204,7 @@ export const ContactUs = ({
                   className="mb-5 flex items-start justify-start gap-1"
                 >
                   <Globe className="h-5 w-5" />
-                  <span>: {siteUrl.replace(/\/+$/, "")}</span>
+                  <span>: {siteUrl}</span>
                 </Link>
               </li>
             ) : null}

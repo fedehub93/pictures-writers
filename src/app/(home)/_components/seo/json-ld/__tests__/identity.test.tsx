@@ -26,6 +26,7 @@ describe("OrganizationJsonLd", () => {
         address="Via Roma 1, 00100 Roma"
         addressCountry="IT"
         founder="Ada Lovelace"
+        foundingDate="2023"
       />,
     );
 
@@ -45,6 +46,7 @@ describe("OrganizationJsonLd", () => {
         addressCountry: "IT",
       },
       founder: { "@type": "Person", name: "Ada Lovelace" },
+      foundingDate: "2023",
     });
   });
 

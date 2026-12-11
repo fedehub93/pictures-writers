@@ -35,8 +35,8 @@ model Settings {
   siteUrl          String?
   deployWebhookUrl String?
 
-  /// The Installation's logo, as a stored Media address edited from the media
-  /// library. Rendered by the public header, the social metadata and JSON-LD.
+  /// The Installation's logo address, edited from the media library. Rendered
+  /// by the public header, the social metadata and JSON-LD.
   logoUrl String?
 
   /// The address visitors write to. Shown on the public site, in `llms.txt` and
@@ -58,6 +58,9 @@ model Settings {
 
   /// The founder named by the organisation's structured data, if any.
   organizationFounder String?
+
+  /// The organisation's founding date or year, as schema.org accepts it.
+  organizationFoundingDate String?
 
   /// A free-text postal address for the organisation's structured data, if any.
   organizationAddress String?

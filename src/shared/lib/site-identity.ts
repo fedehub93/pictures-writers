@@ -8,10 +8,16 @@
  * each surface only chooses how to spell it.
  */
 
-export const DEFAULT_SITE_LOCALE = "en";
+export const DEFAULT_SITE_LOCALE = "en-US";
 
 const MAX_CONTACT_EMAIL_LENGTH = 254;
 const MAX_LOGO_URL_LENGTH = 2048;
+
+/** Maximum length of the organisation fields the Identity form edits. */
+export const ORGANIZATION_NAME_MAX_LENGTH = 160;
+export const ORGANIZATION_FOUNDER_MAX_LENGTH = 160;
+export const ORGANIZATION_ADDRESS_MAX_LENGTH = 400;
+export const ORGANIZATION_FOUNDING_DATE_MAX_LENGTH = 20;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COUNTRY = /^[A-Za-z]{2}$/;

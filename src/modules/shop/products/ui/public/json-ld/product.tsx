@@ -137,10 +137,14 @@ export const ProductJsonLd: FC<ProductJsonLdProps> = ({
             unitCode: "DAY",
           },
         },
-        shippingDestination: {
-          "@type": "DefinedRegion",
-          ...(country ? { addressCountry: country } : {}),
-        },
+        ...(country
+          ? {
+              shippingDestination: {
+                "@type": "DefinedRegion" as const,
+                addressCountry: country,
+              },
+            }
+          : {}),
       },
 
       hasMerchantReturnPolicy: {

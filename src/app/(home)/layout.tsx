@@ -86,6 +86,7 @@ export default async function RootLayout({
     .map((s) => s.url);
 
   const organizationName = settings.organizationName ?? settings.siteName;
+  const organizationUrl = settings.siteUrl ? `${settings.siteUrl}/` : null;
   const logoUrl = settings.logoUrl
     ? absoluteMediaUrl(settings.logoUrl, settings.siteUrl)
     : null;
@@ -111,25 +112,30 @@ export default async function RootLayout({
         <Suspense fallback={null}>
           <PageViewTracker />
         </Suspense>
-        <OrganizationJsonLd
-          name={organizationName!}
-          url={`${settings.siteUrl!}/`}
-          logo={logoUrl}
-          description={settings.seo?.description || undefined}
-          sameAs={socialUrls}
-          contactEmail={settings.contactEmail}
-          availableLanguage={htmlLanguage(settings.locale)}
-          address={settings.organizationAddress}
-          addressCountry={settings.defaultCountry}
-          founder={settings.organizationFounder}
-        />
-        <WebSiteJsonLd
-          name={organizationName!}
-          url={`${settings.siteUrl!}/`}
-          description={settings.seo?.description || undefined}
-          language={language}
-          logo={logoUrl}
-        />
+        {organizationName && organizationUrl ? (
+          <OrganizationJsonLd
+            name={organizationName}
+            url={organizationUrl}
+            logo={logoUrl}
+            description={settings.seo?.description || undefined}
+            sameAs={socialUrls}
+            contactEmail={settings.contactEmail}
+            availableLanguage={htmlLanguage(settings.locale)}
+            address={settings.organizationAddress}
+            addressCountry={settings.defaultCountry}
+            founder={settings.organizationFounder}
+            foundingDate={settings.organizationFoundingDate}
+          />
+        ) : null}
+        {organizationName && organizationUrl ? (
+          <WebSiteJsonLd
+            name={organizationName}
+            url={organizationUrl}
+            description={settings.seo?.description || undefined}
+            language={language}
+            logo={logoUrl}
+          />
+        ) : null}
         <ToastProvider />
         <RecaptchaSiteKeyProvider siteKey={recaptchaSiteKey}>
           <QueryProvider>

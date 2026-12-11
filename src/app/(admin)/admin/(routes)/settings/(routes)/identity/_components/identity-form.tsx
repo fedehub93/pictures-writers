@@ -28,6 +28,10 @@ import { useModal } from "@/app/(admin)/_hooks/use-modal-store";
 import { useSettings } from "@/app/(admin)/admin/(routes)/settings/_components/providers/settings-provider";
 import type { MediaCover } from "@/modules/media/lib/media-library";
 import {
+  ORGANIZATION_ADDRESS_MAX_LENGTH,
+  ORGANIZATION_FOUNDER_MAX_LENGTH,
+  ORGANIZATION_FOUNDING_DATE_MAX_LENGTH,
+  ORGANIZATION_NAME_MAX_LENGTH,
   parseContactEmailInput,
   parseCountryInput,
   parseLocaleInput,
@@ -52,14 +56,17 @@ const formSchema = z.object({
     .refine((value) => !value || parseCountryInput(value).ok, {
       error: 'Enter a two-letter country code such as "IT".',
     }),
-  organizationName: z.string().max(160, {
-    error: "The organisation name must be 160 characters or fewer.",
+  organizationName: z.string().max(ORGANIZATION_NAME_MAX_LENGTH, {
+    error: `The organisation name must be ${ORGANIZATION_NAME_MAX_LENGTH} characters or fewer.`,
   }).optional(),
-  organizationFounder: z.string().max(160, {
-    error: "The founder must be 160 characters or fewer.",
+  organizationFounder: z.string().max(ORGANIZATION_FOUNDER_MAX_LENGTH, {
+    error: `The founder must be ${ORGANIZATION_FOUNDER_MAX_LENGTH} characters or fewer.`,
   }).optional(),
-  organizationAddress: z.string().max(400, {
-    error: "The address must be 400 characters or fewer.",
+  organizationFoundingDate: z.string().max(ORGANIZATION_FOUNDING_DATE_MAX_LENGTH, {
+    error: `The founding date must be ${ORGANIZATION_FOUNDING_DATE_MAX_LENGTH} characters or fewer.`,
+  }).optional(),
+  organizationAddress: z.string().max(ORGANIZATION_ADDRESS_MAX_LENGTH, {
+    error: `The address must be ${ORGANIZATION_ADDRESS_MAX_LENGTH} characters or fewer.`,
   }).optional(),
   logoUrl: z.string().optional(),
 });
@@ -139,6 +146,7 @@ const IdentityForm = () => {
       defaultCountry: settings?.defaultCountry || "",
       organizationName: settings?.organizationName || "",
       organizationFounder: settings?.organizationFounder || "",
+      organizationFoundingDate: settings?.organizationFoundingDate || "",
       organizationAddress: settings?.organizationAddress || "",
       logoUrl: settings?.logoUrl || "",
     },
@@ -156,6 +164,7 @@ const IdentityForm = () => {
         defaultCountry: values.defaultCountry ?? "",
         organizationName: values.organizationName ?? "",
         organizationFounder: values.organizationFounder ?? "",
+        organizationFoundingDate: values.organizationFoundingDate ?? "",
         organizationAddress: values.organizationAddress ?? "",
         logoUrl: values.logoUrl ?? "",
       });
@@ -287,6 +296,26 @@ const IdentityForm = () => {
                     {...field}
                   />
                 </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="organizationFoundingDate"
+            render={({ field }) => (
+              <FormItem className="min-w-40 flex-auto">
+                <FormLabel>Founding date</FormLabel>
+                <FormControl>
+                  <Input
+                    disabled={isLoading || isSubmitting}
+                    placeholder="2023"
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  A year or an ISO date, as schema.org accepts it.
+                </FormDescription>
                 <FormMessage />
               </FormItem>
             )}

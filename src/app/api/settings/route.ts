@@ -15,6 +15,10 @@ import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules
 import { normalizeOrigin } from "@/shared/lib/origin";
 import { validateRobotsConfigInput } from "@/shared/lib/robots";
 import {
+  ORGANIZATION_ADDRESS_MAX_LENGTH,
+  ORGANIZATION_FOUNDER_MAX_LENGTH,
+  ORGANIZATION_FOUNDING_DATE_MAX_LENGTH,
+  ORGANIZATION_NAME_MAX_LENGTH,
   parseContactEmailInput,
   parseCountryInput,
   parseLocaleInput,
@@ -132,76 +136,49 @@ export async function PATCH(req: Request) {
       data.historyRetentionDays = retentionDays;
     }
 
-    if (values.contactEmail !== undefined) {
-      const contactEmail = parseContactEmailInput(values.contactEmail);
+    const identityFields = [
+      ["contactEmail", parseContactEmailInput],
+      ["locale", parseLocaleInput],
+      ["defaultCountry", parseCountryInput],
+    ] as const;
 
-      if (!contactEmail.ok) {
-        return NextResponse.json({ error: contactEmail.error }, { status: 400 });
+    for (const [field, parse] of identityFields) {
+      if (values[field] === undefined) continue;
+
+      const parsed = parse(values[field]);
+
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
       }
 
-      data.contactEmail = contactEmail.value;
+      data[field] = parsed.value;
     }
 
-    if (values.locale !== undefined) {
-      const locale = parseLocaleInput(values.locale);
-
-      if (!locale.ok) {
-        return NextResponse.json({ error: locale.error }, { status: 400 });
-      }
-
-      data.locale = locale.value;
-    }
-
-    if (values.defaultCountry !== undefined) {
-      const country = parseCountryInput(values.defaultCountry);
-
-      if (!country.ok) {
-        return NextResponse.json({ error: country.error }, { status: 400 });
-      }
-
-      data.defaultCountry = country.value;
-    }
-
-    if (values.organizationName !== undefined) {
-      const name = parseOptionalTextInput(
-        values.organizationName,
+    const textIdentityFields = [
+      [
+        "organizationName",
         "The organisation name",
-        160,
-      );
+        ORGANIZATION_NAME_MAX_LENGTH,
+      ],
+      ["organizationFounder", "The founder", ORGANIZATION_FOUNDER_MAX_LENGTH],
+      [
+        "organizationFoundingDate",
+        "The founding date",
+        ORGANIZATION_FOUNDING_DATE_MAX_LENGTH,
+      ],
+      ["organizationAddress", "The address", ORGANIZATION_ADDRESS_MAX_LENGTH],
+    ] as const;
 
-      if (!name.ok) {
-        return NextResponse.json({ error: name.error }, { status: 400 });
+    for (const [field, label, maxLength] of textIdentityFields) {
+      if (values[field] === undefined) continue;
+
+      const parsed = parseOptionalTextInput(values[field], label, maxLength);
+
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
       }
 
-      data.organizationName = name.value;
-    }
-
-    if (values.organizationFounder !== undefined) {
-      const founder = parseOptionalTextInput(
-        values.organizationFounder,
-        "The founder",
-        160,
-      );
-
-      if (!founder.ok) {
-        return NextResponse.json({ error: founder.error }, { status: 400 });
-      }
-
-      data.organizationFounder = founder.value;
-    }
-
-    if (values.organizationAddress !== undefined) {
-      const address = parseOptionalTextInput(
-        values.organizationAddress,
-        "The address",
-        400,
-      );
-
-      if (!address.ok) {
-        return NextResponse.json({ error: address.error }, { status: 400 });
-      }
-
-      data.organizationAddress = address.value;
+      data[field] = parsed.value;
     }
 
     if (values.logoUrl !== undefined) {

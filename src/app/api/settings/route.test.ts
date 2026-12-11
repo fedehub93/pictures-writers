@@ -224,6 +224,7 @@ describe("PATCH /api/settings identity", () => {
         defaultCountry: true,
         organizationName: true,
         organizationFounder: true,
+        organizationFoundingDate: true,
         organizationAddress: true,
         logoUrl: true,
       },
@@ -256,6 +257,7 @@ describe("PATCH /api/settings identity", () => {
         defaultCountry: " it ",
         organizationName: "  Acme  ",
         organizationFounder: " Ada Lovelace ",
+        organizationFoundingDate: " 2023 ",
         organizationAddress: " Via Roma 1, 00100 Roma ",
         logoUrl: "/media/acme/logo/original",
       }),
@@ -268,6 +270,7 @@ describe("PATCH /api/settings identity", () => {
       defaultCountry: "IT",
       organizationName: "Acme",
       organizationFounder: "Ada Lovelace",
+      organizationFoundingDate: "2023",
       organizationAddress: "Via Roma 1, 00100 Roma",
       logoUrl: "/media/acme/logo/original",
     });

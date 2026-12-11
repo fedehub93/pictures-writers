@@ -4,6 +4,9 @@ import { randomUUID } from "node:crypto";
 
 import { Prisma, type Seo } from "@/generated/prisma";
 
+import { getSiteLocale } from "@/data/settings";
+import { openGraphLocale } from "@/shared/lib/site-identity";
+
 import type { PostUpdateSeoValues } from "../schemas";
 
 /**
@@ -34,6 +37,7 @@ export async function createPostVersionSeo(
   ogTwitterImageId: string | null = null,
 ): Promise<Seo> {
   const id = randomUUID();
+  const locale = await getSiteLocale();
 
   return tx.seo.create({
     data: {
@@ -56,7 +60,7 @@ export async function createPostVersionSeo(
           ? overrides.ogTwitterDescription
           : "",
       ogTwitterImageId,
-      ogTwitterLocale: "it_IT",
+      ogTwitterLocale: openGraphLocale(locale),
       rootId: id,
     },
   });
