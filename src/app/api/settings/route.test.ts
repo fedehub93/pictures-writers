@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/shared/lib/db";
 import {
@@ -212,6 +212,92 @@ describe("PATCH /api/settings canonical URL", () => {
 
     const settings = await db.settings.findFirst({ select: { siteUrl: true } });
     expect(settings?.siteUrl).toBeNull();
+  });
+});
+
+describe("PATCH /api/settings identity", () => {
+  async function storedIdentity() {
+    return db.settings.findFirstOrThrow({
+      select: {
+        contactEmail: true,
+        locale: true,
+        defaultCountry: true,
+        organizationName: true,
+        organizationFounder: true,
+        organizationAddress: true,
+        logoUrl: true,
+      },
+    });
+  }
+
+  let original: Awaited<ReturnType<typeof storedIdentity>>;
+  let settingsId: string;
+
+  beforeAll(async () => {
+    const settings = await db.settings.findFirstOrThrow({
+      select: { id: true },
+    });
+    settingsId = settings.id;
+    original = await storedIdentity();
+  });
+
+  afterEach(async () => {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: original,
+    });
+  });
+
+  it("saves the identity, normalizing email, locale, country and logo", async () => {
+    const response = await PATCH(
+      patch({
+        contactEmail: "  hello@example.com ",
+        locale: "it-it",
+        defaultCountry: " it ",
+        organizationName: "  Acme  ",
+        organizationFounder: " Ada Lovelace ",
+        organizationAddress: " Via Roma 1, 00100 Roma ",
+        logoUrl: "/media/acme/logo/original",
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(storedIdentity()).resolves.toEqual({
+      contactEmail: "hello@example.com",
+      locale: "it-IT",
+      defaultCountry: "IT",
+      organizationName: "Acme",
+      organizationFounder: "Ada Lovelace",
+      organizationAddress: "Via Roma 1, 00100 Roma",
+      logoUrl: "/media/acme/logo/original",
+    });
+  });
+
+  it("clears a field with an empty value", async () => {
+    const response = await PATCH(
+      patch({ contactEmail: "", locale: "", defaultCountry: "" }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(storedIdentity()).resolves.toMatchObject({
+      contactEmail: null,
+      locale: null,
+      defaultCountry: null,
+    });
+  });
+
+  it("rejects an invalid email, locale or country without writing", async () => {
+    for (const body of [
+      { contactEmail: "not-an-email" },
+      { locale: "not a locale" },
+      { defaultCountry: "Italy" },
+    ]) {
+      const response = await PATCH(patch(body));
+
+      expect(response.status).toBe(400);
+    }
+
+    await expect(storedIdentity()).resolves.toEqual(original);
   });
 });
 

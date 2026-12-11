@@ -73,7 +73,6 @@ const formSchema = z.object({
       error: "Sitename is required",
     })
     .optional(),
-  logoUrl: z.string().optional(),
   deployWebhookUrl: z.string().optional(),
   timezone: z.string().optional(),
   mediaQuotaMb: z
@@ -143,7 +142,6 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
     defaultValues: {
       siteName: settings?.siteName || "",
       siteUrl: settings?.siteUrl || "",
-      logoUrl: settings?.logoUrl || "",
       deployWebhookUrl: settings?.deployWebhookUrl || "",
       timezone: settings?.timezone || "Europe/Rome",
       mediaQuotaMb: String(settings?.mediaQuotaMb ?? MEDIA_QUOTA_DEFAULT_MB),
@@ -236,23 +234,6 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
                     ? "Recorded once by the first run and read-only afterwards. The domain is managed by the Host."
                     : "Not recorded yet: enter the origin BETTER_AUTH_URL names. It is recorded once and becomes read-only."}
                 </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="logoUrl"
-            render={({ field }) => (
-              <FormItem className="min-w-40 flex-auto">
-                <FormLabel>Logo Url</FormLabel>
-                <FormControl>
-                  <Input
-                    disabled={isLoading || isSubmitting}
-                    placeholder="https://dominio.com/logo.png"
-                    {...field}
-                  />
-                </FormControl>
                 <FormMessage />
               </FormItem>
             )}

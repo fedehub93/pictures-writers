@@ -36,6 +36,10 @@ export interface ProductJsonLdProps {
   authorType?: "Person" | "Organization";
   description: string;
   body?: string;
+  /** The Installation's organisation name, omitted when none is recorded. */
+  brandName?: string;
+  /** The Installation's default country, omitted when none is recorded. */
+  country?: string | null;
 }
 
 export const ProductJsonLd: FC<ProductJsonLdProps> = ({
@@ -48,6 +52,8 @@ export const ProductJsonLd: FC<ProductJsonLdProps> = ({
   images = [],
   videos = undefined,
   description,
+  brandName,
+  country,
 }) => {
   const priceValidUntil = new Date();
   priceValidUntil.setMonth(priceValidUntil.getMonth() + 2);
@@ -63,11 +69,15 @@ export const ProductJsonLd: FC<ProductJsonLdProps> = ({
     name: title,
     description: description,
     image: [...images],
-    // Risolve il warning Brand
-    brand: {
-      "@type": "Brand",
-      name: "Pictures Writers",
-    },
+    // Resolves the Brand warning without hardcoding another customer's name.
+    ...(brandName
+      ? {
+          brand: {
+            "@type": "Brand" as const,
+            name: brandName,
+          },
+        }
+      : {}),
     sku: slugify(title || "", { lower: true }),
     //@ts-expect-error schema-dts Product.video differs
     video: videos && videos.length > 0 ? [...videos] : undefined,
@@ -129,13 +139,13 @@ export const ProductJsonLd: FC<ProductJsonLdProps> = ({
         },
         shippingDestination: {
           "@type": "DefinedRegion",
-          addressCountry: "IT",
+          ...(country ? { addressCountry: country } : {}),
         },
       },
 
       hasMerchantReturnPolicy: {
         "@type": "MerchantReturnPolicy",
-        applicableCountry: "IT",
+        ...(country ? { applicableCountry: country } : {}),
         returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
       },
     },

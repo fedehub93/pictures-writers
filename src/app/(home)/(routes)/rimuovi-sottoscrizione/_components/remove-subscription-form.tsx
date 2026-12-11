@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-import { CONTACT_EMAIL } from "@/constants";
-
 import { removeSubscription } from "@/actions/remove-subscription";
 
-export const RemoveSubscriptionForm = () => {
+export const RemoveSubscriptionForm = ({
+  contactEmail,
+}: {
+  contactEmail: string | null;
+}) => {
   const [result, setResult] = useState<{ error?: string } | null>(null);
   const startedRef = useRef<string | null>(null);
   const searchParams = useSearchParams();
@@ -49,8 +51,13 @@ export const RemoveSubscriptionForm = () => {
               sia passato del tempo e la tua richiesta sia scaduta.
               <br />
               <br />
-              Riprova o effetua una richiesta tramite
-              <strong>{CONTACT_EMAIL}</strong>.
+              Riprova o effetua una richiesta tramite{" "}
+              {contactEmail ? (
+                <strong>{contactEmail}</strong>
+              ) : (
+                "il supporto"
+              )}
+              .
             </p>
           </>
         ) : (

@@ -8,11 +8,12 @@ import {
   withMediaUrl,
 } from "@/modules/media/lib/media-address";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { openGraphLocale } from "@/shared/lib/site-identity";
 
 export async function getProductMetadataBySlug(
   slug: string,
 ): Promise<Metadata | null> {
-  const { siteName, siteUrl, siteShopUrl } = await getSettings();
+  const { siteName, siteUrl, siteShopUrl, locale } = await getSettings();
 
   const root = await db.productRoot.findFirst({
     where: {
@@ -76,7 +77,7 @@ export async function getProductMetadataBySlug(
             },
           ]
         : [],
-      locale: "it_IT",
+      locale: openGraphLocale(locale),
       type: "article",
       authors: [
         `${version.user!.firstName} ${version.user!.lastName}`,

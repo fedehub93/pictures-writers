@@ -4,8 +4,11 @@ import { ServicesCta } from "./_components/services-cta";
 import { CreativeFeatures } from "./_components/services";
 import { LatestNews } from "./_components/latest-news";
 import { ContactUs } from "./_components/contact-us";
+import { getSettings } from "@/data/settings";
 
-const HomePage = () => {
+const HomePage = async () => {
+  const { contactEmail, siteUrl } = await getSettings();
+
   return (
     <>
       <HeroSection />
@@ -13,7 +16,7 @@ const HomePage = () => {
       <ServicesCta />
       <CreativeFeatures />
       <LatestNews />
-      <ContactUs />
+      <ContactUs contactEmail={contactEmail} siteUrl={siteUrl} />
     </>
   );
 };

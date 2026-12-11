@@ -8,11 +8,12 @@ import {
   withMediaUrl,
 } from "@/modules/media/lib/media-address";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { openGraphLocale } from "@/shared/lib/site-identity";
 
 export async function getPageMetadataBySlug(
   slug: string,
 ): Promise<Metadata | null> {
-  const { siteName, siteUrl } = await getSettings();
+  const { siteName, siteUrl, locale } = await getSettings();
 
   const root = await db.pageRoot.findUnique({
     where: { slug },
@@ -67,7 +68,7 @@ export async function getPageMetadataBySlug(
         liveVersion.seo.ogTwitterDescription || liveVersion.seo.description || "",
       url: liveVersion.seo.ogTwitterUrl || "",
       siteName: siteName!,
-      locale: "it_IT",
+      locale: openGraphLocale(locale),
       type: "article",
       publishedTime: root.firstPublishedAt?.toISOString(),
       modifiedTime: liveVersion.publishedAt?.toISOString(),
@@ -84,7 +85,7 @@ export async function getPageMetadataBySlug(
 export async function getPostMetadataBySlug(
   slug: string,
 ): Promise<Metadata | null> {
-  const { siteName, siteUrl } = await getSettings();
+  const { siteName, siteUrl, locale } = await getSettings();
 
   const root = await db.postRoot.findUnique({
     where: { slug },
@@ -168,7 +169,7 @@ export async function getPostMetadataBySlug(
             },
           ]
         : [],
-      locale: "it_IT",
+      locale: openGraphLocale(locale),
       type: "article",
       authors: [authorsString],
       publishedTime: root.firstPublishedAt?.toISOString(),
@@ -188,7 +189,7 @@ export async function getPostMetadataBySlug(
 export async function getCategoryMetadataBySlug(
   slug: string,
 ): Promise<Metadata | null> {
-  const { siteName, siteUrl } = await getSettings();
+  const { siteName, siteUrl, locale } = await getSettings();
 
   const category = await db.category.findUnique({
     where: { slug },
@@ -223,7 +224,7 @@ export async function getCategoryMetadataBySlug(
         category.seo.ogTwitterDescription || category.seo.description || "",
       url: category.seo.ogTwitterUrl || "",
       siteName: siteName!,
-      locale: "it_IT",
+      locale: openGraphLocale(locale),
       type: "article",
       modifiedTime: category.updatedAt.toISOString(),
     },
@@ -239,7 +240,7 @@ export async function getCategoryMetadataBySlug(
 export async function getTagMetdataBySlug(
   slug: string,
 ): Promise<Metadata | null> {
-  const { siteName, siteUrl } = await getSettings();
+  const { siteName, siteUrl, locale } = await getSettings();
 
   const tag = await db.tag.findUnique({
     where: { slug },
@@ -273,7 +274,7 @@ export async function getTagMetdataBySlug(
       description: tag.seo.ogTwitterDescription || tag.seo.description || "",
       url: tag.seo.ogTwitterUrl || "",
       siteName: siteName!,
-      locale: "it_IT",
+      locale: openGraphLocale(locale),
       type: "article",
       modifiedTime: tag.updatedAt.toISOString(),
     },

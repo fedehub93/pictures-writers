@@ -1,7 +1,5 @@
 import { SocialKey } from "@/generated/prisma";
 
-export const CONTACT_EMAIL = "support@mail.pictureswriters.com";
-
 export const DEFAULT_SOCIAL_CHANNEL_VALUES: {
   key: SocialKey;
   url: string;

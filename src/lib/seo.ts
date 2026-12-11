@@ -1,4 +1,6 @@
 import { Category, ProductCategory, Tag } from "@/generated/prisma";
+import { getSettings } from "@/data/settings";
+import { openGraphLocale } from "@/shared/lib/site-identity";
 import { db } from "./db";
 
 const updateSeoRootId = async (seoId: string, rootId: string) => {
@@ -13,6 +15,8 @@ const updateSeoRootId = async (seoId: string, rootId: string) => {
 };
 
 export const createCategorySeo = async (category: Category) => {
+  const { locale } = await getSettings();
+
   const categorySeo = await db.seo.create({
     data: {
       title: category.title,
@@ -21,7 +25,7 @@ export const createCategorySeo = async (category: Category) => {
       ogTwitterTitle: category.title,
       ogTwitterDescription: category.description,
       ogTwitterType: "card",
-      ogTwitterLocale: "it_IT",
+      ogTwitterLocale: openGraphLocale(locale),
       categories: {
         connect: { id: category.id },
       },
@@ -40,6 +44,8 @@ export const createCategorySeo = async (category: Category) => {
 };
 
 export const createTagSeo = async (tag: Tag) => {
+  const { locale } = await getSettings();
+
   const tagSeo = await db.seo.create({
     data: {
       title: tag.title,
@@ -48,7 +54,7 @@ export const createTagSeo = async (tag: Tag) => {
       ogTwitterTitle: tag.title,
       ogTwitterDescription: tag.description,
       ogTwitterType: "card",
-      ogTwitterLocale: "it_IT",
+      ogTwitterLocale: openGraphLocale(locale),
       tags: {
         connect: { id: tag.id },
       },
@@ -64,6 +70,8 @@ export const createTagSeo = async (tag: Tag) => {
 };
 
 export const createProductCategorySeo = async (category: ProductCategory) => {
+  const { locale } = await getSettings();
+
   const categorySeo = await db.seo.create({
     data: {
       title: category.title,
@@ -72,7 +80,7 @@ export const createProductCategorySeo = async (category: ProductCategory) => {
       ogTwitterTitle: category.title,
       ogTwitterDescription: category.description,
       ogTwitterType: "card",
-      ogTwitterLocale: "it_IT",
+      ogTwitterLocale: openGraphLocale(locale),
       productCategories: {
         connect: { id: category.id },
       },

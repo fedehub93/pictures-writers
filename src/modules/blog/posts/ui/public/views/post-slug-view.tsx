@@ -7,6 +7,8 @@ import { db } from "@/shared/lib/db";
 import { isJSONContent, isWidgetProductPopMetadata } from "@/type-guards";
 
 import { getSettings } from "@/data/settings";
+import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { schemaLanguage } from "@/shared/lib/site-identity";
 import { getPublishedProductByRootId } from "@/modules/shop/products/server/queries/get-published-product-by-root-id";
 
 import { WidgetProductPop } from "@/shared/components/widget/product-pop";
@@ -22,7 +24,14 @@ interface PostSlugViewProps {
 }
 
 export const PostSlugView = async ({ slug }: PostSlugViewProps) => {
-  const { siteUrl } = await getSettings();
+  const {
+    siteUrl,
+    siteName,
+    logoUrl,
+    locale,
+    organizationName,
+  } = await getSettings();
+  const publisherLogo = logoUrl ? absoluteMediaUrl(logoUrl, siteUrl) : null;
 
   const post = await getPublishedPostBySlug(slug);
 
@@ -80,6 +89,9 @@ export const PostSlugView = async ({ slug }: PostSlugViewProps) => {
         dateModified={post.publishedAt?.toISOString()}
         url={`${siteUrl}/${post.slug}`}
         siteUrl={siteUrl!}
+        language={schemaLanguage(locale)}
+        publisherName={organizationName ?? siteName ?? undefined}
+        publisherLogo={publisherLogo}
       />
       <FaqPageJsonLd mainEntity={post.faqs} />
       <PostTemplate post={post} />

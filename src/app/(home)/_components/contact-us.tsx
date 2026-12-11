@@ -16,7 +16,6 @@ import { Button } from "@/shared/ui/button";
 
 import { contact } from "@/actions/contact";
 import { ContactSchema } from "@/schemas";
-import { CONTACT_EMAIL } from "@/constants";
 
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
 import { useRecaptchaSiteKey } from "@/shared/providers/recaptcha-site-key-provider";
@@ -26,7 +25,15 @@ import { GenericTextarea } from "@/shared/components/form-component/generic-text
 
 import { getCaptchaToken } from "./utils/captcha";
 
-export const ContactUs = (): JSX.Element => {
+interface ContactUsProps {
+  contactEmail: string | null;
+  siteUrl: string | null;
+}
+
+export const ContactUs = ({
+  contactEmail,
+  siteUrl,
+}: ContactUsProps): JSX.Element => {
   const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
@@ -179,24 +186,28 @@ export const ContactUs = (): JSX.Element => {
             </form>
           </Form>
           <ul className=" last:mb-0">
-            <li>
-              <a
-                className="mb-5 flex items-start justify-start gap-1"
-                href={`mailto:${CONTACT_EMAIL}`}
-              >
-                <Mail className="h-5 w-5" />
-                <span>: {CONTACT_EMAIL}</span>
-              </a>
-            </li>
-            <li>
-              <Link
-                href="/"
-                className="mb-5 flex items-start justify-start gap-1"
-              >
-                <Globe className="h-5 w-5" />
-                <span>: https://pictureswriters.com</span>
-              </Link>
-            </li>
+            {contactEmail ? (
+              <li>
+                <a
+                  className="mb-5 flex items-start justify-start gap-1"
+                  href={`mailto:${contactEmail}`}
+                >
+                  <Mail className="h-5 w-5" />
+                  <span>: {contactEmail}</span>
+                </a>
+              </li>
+            ) : null}
+            {siteUrl ? (
+              <li>
+                <Link
+                  href="/"
+                  className="mb-5 flex items-start justify-start gap-1"
+                >
+                  <Globe className="h-5 w-5" />
+                  <span>: {siteUrl.replace(/\/+$/, "")}</span>
+                </Link>
+              </li>
+            ) : null}
           </ul>
         </div>
       </div>

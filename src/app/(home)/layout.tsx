@@ -10,6 +10,11 @@ import { cn } from "@/shared/lib/utils";
 
 import { ToastProvider } from "@/shared/providers/toast-provider";
 import { getSettings } from "@/data/settings";
+import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import {
+  htmlLanguage,
+  schemaLanguage,
+} from "@/shared/lib/site-identity";
 import {
   INTEGRATION_PROVIDER_GTM,
   INTEGRATION_PROVIDER_IUBENDA,
@@ -80,11 +85,17 @@ export default async function RootLayout({
     .filter((s): s is typeof s & { url: string } => !!s.url)
     .map((s) => s.url);
 
+  const organizationName = settings.organizationName ?? settings.siteName;
+  const logoUrl = settings.logoUrl
+    ? absoluteMediaUrl(settings.logoUrl, settings.siteUrl)
+    : null;
+  const language = schemaLanguage(settings.locale);
+
   // Resolved here, on the server, so the key is not inlined into the bundle
   // and a missing value degrades instead of failing the page.
   const recaptchaSiteKey = process.env.RECAPTCHA_SITE_KEY?.trim() || undefined;
   return (
-    <html lang="it" suppressHydrationWarning>
+    <html lang={htmlLanguage(settings.locale)} suppressHydrationWarning>
       {/* Keep the React-rendered head free of children. Iubenda's runtime
           inserts its core script before the first <script> in the document;
           React 19 hydrates a JSX <head> positionally and that insertion would
@@ -101,16 +112,23 @@ export default async function RootLayout({
           <PageViewTracker />
         </Suspense>
         <OrganizationJsonLd
-          name={settings.siteName!}
+          name={organizationName!}
           url={`${settings.siteUrl!}/`}
-          logo={`${settings.siteUrl}${settings.logoUrl}`}
+          logo={logoUrl}
           description={settings.seo?.description || undefined}
           sameAs={socialUrls}
+          contactEmail={settings.contactEmail}
+          availableLanguage={htmlLanguage(settings.locale)}
+          address={settings.organizationAddress}
+          addressCountry={settings.defaultCountry}
+          founder={settings.organizationFounder}
         />
         <WebSiteJsonLd
-          name={settings.siteName!}
+          name={organizationName!}
           url={`${settings.siteUrl!}/`}
           description={settings.seo?.description || undefined}
+          language={language}
+          logo={logoUrl}
         />
         <ToastProvider />
         <RecaptchaSiteKeyProvider siteKey={recaptchaSiteKey}>

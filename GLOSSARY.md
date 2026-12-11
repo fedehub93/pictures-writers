@@ -757,7 +757,7 @@ All the Installations one Control plane manages, across one or more Hosts.
 _Avoid_: Cluster, pool, network.
 
 **Installation settings**:
-The single-row configuration an Installation owns and its backoffice edits - site name, timezone, locale, storage quota and public-origin reserve, active storage driver. The canonical URL is recorded once by Bootstrap and shown read-only afterwards. It belongs to that Installation alone and is never supplied through environment variables.
+The single-row configuration an Installation owns and its backoffice edits - site name, contact email, locale, default country, organisation name, founder and address, logo, timezone, storage quota and public-origin reserve, active storage driver. The canonical URL is recorded once by Bootstrap and shown read-only afterwards. Its public identity - contact, language, country, organisation data and logo - is what metadata, structured data and the llms files publish. It belongs to that Installation alone and is never supplied through environment variables.
 _Avoid_: Site config, global settings, tenant settings.
 
 **Bootstrap**:

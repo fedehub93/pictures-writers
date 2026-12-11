@@ -14,6 +14,13 @@ import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
 import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules/scheduler/lib/retention-policy";
 import { normalizeOrigin } from "@/shared/lib/origin";
 import { validateRobotsConfigInput } from "@/shared/lib/robots";
+import {
+  parseContactEmailInput,
+  parseCountryInput,
+  parseLocaleInput,
+  parseLogoUrlInput,
+  parseOptionalTextInput,
+} from "@/shared/lib/site-identity";
 
 export async function PATCH(req: Request) {
   try {
@@ -123,6 +130,88 @@ export async function PATCH(req: Request) {
       }
 
       data.historyRetentionDays = retentionDays;
+    }
+
+    if (values.contactEmail !== undefined) {
+      const contactEmail = parseContactEmailInput(values.contactEmail);
+
+      if (!contactEmail.ok) {
+        return NextResponse.json({ error: contactEmail.error }, { status: 400 });
+      }
+
+      data.contactEmail = contactEmail.value;
+    }
+
+    if (values.locale !== undefined) {
+      const locale = parseLocaleInput(values.locale);
+
+      if (!locale.ok) {
+        return NextResponse.json({ error: locale.error }, { status: 400 });
+      }
+
+      data.locale = locale.value;
+    }
+
+    if (values.defaultCountry !== undefined) {
+      const country = parseCountryInput(values.defaultCountry);
+
+      if (!country.ok) {
+        return NextResponse.json({ error: country.error }, { status: 400 });
+      }
+
+      data.defaultCountry = country.value;
+    }
+
+    if (values.organizationName !== undefined) {
+      const name = parseOptionalTextInput(
+        values.organizationName,
+        "The organisation name",
+        160,
+      );
+
+      if (!name.ok) {
+        return NextResponse.json({ error: name.error }, { status: 400 });
+      }
+
+      data.organizationName = name.value;
+    }
+
+    if (values.organizationFounder !== undefined) {
+      const founder = parseOptionalTextInput(
+        values.organizationFounder,
+        "The founder",
+        160,
+      );
+
+      if (!founder.ok) {
+        return NextResponse.json({ error: founder.error }, { status: 400 });
+      }
+
+      data.organizationFounder = founder.value;
+    }
+
+    if (values.organizationAddress !== undefined) {
+      const address = parseOptionalTextInput(
+        values.organizationAddress,
+        "The address",
+        400,
+      );
+
+      if (!address.ok) {
+        return NextResponse.json({ error: address.error }, { status: 400 });
+      }
+
+      data.organizationAddress = address.value;
+    }
+
+    if (values.logoUrl !== undefined) {
+      const logoUrl = parseLogoUrlInput(values.logoUrl);
+
+      if (!logoUrl.ok) {
+        return NextResponse.json({ error: logoUrl.error }, { status: 400 });
+      }
+
+      data.logoUrl = logoUrl.value;
     }
 
     if (Array.isArray(values.scripts)) {

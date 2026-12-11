@@ -14,8 +14,6 @@ import { Button } from "@/shared/ui/button";
 
 import { SubscribeSchema } from "@/schemas";
 
-import { CONTACT_EMAIL } from "@/constants";
-
 import { subscribe } from "@/actions/subscribe";
 
 import { GoogleRecaptchaV3 } from "@/shared/components/google-recaptchav3";
@@ -27,9 +25,10 @@ import { getCaptchaToken } from "@/app/(home)/_components/utils/captcha";
 
 interface WidgetNewsletter {
   label: string;
+  contactEmail: string | null;
 }
 
-const WidgetNewsletter = ({ label }: WidgetNewsletter) => {
+const WidgetNewsletter = ({ label, contactEmail }: WidgetNewsletter) => {
   const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
@@ -117,7 +116,7 @@ const WidgetNewsletter = ({ label }: WidgetNewsletter) => {
               <u>riprova</u>
             </button>{" "}
             oppure contattaci scrivendo a{" "}
-            <strong>{CONTACT_EMAIL}</strong>.
+            {contactEmail ? <strong>{contactEmail}</strong> : "il supporto"}.
           </p>
         </div>
       )}

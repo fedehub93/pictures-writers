@@ -35,7 +35,32 @@ model Settings {
   siteUrl          String?
   deployWebhookUrl String?
 
+  /// The Installation's logo, as a stored Media address edited from the media
+  /// library. Rendered by the public header, the social metadata and JSON-LD.
   logoUrl String?
+
+  /// The address visitors write to. Shown on the public site, in `llms.txt` and
+  /// in the organisation's structured data.
+  contactEmail String?
+
+  /// The Installation's metadata language, stored as a canonical BCP 47 tag
+  /// (e.g. "it-IT"). Rendered as the document `lang`, Open Graph and schema.org
+  /// language. NULL before a fresh Installation records one.
+  locale String?
+
+  /// ISO 3166-1 alpha-2 country used as the default in structured data (e.g.
+  /// "IT"). NULL before a fresh Installation records one.
+  defaultCountry String?
+
+  /// The organisation name structured data publishes. Falls back to `siteName`
+  /// when empty, so the site's own name is the neutral default.
+  organizationName String?
+
+  /// The founder named by the organisation's structured data, if any.
+  organizationFounder String?
+
+  /// A free-text postal address for the organisation's structured data, if any.
+  organizationAddress String?
 
   /// IANA time zone the site schedules in (e.g. "Europe/Rome"). Applied to
   /// cron triggers and to the Wait node's time-of-day anchoring.
