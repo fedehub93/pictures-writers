@@ -104,7 +104,7 @@ Durante `next build` l'app **legge il database**:
 - `src/app/(home)/(routes)/shop/[categorySlug]/[productSlug]/page.tsx` → `generateStaticParams`.
 - `src/app/(home)/(routes)/shop/[categorySlug]/[productSlug]/submission/page.tsx` → `generateStaticParams`.
 - `src/app/(home)/(routes)/draft/[...slug]/page.tsx` → `generateStaticParams` (dynamic).
-- `src/app/sitemap.ts` e `src/app/robots.ts` → `getSettings()` + query.
+- `src/app/sitemap.ts` → `getSettings()` + query. Il `robots.txt` non è più costruito al build: è generato a runtime da `src/app/robots.txt/route.ts` dalla configurazione salvata nel backoffice.
 - `prisma generate` (`postinstall`) → `prisma.config.ts` → `env('DATABASE_URL')`.
 
 Conseguenza: **il container di build deve raggiungere PostgreSQL**. Non è un dettaglio: è la causa numero uno dei deploy falliti su Coolify. Vedi `04-deploy-applicazione.md` §7.

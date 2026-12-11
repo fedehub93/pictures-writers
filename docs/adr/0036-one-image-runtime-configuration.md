@@ -44,3 +44,13 @@ named in the Problem statement were the state before this decision. `NEXT_PUBLIC
 publishable key is an Integration. `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` became the server-read
 `RECAPTCHA_SITE_KEY` until its own Integration, so no `NEXT_PUBLIC_*` is left and no
 per-Installation value is baked into the bundle.
+
+**Revision (2026-12-11) - crawl rules are a runtime setting.** `robots.txt` is no longer a metadata
+route baked from the build database. The admin edits the rules from
+`/admin/settings/robots`, the configuration lives in `Settings.robots`, and
+`src/app/robots.txt/route.ts` renders the file on every request (`force-dynamic`). A Route Handler
+here is needed because the validated extra block is raw lines, which the metadata serializer cannot
+carry. The `force-dynamic` exception to ADR-0001 is scoped to this 4 KB discovery file: public
+content routes keep ISR. Consequences above that list `robots` among the build-time Prisma readers
+and among the files the Bootstrap revalidation refreshes describe the state before this revision;
+`sitemap.xml` and the two `llms` files still behave that way.

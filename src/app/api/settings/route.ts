@@ -13,6 +13,7 @@ import {
 import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
 import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules/scheduler/lib/retention-policy";
 import { normalizeOrigin } from "@/shared/lib/origin";
+import { validateRobotsConfigInput } from "@/shared/lib/robots";
 
 export async function PATCH(req: Request) {
   try {
@@ -129,6 +130,16 @@ export async function PATCH(req: Request) {
         ...v,
         content: v.content?.trim(),
       }));
+    }
+
+    if (values.robots !== undefined) {
+      const robots = validateRobotsConfigInput(values.robots);
+
+      if (!robots.ok) {
+        return NextResponse.json({ error: robots.error }, { status: 400 });
+      }
+
+      data.robots = robots.config;
     }
 
     const current = await db.settings.findFirst({

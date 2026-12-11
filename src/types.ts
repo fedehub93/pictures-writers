@@ -18,6 +18,7 @@ import type {
   MediaRendition as MediaRenditionType,
 } from "./modules/media/types";
 import type { SavedComponents } from "./puck/config";
+import type { RobotsConfig as RobotsConfigType } from "./shared/lib/robots";
 
 export type TiptapContent = HTMLContent | JSONContent | JSONContent[] | null;
 
@@ -33,6 +34,7 @@ declare global {
     type MediaRenditions = MediaRenditionType[] | null | undefined;
     type WidgetMetadata = any;
     type Scripts = SettingsScripts[] | null | undefined;
+    type Robots = RobotsConfigType | null | undefined;
     type DashboardWidgets = DashboardWidgetsType;
     type IntegrationConfig = Record<string, unknown>;
   }
