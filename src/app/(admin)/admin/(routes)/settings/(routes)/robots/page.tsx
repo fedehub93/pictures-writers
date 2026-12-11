@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import axios from "axios";
 import toast from "react-hot-toast";
+
 import { Button } from "@/shared/ui/button";
 import {
   Form,
@@ -27,7 +28,7 @@ import {
 import { Switch } from "@/shared/ui/switch";
 import { Textarea } from "@/shared/ui/textarea";
 import { readRobotsConfig, validateRobotsConfigInput } from "@/shared/lib/robots";
-import { useSettings } from "../../_components/providers/settings-provider";
+import { useSettings } from "@/app/(admin)/admin/(routes)/settings/_components/providers/settings-provider";
 
 const formSchema = z.object({
   disallowRules: z.string(),
