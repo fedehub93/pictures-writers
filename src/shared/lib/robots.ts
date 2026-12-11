@@ -66,7 +66,7 @@ export const DEFAULT_ROBOTS_CONFIG: RobotsConfig = {
   extraBlock: "",
 };
 
-export interface RobotsExtraBlockError {
+interface RobotsExtraBlockError {
   /** 1-based line number inside the extra block. */
   line: number;
   /** The offending line, trimmed. */
@@ -76,6 +76,10 @@ export interface RobotsExtraBlockError {
 
 export type RobotsConfigValidation =
   | { ok: true; config: RobotsConfig }
+  | { ok: false; error: string };
+
+type ListValidation<T> =
+  | { ok: true; value: T }
   | { ok: false; error: string };
 
 const CRAWLER_TOKEN = /^(?:\*|[A-Za-z0-9._-]+)$/;
@@ -102,35 +106,31 @@ function cloneDefaults(): RobotsConfig {
  * removed every rule, which is different from never having saved.
  */
 export function readRobotsConfig(value: unknown): RobotsConfig {
+  const config = cloneDefaults();
+
   if (!isRecord(value)) {
-    return cloneDefaults();
+    return config;
   }
 
   const disallowRules = readStringList(value.disallowRules);
   const aiCrawlers = readStringList(value.aiCrawlers);
 
-  return {
-    disallowRules:
-      disallowRules === undefined
-        ? [...DEFAULT_ROBOTS_CONFIG.disallowRules]
-        : disallowRules,
-    aiCrawlerPolicy:
-      value.aiCrawlerPolicy === "allow" || value.aiCrawlerPolicy === "block"
-        ? value.aiCrawlerPolicy
-        : DEFAULT_ROBOTS_CONFIG.aiCrawlerPolicy,
-    aiCrawlers:
-      aiCrawlers === undefined
-        ? [...DEFAULT_ROBOTS_CONFIG.aiCrawlers]
-        : aiCrawlers,
-    sitemapEnabled:
-      typeof value.sitemapEnabled === "boolean"
-        ? value.sitemapEnabled
-        : DEFAULT_ROBOTS_CONFIG.sitemapEnabled,
-    extraBlock:
-      typeof value.extraBlock === "string"
-        ? value.extraBlock
-        : DEFAULT_ROBOTS_CONFIG.extraBlock,
-  };
+  if (disallowRules !== undefined) config.disallowRules = disallowRules;
+  if (aiCrawlers !== undefined) config.aiCrawlers = aiCrawlers;
+
+  if (value.aiCrawlerPolicy === "allow" || value.aiCrawlerPolicy === "block") {
+    config.aiCrawlerPolicy = value.aiCrawlerPolicy;
+  }
+
+  if (typeof value.sitemapEnabled === "boolean") {
+    config.sitemapEnabled = value.sitemapEnabled;
+  }
+
+  if (typeof value.extraBlock === "string") {
+    config.extraBlock = value.extraBlock;
+  }
+
+  return config;
 }
 
 function readStringList(value: unknown): string[] | undefined {
@@ -154,13 +154,13 @@ export function validateRobotsConfigInput(
   }
 
   const disallowRules = validatePathList(value.disallowRules, "Disallow");
-  if (typeof disallowRules === "string") {
-    return { ok: false, error: disallowRules };
+  if (!disallowRules.ok) {
+    return disallowRules;
   }
 
   const aiCrawlers = validateCrawlerList(value.aiCrawlers);
-  if (typeof aiCrawlers === "string") {
-    return { ok: false, error: aiCrawlers };
+  if (!aiCrawlers.ok) {
+    return aiCrawlers;
   }
 
   const policy = value.aiCrawlerPolicy;
@@ -182,7 +182,7 @@ export function validateRobotsConfigInput(
     return { ok: false, error: "The robots extra block must be text." };
   }
 
-  const extraBlock = value.extraBlock.replace(/\r\n?/g, "\n").trim();
+  const extraBlock = normalizeNewlines(value.extraBlock);
   const invalidLine = validateRobotsExtraBlock(extraBlock);
   if (invalidLine) {
     return {
@@ -194,18 +194,21 @@ export function validateRobotsConfigInput(
   return {
     ok: true,
     config: {
-      disallowRules,
+      disallowRules: disallowRules.value,
       aiCrawlerPolicy: policy,
-      aiCrawlers,
+      aiCrawlers: aiCrawlers.value,
       sitemapEnabled: value.sitemapEnabled,
-      extraBlock,
+      extraBlock: extraBlock.trim(),
     },
   };
 }
 
-function validatePathList(value: unknown, label: string): string[] | string {
+function validatePathList(
+  value: unknown,
+  label: string,
+): ListValidation<string[]> {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    return `${label} rules must be a list of paths.`;
+    return { ok: false, error: `${label} rules must be a list of paths.` };
   }
 
   const rules: string[] = [];
@@ -214,19 +217,22 @@ function validatePathList(value: unknown, label: string): string[] | string {
     const rule = entry.trim();
     if (!rule) continue;
 
-    if (!rule.startsWith("/")) {
-      return `${label} rule "${rule}" must be a path starting with "/".`;
+    if (!rule.startsWith("/") || /[\r\n]/.test(rule)) {
+      return {
+        ok: false,
+        error: `${label} rule "${rule}" must be a path starting with "/" and must not contain a line break.`,
+      };
     }
 
     rules.push(rule);
   }
 
-  return rules;
+  return { ok: true, value: rules };
 }
 
-function validateCrawlerList(value: unknown): string[] | string {
+function validateCrawlerList(value: unknown): ListValidation<string[]> {
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    return "AI crawlers must be a list of user-agent names.";
+    return { ok: false, error: "AI crawlers must be a list of user-agent names." };
   }
 
   const crawlers: string[] = [];
@@ -236,7 +242,10 @@ function validateCrawlerList(value: unknown): string[] | string {
     if (!crawler) continue;
 
     if (!CRAWLER_TOKEN.test(crawler)) {
-      return `AI crawler "${crawler}" is not a valid user-agent name.`;
+      return {
+        ok: false,
+        error: `AI crawler "${crawler}" is not a valid user-agent name.`,
+      };
     }
 
     if (!crawlers.includes(crawler)) {
@@ -244,23 +253,36 @@ function validateCrawlerList(value: unknown): string[] | string {
     }
   }
 
-  return crawlers;
+  return { ok: true, value: crawlers };
+}
+
+function normalizeNewlines(value: string): string {
+  return value.replace(/\r\n?/g, "\n");
 }
 
 /**
  * Validates each non-empty, non-comment line of the extra block against the
- * directives robots files are allowed to carry. Group structure is not
- * enforced: the block is raw text appended to the file, and a line is either a
- * grammar directive or it is not.
+ * directives robots files are allowed to carry. A rule must follow a
+ * `User-agent` group: a block that opens with `Disallow` has no group to belong
+ * to, because the block is appended after the generated groups rather than
+ * merged into them.
  */
-export function validateRobotsExtraBlock(
+function validateRobotsExtraBlock(
   block: string,
 ): RobotsExtraBlockError | null {
-  const lines = block.replace(/\r\n?/g, "\n").split("\n");
+  const lines = normalizeNewlines(block).split("\n");
+  let groupOpen = false;
 
   for (const [index, rawLine] of lines.entries()) {
     const text = rawLine.trim();
-    if (!text || text.startsWith("#")) continue;
+
+    if (!text) {
+      // A blank line separates groups, as it does in a robots file.
+      groupOpen = false;
+      continue;
+    }
+
+    if (text.startsWith("#")) continue;
 
     const colon = text.indexOf(":");
     if (colon <= 0) {
@@ -274,15 +296,37 @@ export function validateRobotsExtraBlock(
     const name = text.slice(0, colon).trim();
     const directive = name.toLowerCase();
     const directiveValue = text.slice(colon + 1).trim();
+
+    if (GROUP_DIRECTIVES.has(directive) && !groupOpen) {
+      return {
+        line: index + 1,
+        text,
+        reason: `${name}: a rule must follow a User-agent line.`,
+      };
+    }
+
     const invalid = validateDirectiveLine(directive, directiveValue);
 
     if (invalid) {
       return { line: index + 1, text, reason: `${name}: ${invalid}` };
     }
+
+    if (directive === "user-agent") {
+      groupOpen = true;
+    }
   }
 
   return null;
 }
+
+const GROUP_DIRECTIVES = new Set([
+  "allow",
+  "disallow",
+  "crawl-delay",
+  "clean-param",
+  "request-rate",
+  "noindex",
+]);
 
 function validateDirectiveLine(
   directive: string,
@@ -299,9 +343,9 @@ function validateDirectiveLine(
       if (value === "") {
         return null;
       }
-      return value.startsWith("/") && !/\s/.test(value)
+      return value.startsWith("/")
         ? null
-        : 'the rule must be a path starting with "/" and with no whitespace.';
+        : 'the rule must be a path starting with "/".';
 
     case "sitemap":
       return ABSOLUTE_URL.test(value)
@@ -362,7 +406,7 @@ export function renderRobotsFile(
 
   let content = rules.map((rule) => `${rule}\n\n`).join("");
 
-  const extraBlock = config.extraBlock.replace(/\r\n?/g, "\n").trim();
+  const extraBlock = normalizeNewlines(config.extraBlock).trim();
   if (extraBlock) {
     content += `${extraBlock}\n\n`;
   }

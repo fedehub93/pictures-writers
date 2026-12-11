@@ -5,9 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { useState } from "react";
 import toast from "react-hot-toast";
-
 import { Button } from "@/shared/ui/button";
 import {
   Form,
@@ -43,7 +41,6 @@ const linesToList = (value: string) => value.split("\n");
 
 const RobotsSettingsPage = () => {
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
   const { settings } = useSettings();
   const robots = readRobotsConfig(settings?.robots);
 
@@ -75,8 +72,6 @@ const RobotsSettingsPage = () => {
     }
 
     try {
-      setIsLoading(true);
-
       await axios.patch(`/api/settings`, { robots: validation.config });
 
       toast.success("Settings updated successfully");
@@ -90,7 +85,6 @@ const RobotsSettingsPage = () => {
       );
     } finally {
       router.refresh();
-      setIsLoading(false);
     }
   };
 
@@ -116,7 +110,7 @@ const RobotsSettingsPage = () => {
                 <FormControl>
                   <Textarea
                     rows={10}
-                    disabled={isLoading || isSubmitting}
+                    disabled={isSubmitting}
                     placeholder="/admin/"
                     className="font-mono text-sm"
                     {...field}
@@ -151,7 +145,7 @@ const RobotsSettingsPage = () => {
                   onValueChange={(value) =>
                     field.onChange(value as "allow" | "block")
                   }
-                  disabled={isLoading || isSubmitting}
+                  disabled={isSubmitting}
                 >
                   <FormControl>
                     <SelectTrigger className="w-full">
@@ -182,7 +176,7 @@ const RobotsSettingsPage = () => {
                 <FormControl>
                   <Textarea
                     rows={10}
-                    disabled={isLoading || isSubmitting}
+                    disabled={isSubmitting}
                     placeholder="GPTBot"
                     className="font-mono text-sm"
                     {...field}
@@ -212,7 +206,7 @@ const RobotsSettingsPage = () => {
                 </div>
                 <FormControl>
                   <Switch
-                    disabled={isSubmitting || isLoading}
+                    disabled={isSubmitting}
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
@@ -231,7 +225,7 @@ const RobotsSettingsPage = () => {
                 <FormControl>
                   <Textarea
                     rows={6}
-                    disabled={isLoading || isSubmitting}
+                    disabled={isSubmitting}
                     placeholder={"User-agent: MJ12bot\nDisallow: /"}
                     className="font-mono text-sm"
                     {...field}
@@ -247,7 +241,7 @@ const RobotsSettingsPage = () => {
             )}
           />
           <div className="flex items-center gap-x-2 justify-start">
-            <Button type="submit" disabled={isSubmitting || isLoading}>
+            <Button type="submit" disabled={isSubmitting}>
               Save
             </Button>
           </div>

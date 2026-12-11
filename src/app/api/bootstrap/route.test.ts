@@ -164,8 +164,9 @@ describe("POST /api/bootstrap", () => {
     expect(settings.siteName).toBe("Test Installation");
     expect(settings.siteUrl).toBe(ORIGIN);
 
-    // The layout scope is what refreshes robots, sitemap and llms as well as
+    // The layout scope is what refreshes the sitemap and llms files as well as
     // the home page; a page-scoped call would leave the neutral files behind.
+    // `robots.txt` is generated per request and needs no revalidation.
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
     expect(revalidatePath).toHaveBeenCalledWith("/sitemap.xml");
   });

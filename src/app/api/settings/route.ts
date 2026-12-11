@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 import { authAdmin } from "@/lib/auth-service";
@@ -170,12 +169,6 @@ export async function PATCH(req: Request) {
     });
 
     revalidateContent("settings");
-
-    // The crawl file is its own surface: `revalidateContent("settings")` names
-    // the root layout and the sitemap, not `robots.txt`.
-    if (values.robots !== undefined) {
-      revalidatePath("/robots.txt");
-    }
 
     return NextResponse.json(updatedSettings);
   } catch (error) {

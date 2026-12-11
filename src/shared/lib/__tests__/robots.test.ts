@@ -7,7 +7,6 @@ import {
   readRobotsConfig,
   renderRobotsFile,
   validateRobotsConfigInput,
-  validateRobotsExtraBlock,
 } from "@/shared/lib/robots";
 
 /**
@@ -121,7 +120,23 @@ describe("renderRobotsFile", () => {
   });
 });
 
-describe("validateRobotsExtraBlock", () => {
+describe("validateRobotsConfigInput extra block", () => {
+  const configWithExtra = (extraBlock: string) => ({
+    disallowRules: [],
+    aiCrawlerPolicy: "allow" as const,
+    aiCrawlers: [],
+    sitemapEnabled: true,
+    extraBlock,
+  });
+
+  function extraBlockError(extraBlock: string): string {
+    const result = validateRobotsConfigInput(configWithExtra(extraBlock));
+    if (result.ok) {
+      throw new Error("expected the extra block to be rejected");
+    }
+    return result.error;
+  }
+
   it("accepts the directives the robots standard defines", () => {
     const block = [
       "# a comment",
@@ -134,37 +149,51 @@ describe("validateRobotsExtraBlock", () => {
       "Host: example.com",
     ].join("\n");
 
-    expect(validateRobotsExtraBlock(block)).toBeNull();
+    expect(validateRobotsConfigInput(configWithExtra(block)).ok).toBe(true);
   });
 
   it("names the offending line when a directive is not part of the grammar", () => {
-    const error = validateRobotsExtraBlock(
+    const error = extraBlockError(
       "User-agent: MJ12bot\nNotADirective: /private/",
     );
 
-    expect(error).toEqual({
-      line: 2,
-      text: "NotADirective: /private/",
-      reason: expect.stringMatching(/NotADirective/),
-    });
+    expect(error).toMatch(/line 2/i);
+    expect(error).toContain('"NotADirective: /private/"');
+    expect(error).toMatch(/NotADirective/);
   });
 
   it("names a line that is not a directive at all", () => {
-    const error = validateRobotsExtraBlock("User-agent: MJ12bot\njust text");
+    const error = extraBlockError("User-agent: MJ12bot\njust text");
 
-    expect(error).toMatchObject({ line: 2, text: "just text" });
+    expect(error).toMatch(/line 2/i);
+    expect(error).toContain('"just text"');
   });
 
   it("rejects a directive with a malformed value", () => {
-    const error = validateRobotsExtraBlock("Disallow: no-leading-slash");
+    const error = extraBlockError(
+      "User-agent: MJ12bot\nDisallow: no-leading-slash",
+    );
 
-    expect(error).toMatchObject({ line: 1, text: "Disallow: no-leading-slash" });
+    expect(error).toMatch(/line 2/i);
+  });
+
+  it("rejects a rule that opens the block with no group to belong to", () => {
+    const error = extraBlockError("Disallow: /private/");
+
+    expect(error).toMatch(/line 1/i);
+    expect(error).toMatch(/User-agent/);
+  });
+
+  it("rejects a rule after a blank line ended its group", () => {
+    const error = extraBlockError("User-agent: MJ12bot\n\nDisallow: /private/");
+
+    expect(error).toMatch(/line 3/i);
   });
 
   it("rejects a sitemap that is not an absolute URL", () => {
-    const error = validateRobotsExtraBlock("Sitemap: /sitemap.xml");
+    const error = extraBlockError("Sitemap: /sitemap.xml");
 
-    expect(error).toMatchObject({ line: 1 });
+    expect(error).toMatch(/line 1/i);
   });
 });
 
@@ -264,6 +293,27 @@ describe("validateRobotsConfigInput", () => {
       ok: false,
       error: expect.stringMatching(/admin/),
     });
+  });
+
+  it("rejects a disallow rule that carries a line break", () => {
+    const result = validateRobotsConfigInput({
+      ...valid,
+      disallowRules: ["/private/\nDisallow: /everything/"],
+    });
+
+    expect(result.ok).toBe(false);
+  });
+
+  it("reports the editor's line number, not the trimmed block's", () => {
+    const result = validateRobotsConfigInput({
+      ...valid,
+      extraBlock: "\n\nNotADirective: /x",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toMatch(/line 3/i);
+    }
   });
 
   it("rejects an invalid extra block, naming its line", () => {
