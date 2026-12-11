@@ -68,3 +68,12 @@ the build.
 - The first three checklist items stay unticked: they are the production seed, the staging test
   purchase and the removal of the three variables from the Coolify environment. The repository
   side of the removal is complete; the environment removal rides the documented operator cutover.
+
+**2026-12-11 — staging verification deferred.**
+
+There is no staging copy today and the programme has never had one. The test purchase and the
+environment removal are deferred to `.scratch/installation-image/issues/12-second-installation.md`:
+the second Installation is the staging copy, and its checklist already requires checkout to work
+with the keys set only in its backoffice. Until then the three environment values stay in Coolify
+as dead configuration — the new code never reads them — and the three checklist items stay open.
+
