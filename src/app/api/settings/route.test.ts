@@ -246,3 +246,78 @@ describe("PATCH /api/settings historyRetentionDays", () => {
     await expect(storedRetention()).resolves.toBe(30);
   });
 });
+
+describe("PATCH /api/settings robots", () => {
+  async function storedRobots() {
+    const settings = await db.settings.findFirst({
+      select: { robots: true },
+    });
+
+    return settings?.robots;
+  }
+
+  afterEach(async () => {
+    await db.settings.updateMany({ data: { robots: null } });
+  });
+
+  it("saves a validated crawl configuration", async () => {
+    const response = await PATCH(
+      patch({
+        robots: {
+          disallowRules: [" /private/ ", ""],
+          aiCrawlerPolicy: "block",
+          aiCrawlers: ["GPTBot", "GPTBot"],
+          sitemapEnabled: false,
+          extraBlock: "User-agent: MJ12bot\nDisallow: /",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    await expect(storedRobots()).resolves.toEqual({
+      disallowRules: ["/private/"],
+      aiCrawlerPolicy: "block",
+      aiCrawlers: ["GPTBot"],
+      sitemapEnabled: false,
+      extraBlock: "User-agent: MJ12bot\nDisallow: /",
+    });
+  });
+
+  it("rejects an invalid extra block, naming the offending line", async () => {
+    const response = await PATCH(
+      patch({
+        robots: {
+          disallowRules: ["/private/"],
+          aiCrawlerPolicy: "allow",
+          aiCrawlers: ["GPTBot"],
+          sitemapEnabled: true,
+          extraBlock: "User-agent: MJ12bot\nNotADirective: /x",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    const { error } = await response.json();
+    expect(error).toMatch(/line 2/i);
+    expect(error).toMatch(/NotADirective/);
+    await expect(storedRobots()).resolves.toBeNull();
+  });
+
+  it("rejects a disallow rule that is not a path", async () => {
+    const response = await PATCH(
+      patch({
+        robots: {
+          disallowRules: ["admin"],
+          aiCrawlerPolicy: "allow",
+          aiCrawlers: [],
+          sitemapEnabled: true,
+          extraBlock: "",
+        },
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toMatch(/admin/);
+    await expect(storedRobots()).resolves.toBeNull();
+  });
+});

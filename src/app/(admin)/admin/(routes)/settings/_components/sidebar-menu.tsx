@@ -16,6 +16,10 @@ const routes: {label:string, href: Route}[] = [
     href: "/admin/settings/seo",
   },
   {
+    label: "Robots",
+    href: "/admin/settings/robots",
+  },
+  {
     label: "Socials",
     href: "/admin/settings/socials",
   },

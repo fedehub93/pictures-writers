@@ -169,7 +169,7 @@ Google non li richiede per AI Overviews; ChatGPT/Claude/Perplexity e gli agenti 
 
 | # | File | Modifica |
 |---|------|----------|
-| 1 | `src/app/robots.ts` | Regole esplicite `Allow` per i crawler AI |
+| 1 | `src/app/robots.txt/route.ts` | Regole esplicite `Allow` per i crawler AI, generate a runtime dalla configurazione (`/admin/settings/robots`) |
 | 2 | `src/app/llms.txt/route.ts` | Nuovo — `llms.txt` dinamico |
 | 3 | `src/app/llms-full.txt/route.ts` | Nuovo — catalogo completo |
 | 4 | `src/app/(home)/_components/seo/json-ld/organization.tsx` | `description`, `contactPoint`, `address` (country) |

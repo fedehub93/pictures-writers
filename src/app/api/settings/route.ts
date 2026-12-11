@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 import { authAdmin } from "@/lib/auth-service";
@@ -13,6 +14,7 @@ import {
 import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
 import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules/scheduler/lib/retention-policy";
 import { normalizeOrigin } from "@/shared/lib/origin";
+import { validateRobotsConfigInput } from "@/shared/lib/robots";
 
 export async function PATCH(req: Request) {
   try {
@@ -131,6 +133,16 @@ export async function PATCH(req: Request) {
       }));
     }
 
+    if (values.robots !== undefined) {
+      const robots = validateRobotsConfigInput(values.robots);
+
+      if (!robots.ok) {
+        return NextResponse.json({ error: robots.error }, { status: 400 });
+      }
+
+      data.robots = robots.config;
+    }
+
     const current = await db.settings.findFirst({
       select: { mediaQuotaMb: true, publicOriginReserveMb: true },
     });
@@ -158,6 +170,12 @@ export async function PATCH(req: Request) {
     });
 
     revalidateContent("settings");
+
+    // The crawl file is its own surface: `revalidateContent("settings")` names
+    // the root layout and the sitemap, not `robots.txt`.
+    if (values.robots !== undefined) {
+      revalidatePath("/robots.txt");
+    }
 
     return NextResponse.json(updatedSettings);
   } catch (error) {

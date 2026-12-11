@@ -297,8 +297,9 @@ rigenerano alla prima richiesta).
 
 La lista vale per un'Installazione con contenuti e primo utente già presenti (un dump ripristinato
 o un sito che ha già fatto il primo avvio). Per una nuova Installazione login e contenuti arrivano
-dopo il primo avvio; `robots.txt`, `sitemap.xml` e `llms*.txt` restano i file neutri del build
-finché non gira la revalidation del Bootstrap (o del cutover).
+dopo il primo avvio; `sitemap.xml` e `llms*.txt` restano i file neutri del build finché non gira la
+revalidation del Bootstrap (o del cutover). `robots.txt` è generato a ogni richiesta dalla
+configurazione dell'Installazione, quindi è corretto già prima della revalidation.
 
 - [ ] `https://<DOMAIN>/` risponde 200.
 - [ ] Logo, CSS, immagini e font si caricano.

@@ -161,6 +161,11 @@ Per file:
 | `llms.txt` | no | yes, and self-heals within 1 h anyway | no |
 | `llms-full.txt` | no | yes, and self-heals within 1 h anyway | no |
 
+**Addendum (2026-12-11):** the robots ticket made `/robots.txt` a Route Handler
+(`src/app/robots.txt/route.ts`), generated per request from the crawl settings. The metadata route
+could not carry the admin's validated extra block verbatim. The sitemap and both `llms` files keep
+the static ISR behaviour measured above; the layout-scoped revalidation still repairs those three.
+
 **Answer to the ticket's question:** revalidating the neutral home at Bootstrap is
 enough for each of the three, provided it is the layout scope. A page-only revalidation
 leaves all four serving the build-time bodies. Keeping them request-time unconditionally
