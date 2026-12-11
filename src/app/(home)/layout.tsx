@@ -10,6 +10,11 @@ import { cn } from "@/shared/lib/utils";
 
 import { ToastProvider } from "@/shared/providers/toast-provider";
 import { getSettings } from "@/data/settings";
+import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import {
+  htmlLanguage,
+  schemaLanguage,
+} from "@/shared/lib/site-identity";
 import {
   INTEGRATION_PROVIDER_GTM,
   INTEGRATION_PROVIDER_IUBENDA,
@@ -80,11 +85,18 @@ export default async function RootLayout({
     .filter((s): s is typeof s & { url: string } => !!s.url)
     .map((s) => s.url);
 
+  const organizationName = settings.organizationName ?? settings.siteName;
+  const organizationUrl = settings.siteUrl ? `${settings.siteUrl}/` : null;
+  const logoUrl = settings.logoUrl
+    ? absoluteMediaUrl(settings.logoUrl, settings.siteUrl)
+    : null;
+  const language = schemaLanguage(settings.locale);
+
   // Resolved here, on the server, so the key is not inlined into the bundle
   // and a missing value degrades instead of failing the page.
   const recaptchaSiteKey = process.env.RECAPTCHA_SITE_KEY?.trim() || undefined;
   return (
-    <html lang="it" suppressHydrationWarning>
+    <html lang={htmlLanguage(settings.locale)} suppressHydrationWarning>
       {/* Keep the React-rendered head free of children. Iubenda's runtime
           inserts its core script before the first <script> in the document;
           React 19 hydrates a JSX <head> positionally and that insertion would
@@ -100,18 +112,30 @@ export default async function RootLayout({
         <Suspense fallback={null}>
           <PageViewTracker />
         </Suspense>
-        <OrganizationJsonLd
-          name={settings.siteName!}
-          url={`${settings.siteUrl!}/`}
-          logo={`${settings.siteUrl}${settings.logoUrl}`}
-          description={settings.seo?.description || undefined}
-          sameAs={socialUrls}
-        />
-        <WebSiteJsonLd
-          name={settings.siteName!}
-          url={`${settings.siteUrl!}/`}
-          description={settings.seo?.description || undefined}
-        />
+        {organizationName && organizationUrl ? (
+          <OrganizationJsonLd
+            name={organizationName}
+            url={organizationUrl}
+            logo={logoUrl}
+            description={settings.seo?.description || undefined}
+            sameAs={socialUrls}
+            contactEmail={settings.contactEmail}
+            availableLanguage={htmlLanguage(settings.locale)}
+            address={settings.organizationAddress}
+            addressCountry={settings.defaultCountry}
+            founder={settings.organizationFounder}
+            foundingDate={settings.organizationFoundingDate}
+          />
+        ) : null}
+        {organizationName && organizationUrl ? (
+          <WebSiteJsonLd
+            name={organizationName}
+            url={organizationUrl}
+            description={settings.seo?.description || undefined}
+            language={language}
+            logo={logoUrl}
+          />
+        ) : null}
         <ToastProvider />
         <RecaptchaSiteKeyProvider siteKey={recaptchaSiteKey}>
           <QueryProvider>

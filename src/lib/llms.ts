@@ -2,7 +2,6 @@ import { ProductType } from "@/generated/prisma";
 
 import { db } from "@/lib/db";
 import { getSettings } from "@/data/settings";
-import { CONTACT_EMAIL } from "@/constants";
 
 const PRODUCT_TYPES = [
   ProductType.EBOOK,
@@ -18,8 +17,16 @@ const typeLabel: Record<string, string> = {
   [ProductType.SERVICE]: "Servizio",
 };
 
+function contactLines(
+  contactEmail: string | null | undefined,
+  siteUrl: string | null | undefined,
+): string {
+  return `${contactEmail ? `- Email: ${contactEmail}\n` : ""}- Sito: ${siteUrl ?? ""}`;
+}
+
 export async function buildLlmsTxt() {
-  const { siteUrl, siteShopUrl, siteName, seo } = await getSettings();
+  const { siteUrl, siteShopUrl, siteName, seo, contactEmail } =
+    await getSettings();
 
   const name = siteName ?? "Pictures Writers";
   const description =
@@ -52,13 +59,13 @@ Pictures Writers offre editing professionale di sceneggiature con il metodo "Dou
 - [eBook gratuito: Introduzione alla sceneggiatura cinematografica](${siteShopUrl}/ebooks/introduzione-alla-sceneggiatura/): risorsa di partenza gratuita.
 
 ## Contatti
-- Email: ${CONTACT_EMAIL}
-- Sito: ${siteUrl}
+${contactLines(contactEmail, siteUrl)}
 `;
 }
 
 export async function buildLlmsFullTxt() {
-  const { siteUrl, siteShopUrl, siteName, seo } = await getSettings();
+  const { siteUrl, siteShopUrl, siteName, seo, contactEmail } =
+    await getSettings();
 
   const name = siteName ?? "Pictures Writers";
   const description =
@@ -182,7 +189,6 @@ ${faqLines}
 
 ## Contatti
 
-- Email: ${CONTACT_EMAIL}
-- Sito: ${siteUrl}
+${contactLines(contactEmail, siteUrl)}
 `;
 }

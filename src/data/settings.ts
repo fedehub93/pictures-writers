@@ -51,6 +51,18 @@ export const getCanonicalUrl = async (): Promise<string | null> => {
 };
 
 /**
+ * The recorded locale for a write that must seed a metadata default on a
+ * content row before any render reads it. It reads the Settings row directly
+ * rather than going through `getSettings`, so a content write never creates the
+ * Installation row as a side effect and never runs the bootstrap transaction.
+ */
+export const getSiteLocale = async (): Promise<string | null> => {
+  const settings = await db.settings.findFirst({ select: { locale: true } });
+
+  return settings?.locale?.trim() || null;
+};
+
+/**
  * Creates the Installation's settings and SEO rows once. The second read under
  * the lock is what makes a concurrent bootstrap converge: the worker that lost
  * the race returns the winner's rows instead of inserting a duplicate.

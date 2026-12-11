@@ -14,6 +14,17 @@ import { parseStorageDriver } from "@/modules/media/lib/storage-driver";
 import { parseHistoryRetentionDays, MAX_HISTORY_RETENTION_DAYS } from "@/modules/scheduler/lib/retention-policy";
 import { normalizeOrigin } from "@/shared/lib/origin";
 import { validateRobotsConfigInput } from "@/shared/lib/robots";
+import {
+  ORGANIZATION_ADDRESS_MAX_LENGTH,
+  ORGANIZATION_FOUNDER_MAX_LENGTH,
+  ORGANIZATION_FOUNDING_DATE_MAX_LENGTH,
+  ORGANIZATION_NAME_MAX_LENGTH,
+  parseContactEmailInput,
+  parseCountryInput,
+  parseLocaleInput,
+  parseLogoUrlInput,
+  parseOptionalTextInput,
+} from "@/shared/lib/site-identity";
 
 export async function PATCH(req: Request) {
   try {
@@ -123,6 +134,61 @@ export async function PATCH(req: Request) {
       }
 
       data.historyRetentionDays = retentionDays;
+    }
+
+    const identityFields = [
+      ["contactEmail", parseContactEmailInput],
+      ["locale", parseLocaleInput],
+      ["defaultCountry", parseCountryInput],
+    ] as const;
+
+    for (const [field, parse] of identityFields) {
+      if (values[field] === undefined) continue;
+
+      const parsed = parse(values[field]);
+
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
+      }
+
+      data[field] = parsed.value;
+    }
+
+    const textIdentityFields = [
+      [
+        "organizationName",
+        "The organisation name",
+        ORGANIZATION_NAME_MAX_LENGTH,
+      ],
+      ["organizationFounder", "The founder", ORGANIZATION_FOUNDER_MAX_LENGTH],
+      [
+        "organizationFoundingDate",
+        "The founding date",
+        ORGANIZATION_FOUNDING_DATE_MAX_LENGTH,
+      ],
+      ["organizationAddress", "The address", ORGANIZATION_ADDRESS_MAX_LENGTH],
+    ] as const;
+
+    for (const [field, label, maxLength] of textIdentityFields) {
+      if (values[field] === undefined) continue;
+
+      const parsed = parseOptionalTextInput(values[field], label, maxLength);
+
+      if (!parsed.ok) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
+      }
+
+      data[field] = parsed.value;
+    }
+
+    if (values.logoUrl !== undefined) {
+      const logoUrl = parseLogoUrlInput(values.logoUrl);
+
+      if (!logoUrl.ok) {
+        return NextResponse.json({ error: logoUrl.error }, { status: 400 });
+      }
+
+      data.logoUrl = logoUrl.value;
     }
 
     if (Array.isArray(values.scripts)) {

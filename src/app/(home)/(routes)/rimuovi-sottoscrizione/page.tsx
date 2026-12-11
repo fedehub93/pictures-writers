@@ -26,10 +26,12 @@ export async function generateMetadata(): Promise<Metadata | null> {
   };
 }
 
-const RemoveSubscriptionPage = () => {
+const RemoveSubscriptionPage = async () => {
+  const { contactEmail } = await getSettings();
+
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <RemoveSubscriptionForm />
+      <RemoveSubscriptionForm contactEmail={contactEmail} />
     </Suspense>
   );
 };

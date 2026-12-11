@@ -12,6 +12,10 @@ const routes: {label:string, href: Route}[] = [
     href: "/admin/settings/main",
   },
   {
+    label: "Identity",
+    href: "/admin/settings/identity",
+  },
+  {
     label: "Seo",
     href: "/admin/settings/seo",
   },

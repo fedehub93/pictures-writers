@@ -7,6 +7,8 @@ import { db } from "@/shared/lib/db";
 import { isJSONContent, isWidgetProductPopMetadata } from "@/type-guards";
 
 import { getSettings } from "@/data/settings";
+import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { schemaLanguage } from "@/shared/lib/site-identity";
 import { getPublishedProductByRootId } from "@/modules/shop/products/server/queries/get-published-product-by-root-id";
 
 import { WidgetProductPop } from "@/shared/components/widget/product-pop";
@@ -21,7 +23,14 @@ interface PostDraftSlugViewProps {
 }
 
 export const PostDraftSlugView = async ({ slug }: PostDraftSlugViewProps) => {
-  const { siteUrl } = await getSettings();
+  const {
+    siteUrl,
+    siteName,
+    logoUrl,
+    locale,
+    organizationName,
+  } = await getSettings();
+  const publisherLogo = logoUrl ? absoluteMediaUrl(logoUrl, siteUrl) : null;
 
   const post = await getDraftPostBySlug(slug);
 
@@ -79,6 +88,9 @@ export const PostDraftSlugView = async ({ slug }: PostDraftSlugViewProps) => {
         dateModified={post.publishedAt?.toISOString()}
         url={`${siteUrl}/${post.slug}`}
         siteUrl={siteUrl!}
+        language={schemaLanguage(locale)}
+        publisherName={organizationName ?? siteName ?? undefined}
+        publisherLogo={publisherLogo}
       />
       <PostTemplate post={post} />
       {isValidWidgetPopup && product && (

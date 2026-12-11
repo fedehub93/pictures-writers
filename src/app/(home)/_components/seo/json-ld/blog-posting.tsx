@@ -19,6 +19,11 @@ export interface BlogPostingJsonLdProps {
   authors: User[];
   description: string;
   body?: string;
+  /** The full language tag stored in settings, e.g. "it-IT". */
+  language?: string;
+  publisherName?: string;
+  /** The Installation logo, already absolute. */
+  publisherLogo?: string | null;
 }
 
 export const BlogPostingJsonLd: FC<BlogPostingJsonLdProps> = ({
@@ -36,6 +41,9 @@ export const BlogPostingJsonLd: FC<BlogPostingJsonLdProps> = ({
   description,
   body,
   keywords,
+  language,
+  publisherName,
+  publisherLogo,
 }) => {
   const trailingUrl = `${url}/`;
   const coverUrl = imageCover
@@ -78,11 +86,15 @@ export const BlogPostingJsonLd: FC<BlogPostingJsonLdProps> = ({
     })),
     publisher: {
       "@type": "Organization",
-      name: "Pictures Writers",
-      logo: {
-        "@type": "ImageObject",
-        url: `${siteUrl}/logo.png`,
-      },
+      ...(publisherName ? { name: publisherName } : {}),
+      ...(publisherLogo
+        ? {
+            logo: {
+              "@type": "ImageObject",
+              url: publisherLogo,
+            },
+          }
+        : {}),
     },
     isPartOf: {
       "@type": "WebPage",
@@ -93,12 +105,12 @@ export const BlogPostingJsonLd: FC<BlogPostingJsonLdProps> = ({
       datePublished,
       dateModified,
       description,
-      inLanguage: "it-IT",
+      inLanguage: language,
       primaryImageOfPage: imageCover
         ? {
             "@type": "ImageObject",
             "@id": `${trailingUrl}#primaryimage`,
-            inLanguage: "it-IT",
+            inLanguage: language,
             url: coverUrl,
             contentUrl: coverUrl,
           }

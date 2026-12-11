@@ -6,12 +6,18 @@ export interface WebSiteJsonLdProps {
   url: string;
   name: string;
   description?: string;
+  /** The full language tag stored in settings, e.g. "it-IT". */
+  language?: string;
+  /** The Installation logo, already absolute. */
+  logo?: string | null;
 }
 
 export const WebSiteJsonLd: FC<WebSiteJsonLdProps> = ({
   url,
   name,
   description,
+  language,
+  logo,
 }) => {
   const json: WithContext<WebSite> = {
     "@context": "https://schema.org",
@@ -20,16 +26,20 @@ export const WebSiteJsonLd: FC<WebSiteJsonLdProps> = ({
     name,
     description,
     url,
-    inLanguage: "it-IT",
+    inLanguage: language,
     publisher: {
       "@type": "Organization",
       "@id": `${url}#organization`,
       name,
       url,
-      logo: {
-        "@type": "ImageObject",
-        url: `${url}logo.png`,
-      },
+      ...(logo
+        ? {
+            logo: {
+              "@type": "ImageObject",
+              url: logo,
+            },
+          }
+        : {}),
     },
   };
 

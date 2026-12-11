@@ -1,5 +1,6 @@
 import { getSettings } from "@/data/settings";
 import { absoluteMediaUrl } from "@/modules/media/server/media-url";
+import { schemaLanguage } from "@/shared/lib/site-identity";
 import { INTEGRATION_PROVIDER_STRIPE } from "@/modules/integrations/lib/constants";
 import { resolveIntegrationPublicConfig } from "@/modules/integrations/lib/public-config";
 import { withIntegrationResolutionCache } from "@/modules/integrations/lib/resolution-cache";
@@ -30,7 +31,16 @@ interface ProductDetailViewProps {
 }
 
 export const ProductDetailView = async ({ product }: ProductDetailViewProps) => {
-  const { siteUrl, siteShopUrl, siteName } = await getSettings();
+  const {
+    siteUrl,
+    siteShopUrl,
+    siteName,
+    organizationName,
+    defaultCountry,
+    locale,
+  } = await getSettings();
+  const providerName = organizationName ?? siteName ?? "";
+  const language = schemaLanguage(locale);
 
   // Resolved once on the server and passed to both PAID call-to-action
   // surfaces. The public read is fail-open: absent, disabled or incomplete
@@ -76,8 +86,9 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
           description={product.seo?.description || ""}
           url={url}
           image={coverImage}
-          providerName={siteName || "Pictures Writers"}
+          providerName={providerName}
           providerUrl={`${siteUrl}/`}
+          inLanguage={language}
           courseMode="online"
           offers={offer}
           lessons={webinarData.lessons}
@@ -100,6 +111,8 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
           datePublished={product.createdAt.toISOString()}
           dateModified={product.updatedAt.toISOString()}
           url={url}
+          brandName={organizationName ?? siteName ?? undefined}
+          country={defaultCountry}
         />
       )}
       {webinarData && webinarData.lessons.length > 0 && (
@@ -108,8 +121,9 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
           description={product.seo?.description || ""}
           url={url}
           image={coverImage}
-          organizerName={siteName || "Pictures Writers"}
+          organizerName={providerName}
           siteUrl={`${siteUrl}/`}
+          inLanguage={language}
           seats={webinarData.seats}
           lessons={webinarData.lessons}
           offers={offer}

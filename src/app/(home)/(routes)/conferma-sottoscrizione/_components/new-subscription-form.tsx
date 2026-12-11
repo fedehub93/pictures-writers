@@ -4,11 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-import { CONTACT_EMAIL } from "@/constants";
-
 import { newSubscription } from "@/actions/new-subscription";
 
-export const NewSubscriptionForm = () => {
+export const NewSubscriptionForm = ({
+  contactEmail,
+}: {
+  contactEmail: string | null;
+}) => {
   const [result, setResult] = useState<{ error?: string } | null>(null);
   const startedRef = useRef<string | null>(null);
   const searchParams = useSearchParams();
@@ -50,7 +52,12 @@ export const NewSubscriptionForm = () => {
               <br />
               <br />
               Rieffettuare la sottoscrizione o effetuare una richiesta tramite{" "}
-              <strong>{CONTACT_EMAIL}</strong>.
+              {contactEmail ? (
+                <strong>{contactEmail}</strong>
+              ) : (
+                "il supporto"
+              )}
+              .
             </p>
           </>
         ) : (
