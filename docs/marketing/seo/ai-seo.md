@@ -154,7 +154,7 @@ Le citazioni di terze parti governano le **raccomandazioni**. Portfolio, non una
 Google non li richiede per AI Overviews; ChatGPT/Claude/Perplexity e gli agenti d'acquisto sì. Implementati in questa fase (§7.1):
 
 - **`/robots.txt`** — policy esplicita per i crawler AI (GPTBot, ChatGPT-User, PerplexityBot, ClaudeBot, anthropic-ai, Google-Extended, Bingbot). Il `Disallow` esistente resta invariato. `Content-Usage` (bozza IETF aipref) è stato rimosso: Google lo segnala come direttiva sconosciuta e nessun crawler lo onora.
-- **`/llms.txt`** — contesto sintetico per gli LLM: cos'è PW, per chi, quando usarla, pagine chiave, servizi.
+- **`/llms.txt`** — contesto sintetico per gli LLM, generato dalle impostazioni dell'Installazione (nome, descrizione, contatti) e dai contenuti pubblicati: pagine, blog, prodotti.
 - **`/llms-full.txt`** — catalogo completo (post + prodotti + FAQ) in un unico file, una sola richiesta.
 
 **Rimandati (roadmap §7.2):**

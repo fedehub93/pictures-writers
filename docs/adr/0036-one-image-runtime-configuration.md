@@ -45,6 +45,17 @@ publishable key is an Integration. `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` became the s
 `RECAPTCHA_SITE_KEY` until its own Integration, so no `NEXT_PUBLIC_*` is left and no
 per-Installation value is baked into the bundle.
 
+**Revision (2026-12-11) - the discovery files are all request-time.** The sitemap and the two
+`llms` files leave the build-time list too. `src/app/sitemap.ts` and both `llms` route handlers
+export `force-dynamic`; they are generated from the Installation's settings and published content
+on every request, so a publish or an identity edit is served on the next fetch without a rebuild
+and without a cache purge. The sitemap lists the Installation's published pages as well as its
+posts, products and categories, and neither generator writes a product name, marketing copy or
+brand path. Consequences above that list `sitemap` among the build-time Prisma readers and among
+the files the Bootstrap revalidation refreshes describe the state before this revision and before
+the crawl-rules revision; the `force-dynamic` exception to ADR-0001 now covers all four discovery
+files.
+
 **Revision (2026-12-11) - crawl rules are a runtime setting.** `robots.txt` is no longer a metadata
 route baked from the build database. The admin edits the rules from
 `/admin/settings/robots`, the configuration lives in `Settings.robots`, and
@@ -53,4 +64,5 @@ here is needed because the validated extra block is raw lines, which the metadat
 carry. The `force-dynamic` exception to ADR-0001 is scoped to this 4 KB discovery file: public
 content routes keep ISR. Consequences above that list `robots` among the build-time Prisma readers
 and among the files the Bootstrap revalidation refreshes describe the state before this revision;
-`sitemap.xml` and the two `llms` files still behave that way.
+at that point `sitemap.xml` and the two `llms` files still behaved that way, and the later revision
+moved them to request time as well.

@@ -167,10 +167,10 @@ for that restart.
    signs the operator in and opens the backoffice. Once an active administrator exists the step
    refuses every later attempt and redirects to sign-in.
 
-The build baked a neutral home page, `sitemap.xml` and `llms*.txt`. The first run replaces them
-with a layout-scoped revalidation, as does the cutover (ticket 14) for an existing Installation
-adopting the image. `robots.txt` is generated per request from the crawl settings, so it is
-already this Installation's from the first request.
+The build baked a neutral home page, which the first run replaces with a layout-scoped
+revalidation, as does the cutover (ticket 14) for an existing Installation adopting the image.
+`sitemap.xml`, `llms*.txt` and `robots.txt` are generated per request from the Installation's
+settings and published content, so they are already this Installation's from the first request.
 
 ## Operating
 

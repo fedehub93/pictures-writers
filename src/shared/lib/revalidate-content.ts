@@ -30,19 +30,21 @@ export type RevalidateScope =
  *   in addition to the aggregate surfaces for the scope.
  *
  * Surfaces revalidated per scope:
- * - **post**: the post page + `/blog` segment (listing, pagination, categories, tags) + home (`LatestNews`) + sitemap
- * - **page**: the Puck page + sitemap
+ * - **post**: the post page + `/blog` segment (listing, pagination, categories, tags) + home (`LatestNews`)
+ * - **page**: the Puck page
  * - **product**: the `/shop` segment (listing, categories, and every product page
- *   at `/shop/{categorySlug}/{productSlug}`) + sitemap. No slug is needed for
+ *   at `/shop/{categorySlug}/{productSlug}`). No slug is needed for
  *   products: revalidating the `/shop` layout covers all product pages, and a
  *   bare `product.slug` would not match the two-segment URL.
  * - **review**: home (`/`) and the `/shop` segment (product pages) — reviews render
- *   in both. The sitemap does not contain reviews, so it is left untouched.
- * - **settings**: root layout (navbar/footer) + sitemap — settings affect the whole site
+ *   in both.
+ * - **settings**: root layout (navbar/footer) — settings affect the whole site
  * - **widgets**: root layout only — widgets render on every post page (sidebar, bottom,
- *   popup) and potentially the home/hero, so a change invalidates the whole site. No
- *   sitemap revalidation needed since widgets don't affect it.
- * - **all**: root layout + sitemap — emergency "revalidate everything" (replaces the old webhook build)
+ *   popup) and potentially the home/hero, so a change invalidates the whole site.
+ * - **all**: root layout — emergency "revalidate everything" (replaces the old webhook build)
+ *
+ * `sitemap.xml` and the two `llms` files are not revalidated: they are generated
+ * on every request from settings and published content (ADR-0036).
  */
 export function revalidateContent(
   scope: RevalidateScope,
@@ -61,20 +63,16 @@ export function revalidateContent(
       revalidatePath("/(home)/(routes)/blog/[slug]", "page");
       // Home page (LatestNews component reads from DB)
       revalidatePath("/");
-      // Sitemap
-      revalidatePath("/sitemap.xml");
       break;
 
     case "page":
-      // Puck pages don't affect listings, but sitemap may include them
-      revalidatePath("/sitemap.xml");
+      // The page's own path is revalidated above by `slug`; pages don't
+      // affect any listing.
       break;
 
     case "product":
       // Shop listing and categories
       revalidatePath("/shop", "layout");
-      // Sitemap
-      revalidatePath("/sitemap.xml");
       break;
 
     case "review":
@@ -86,7 +84,6 @@ export function revalidateContent(
     case "widgets":
       // Widgets render on every post page (sidebar, bottom, popup) and potentially
       // on the home/hero, so a change invalidates the whole site via the root layout.
-      // Widgets don't affect the sitemap, so it isn't revalidated here.
       revalidatePath("/", "layout");
       break;
 
@@ -95,7 +92,6 @@ export function revalidateContent(
       // Settings affect navbar/footer globally; "all" is the emergency fallback
       // that replaces the old triggerWebhookBuild() full rebuild
       revalidatePath("/", "layout");
-      revalidatePath("/sitemap.xml");
       break;
   }
 }

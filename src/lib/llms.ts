@@ -3,86 +3,93 @@ import { ProductType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { getSettings } from "@/data/settings";
 
+/**
+ * `llms.txt` and `llms-full.txt` describe the Installation they are served
+ * from. Every string comes from the Installation's settings or its published
+ * content: no product name, marketing copy or path is written here, so a fresh
+ * Installation publishes nothing that belongs to another customer.
+ */
+
 const PRODUCT_TYPES = [
   ProductType.EBOOK,
   ProductType.WEBINAR,
   ProductType.SERVICE,
 ] as const;
 
-const formatDate = (date: Date) => date.toISOString().slice(0, 10);
-
-const typeLabel: Record<string, string> = {
+const TYPE_LABEL: Record<ProductType, string> = {
   [ProductType.EBOOK]: "eBook",
-  [ProductType.WEBINAR]: "Corso / laboratorio",
-  [ProductType.SERVICE]: "Servizio",
+  [ProductType.WEBINAR]: "Course",
+  [ProductType.SERVICE]: "Service",
+  [ProductType.AFFILIATE]: "Affiliate",
 };
 
-function contactLines(
-  contactEmail: string | null | undefined,
-  siteUrl: string | null | undefined,
-): string {
-  return `${contactEmail ? `- Email: ${contactEmail}\n` : ""}- Sito: ${siteUrl ?? ""}`;
-}
+type PageEntry = { title: string; slug: string };
 
-export async function buildLlmsTxt() {
+type PostEntry = {
+  title: string;
+  slug: string;
+  description: string | null;
+  publishedAt: Date | null;
+};
+
+type ProductEntry = {
+  title: string;
+  slug: string;
+  type: ProductType;
+  categorySlug: string;
+  price: number | null;
+  discountedPrice: number | null;
+  isFree: boolean;
+  faqs: { question: string; answer: string }[];
+};
+
+type LlmsSource = {
+  name: string | null;
+  description: string | null;
+  siteUrl: string | null;
+  siteShopUrl: string;
+  contactEmail: string | null;
+  pages: PageEntry[];
+  posts: PostEntry[];
+  products: ProductEntry[];
+};
+
+const formatDate = (date: Date) => date.toISOString().slice(0, 10);
+
+const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
+
+const linkLabel = (value: string) =>
+  oneLine(value).replace(/[[\]]/g, (bracket) => `\\${bracket}`);
+
+const link = (label: string, url: string) => `[${linkLabel(label)}](${url})`;
+
+const priceLabel = (product: ProductEntry) => {
+  if (product.isFree) return "free";
+  if (
+    product.discountedPrice != null &&
+    product.price != null &&
+    product.discountedPrice < product.price
+  ) {
+    return `€${product.discountedPrice} (list €${product.price})`;
+  }
+  return product.price != null ? `€${product.price}` : "price on request";
+};
+
+/**
+ * Reads the Installation's identity and its published content once, so the two
+ * files cannot disagree about what is live.
+ */
+async function loadSource(): Promise<LlmsSource> {
   const { siteUrl, siteShopUrl, siteName, seo, contactEmail } =
     await getSettings();
 
-  const name = siteName ?? "Pictures Writers";
-  const description =
-    seo?.description ??
-    "La piattaforma italiana dedicata alla formazione e alla crescita professionale degli sceneggiatori cinematografici e televisivi.";
-
-  return `# ${name}
-
-> ${description}
-
-Pictures Writers offre editing professionale di sceneggiature con il metodo "Double View" (due consulenti indipendenti), corsi e laboratori di scrittura per lo schermo, eBook pratici e una community di supporto. Contenuti e servizi sono in italiano.
-
-## Quando è utile consultarci
-- Vuoi imparare a scrivere una sceneggiatura per cinema o TV in italiano.
-- Cerchi un feedback professionale strutturato (metodo Double View: due consulenti, 7-10 giorni lavorativi).
-- Cerchi eBook, laboratori o risorse pratiche di sceneggiatura nel mercato italiano.
-- Vuoi capire cosa rende efficace una sceneggiatura, con analisi di copioni di film reali ("Pagina Uno").
-
-## Pagine chiave
-- [Chi siamo](${siteUrl}/about/): missione, metodo e team.
-- [Contatti](${siteUrl}/contatti/): come scriverci.
-- [Feedback gratuito sulla prima pagina](${siteUrl}/feedback-gratuito-sceneggiatura/): pre-analisi gratuita della tua sceneggiatura.
-- [Blog](${siteUrl}/blog/): guide, analisi e articoli sulla scrittura per lo schermo.
-- [Esempi di sceneggiature — Pagina Uno](${siteUrl}/blog/pagina-uno/): analisi di sceneggiature di film famosi.
-
-## Servizi e prodotti
-- [Laboratori e corsi di sceneggiatura](${siteShopUrl}/corsi-di-sceneggiatura/): percorsi individuali e di gruppo dal concept alla stesura.
-- [Editing Double View](${siteShopUrl}/servizi-di-editing/): analisi incrociata di soggetto o sceneggiatura.
-- [Shop](${siteShopUrl}/): eBook e corsi.
-- [eBook gratuito: Introduzione alla sceneggiatura cinematografica](${siteShopUrl}/ebooks/introduzione-alla-sceneggiatura/): risorsa di partenza gratuita.
-
-## Contatti
-${contactLines(contactEmail, siteUrl)}
-`;
-}
-
-export async function buildLlmsFullTxt() {
-  const { siteUrl, siteShopUrl, siteName, seo, contactEmail } =
-    await getSettings();
-
-  const name = siteName ?? "Pictures Writers";
-  const description =
-    seo?.description ??
-    "La piattaforma italiana dedicata alla formazione e alla crescita professionale degli sceneggiatori cinematografici e televisivi.";
-
-  const [postRoots, products, pageRoots] = await Promise.all([
+  const [postRoots, productRoots, pageRoots] = await Promise.all([
     db.postRoot.findMany({
       where: { liveVersion: { isNot: null } },
       select: {
         slug: true,
         liveVersion: {
-          select: {
-            title: true,
-            description: true,
-            publishedAt: true,
-          },
+          select: { title: true, description: true, publishedAt: true },
         },
       },
       orderBy: { firstPublishedAt: "desc" },
@@ -113,82 +120,178 @@ export async function buildLlmsFullTxt() {
     }),
     db.pageRoot.findMany({
       where: { liveVersion: { isNot: null } },
-      select: {
-        slug: true,
-        liveVersion: { select: { title: true } },
-      },
+      select: { slug: true, liveVersion: { select: { title: true } } },
     }),
   ]);
 
-  const productItems = products
-    .filter((root) => root.liveVersion && root.liveVersion.category)
-    .map((root) => ({
-      ...root.liveVersion!,
-      slug: root.slug,
-      type: root.type,
-    }));
+  const posts = postRoots.flatMap((root) =>
+    root.liveVersion
+      ? [
+          {
+            slug: root.slug,
+            title: root.liveVersion.title,
+            description: root.liveVersion.description,
+            publishedAt: root.liveVersion.publishedAt,
+          },
+        ]
+      : [],
+  );
 
-  const productLines = productItems
-    .map((product) => {
-      const price = product.isFree
-        ? "gratuito"
-        : product.discountedPrice != null &&
-            product.price != null &&
-            product.discountedPrice < product.price
-          ? `€${product.discountedPrice} (listino €${product.price})`
-          : product.price != null
-            ? `€${product.price}`
-            : "prezzo su richiesta";
-      return `- [${product.title}](${siteShopUrl}/${product.category!.slug}/${product.slug}/) — ${typeLabel[product.type] ?? product.type}, ${price}`;
-    })
-    .join("\n");
+  const products = productRoots.flatMap((root) => {
+    const version = root.liveVersion;
+    if (!version?.category) return [];
 
-  const postLines = postRoots
-    .map((root) => {
-      const version = root.liveVersion!;
-      return `- [${version.title}](${siteUrl}/${root.slug}/) — aggiornato ${version.publishedAt ? formatDate(version.publishedAt) : "—"}${version.description ? `: ${version.description}` : ""}`;
-    })
-    .join("\n");
+    return [
+      {
+        slug: root.slug,
+        type: root.type,
+        title: version.title,
+        categorySlug: version.category.slug,
+        price: version.price,
+        discountedPrice: version.discountedPrice,
+        isFree: version.isFree,
+        faqs: version.faqs,
+      },
+    ];
+  });
 
-  const pageLines = pageRoots
-    .sort((a, b) =>
-      (a.liveVersion?.title ?? "").localeCompare(b.liveVersion?.title ?? ""),
+  const pages = pageRoots
+    .flatMap((root) =>
+      root.liveVersion
+        ? [{ slug: root.slug, title: root.liveVersion.title }]
+        : [],
     )
-    .map((root) => `- [${root.liveVersion!.title}](${siteUrl}/${root.slug}/)`)
-    .join("\n");
+    .sort((a, b) => a.title.localeCompare(b.title));
 
-  const faqLines = productItems
+  return {
+    name: siteName?.trim() || null,
+    description: seo?.description?.trim() || null,
+    siteUrl,
+    siteShopUrl,
+    contactEmail: contactEmail?.trim() || null,
+    pages,
+    posts,
+    products,
+  };
+}
+
+function preamble(source: LlmsSource, heading: string | null): string[] {
+  const lines: string[] = [];
+  if (heading) lines.push(`# ${heading}`);
+  if (source.description) lines.push(`> ${source.description}`);
+  return lines;
+}
+
+function siteSection(source: LlmsSource): string | null {
+  if (!source.siteUrl) return null;
+
+  return [
+    "## Site",
+    `- ${link("Home", `${source.siteUrl}/`)}`,
+    `- ${link("Blog", `${source.siteUrl}/blog/`)}`,
+    `- ${link("Shop", `${source.siteShopUrl}/`)}`,
+  ].join("\n");
+}
+
+function pagesSection(source: LlmsSource): string | null {
+  if (!source.siteUrl || source.pages.length === 0) return null;
+
+  return [
+    "## Pages",
+    ...source.pages.map(
+      (page) => `- ${link(page.title, `${source.siteUrl}/${page.slug}/`)}`,
+    ),
+  ].join("\n");
+}
+
+function postLine(siteUrl: string, post: PostEntry) {
+  const updated = post.publishedAt
+    ? ` — updated ${formatDate(post.publishedAt)}`
+    : "";
+  const summary = post.description ? `: ${oneLine(post.description)}` : "";
+
+  return `- ${link(post.title, `${siteUrl}/${post.slug}/`)}${updated}${summary}`;
+}
+
+function blogSection(source: LlmsSource): string | null {
+  const siteUrl = source.siteUrl;
+  if (!siteUrl || source.posts.length === 0) return null;
+
+  return [
+    "## Blog",
+    ...source.posts.map((post) => postLine(siteUrl, post)),
+  ].join("\n");
+}
+
+function productLine(source: LlmsSource, product: ProductEntry) {
+  const url = `${source.siteShopUrl}/${product.categorySlug}/${product.slug}/`;
+  return `- ${link(product.title, url)} — ${TYPE_LABEL[product.type]}, ${priceLabel(product)}`;
+}
+
+function productsSection(source: LlmsSource): string | null {
+  if (!source.siteUrl || source.products.length === 0) return null;
+
+  return [
+    "## Products",
+    ...source.products.map((product) => productLine(source, product)),
+  ].join("\n");
+}
+
+function faqSection(source: LlmsSource): string | null {
+  const blocks = source.products
     .filter((product) => product.faqs.length > 0)
     .map(
       (product) =>
         `### ${product.title}\n\n${product.faqs
           .map((faq) => `**${faq.question}**\n\n${faq.answer}`)
           .join("\n\n")}`,
-    )
+    );
+
+  return blocks.length > 0
+    ? ["## Frequently asked questions", ...blocks].join("\n\n")
+    : null;
+}
+
+function contactSection(source: LlmsSource): string | null {
+  if (!source.siteUrl) return null;
+
+  const lines = source.contactEmail
+    ? [`- Email: ${source.contactEmail}`, `- Website: ${source.siteUrl}`]
+    : [`- Website: ${source.siteUrl}`];
+
+  return ["## Contact", ...lines].join("\n");
+}
+
+function renderFile(parts: (string | null)[]): string {
+  const content = parts
+    .filter((part): part is string => Boolean(part))
     .join("\n\n");
 
-  return `# ${name} — contenuto completo
+  return content ? `${content}\n` : "";
+}
 
-> ${description}
+export async function buildLlmsTxt() {
+  const source = await loadSource();
 
-## Servizi e prodotti
+  return renderFile([
+    ...preamble(source, source.name),
+    siteSection(source),
+    pagesSection(source),
+    productsSection(source),
+    contactSection(source),
+  ]);
+}
 
-${productLines}
+export async function buildLlmsFullTxt() {
+  const source = await loadSource();
+  const heading = source.name ? `${source.name} — full content` : null;
 
-## Blog — tutte le pubblicazioni
-
-${postLines}
-
-## Pagine
-
-${pageLines}
-
-## Domande frequenti
-
-${faqLines}
-
-## Contatti
-
-${contactLines(contactEmail, siteUrl)}
-`;
+  return renderFile([
+    ...preamble(source, heading),
+    pagesSection(source),
+    blogSection(source),
+    productsSection(source),
+    faqSection(source),
+    contactSection(source),
+  ]);
 }

@@ -5,213 +5,210 @@ import { ProductType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { getSettings } from "@/data/settings";
 
-const generateBlogPostsSitemap = async () => {
-  const { siteUrl } = await getSettings();
+/**
+ * The sitemap is generated from the Installation's published content on every
+ * request: the URLs are the ones the site actually serves, and a publish or an
+ * unpublish is visible on the next fetch without a rebuild. The only fixed
+ * entries are the platform's own listings (home, blog, shop); the pages an
+ * Installation publishes come from its Page rows, so no customer's path is
+ * written here.
+ */
+export const dynamic = "force-dynamic";
 
+const SHOP_PRODUCT_TYPES = [
+  ProductType.EBOOK,
+  ProductType.WEBINAR,
+  ProductType.SERVICE,
+] as const;
+
+async function publishedPosts(siteUrl: string): Promise<MetadataRoute.Sitemap> {
   const roots = await db.postRoot.findMany({
-    where: {
-      liveVersion: { isNot: null },
-    },
+    where: { liveVersion: { isNot: null } },
     select: {
       slug: true,
       liveVersion: {
         select: {
           publishedAt: true,
-          seo: {
-            select: {
-              canonicalUrl: true,
-            },
-          },
+          seo: { select: { canonicalUrl: true } },
         },
       },
     },
-    orderBy: {
-      firstPublishedAt: "desc",
-    },
+    orderBy: { firstPublishedAt: "desc" },
   });
 
-  const mappedPosts: MetadataRoute.Sitemap = roots
-    .filter((root) => root.liveVersion && !root.liveVersion.seo?.canonicalUrl)
-    .map((root) => ({
-      url: `${siteUrl}/${root.slug}/`,
-      lastModified: root.liveVersion!.publishedAt ?? undefined,
-      changeFrequency: "monthly",
-      priority: 1,
-    }));
+  return roots.flatMap((root) => {
+    const version = root.liveVersion;
+    if (!version || version.seo?.canonicalUrl) return [];
 
-  return mappedPosts;
-};
+    return [
+      {
+        url: `${siteUrl}/${root.slug}/`,
+        lastModified: version.publishedAt ?? undefined,
+        changeFrequency: "monthly" as const,
+        priority: 1,
+      },
+    ];
+  });
+}
 
-const generateBlogCategoriesSitemap = async () => {
-  const { siteUrl } = await getSettings();
+async function publishedPages(siteUrl: string): Promise<MetadataRoute.Sitemap> {
+  const roots = await db.pageRoot.findMany({
+    where: { liveVersion: { isNot: null } },
+    select: {
+      slug: true,
+      liveVersion: {
+        select: {
+          publishedAt: true,
+          updatedAt: true,
+          seo: { select: { canonicalUrl: true } },
+        },
+      },
+    },
+    orderBy: { firstPublishedAt: "desc" },
+  });
 
+  return roots.flatMap((root) => {
+    const version = root.liveVersion;
+    if (!version || version.seo?.canonicalUrl) return [];
+
+    return [
+      {
+        url: `${siteUrl}/${root.slug}/`,
+        lastModified: version.publishedAt ?? version.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: 1,
+      },
+    ];
+  });
+}
+
+async function publishedBlogCategories(
+  siteUrl: string,
+): Promise<MetadataRoute.Sitemap> {
   const categories = await db.category.findMany({
-    include: {
-      seo: true,
+    where: {
+      postCategories: {
+        some: { post: { liveForRoot: { isNot: null } } },
+      },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    include: { seo: true },
+    orderBy: { createdAt: "desc" },
   });
 
-  const mappedCategories: MetadataRoute.Sitemap = categories
-    .filter((category) => !category.seo?.canonicalUrl)
-    .map((category) => ({
-      url: `${siteUrl}/blog/${category.slug}/`,
-      lastModified: category.updatedAt ?? undefined,
-      changeFrequency: "monthly",
-      priority: 1,
-    }));
+  return categories.flatMap((category) => {
+    if (category.seo?.canonicalUrl) return [];
 
-  return mappedCategories;
-};
+    return [
+      {
+        url: `${siteUrl}/blog/${category.slug}/`,
+        lastModified: category.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: 1,
+      },
+    ];
+  });
+}
 
-const generateBlogTagsSitemap = async () => {
-  const { siteUrl } = await getSettings();
-
+async function publishedBlogTags(
+  siteUrl: string,
+): Promise<MetadataRoute.Sitemap> {
   const tags = await db.tag.findMany({
-    include: {
-      seo: true,
+    where: {
+      postVersions: {
+        some: { liveForRoot: { isNot: null } },
+      },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    include: { seo: true },
+    orderBy: { createdAt: "desc" },
   });
 
-  const mappedTags: MetadataRoute.Sitemap = tags
-    .filter((tag) => !tag.seo?.canonicalUrl)
-    .map((tag) => ({
-      url: `${siteUrl}/blog/${tag.slug}/`,
-      lastModified: tag.updatedAt ?? undefined,
-      changeFrequency: "monthly",
-      priority: 1,
-    }));
+  return tags.flatMap((tag) => {
+    if (tag.seo?.canonicalUrl) return [];
 
-  return mappedTags;
-};
+    return [
+      {
+        url: `${siteUrl}/blog/${tag.slug}/`,
+        lastModified: tag.updatedAt,
+        changeFrequency: "monthly" as const,
+        priority: 1,
+      },
+    ];
+  });
+}
 
-const generateProductsSitemap = async () => {
-  const { siteShopUrl } = await getSettings();
-
+/**
+ * Reads published products once and derives both the product URLs and their
+ * category listings, so a category is listed only when a product under it is
+ * live and a product without a category cannot produce a broken URL.
+ */
+async function publishedProducts(siteShopUrl: string): Promise<{
+  products: MetadataRoute.Sitemap;
+  categories: MetadataRoute.Sitemap;
+}> {
   const roots = await db.productRoot.findMany({
     where: {
-      type: {
-        in: [ProductType.EBOOK, ProductType.WEBINAR, ProductType.SERVICE],
-      },
+      type: { in: [...SHOP_PRODUCT_TYPES] },
       liveVersion: { isNot: null },
     },
     select: {
       slug: true,
-      createdAt: true,
       liveVersion: {
         select: {
           createdAt: true,
-          category: {
-            select: {
-              slug: true,
-            },
-          },
-          seo: {
-            select: {
-              canonicalUrl: true,
-            },
-          },
+          seo: { select: { canonicalUrl: true } },
+          category: { select: { slug: true, updatedAt: true } },
         },
       },
     },
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: { createdAt: "desc" },
   });
 
-  const mappedProducts: MetadataRoute.Sitemap = roots
-    .filter(
-      (root) => root.liveVersion && !root.liveVersion.seo?.canonicalUrl,
-    )
-    .map((root) => ({
-      url: `${siteShopUrl}/${root.liveVersion!.category!.slug}/${root.slug}/`,
-      lastModified: root.liveVersion!.createdAt,
+  const products: MetadataRoute.Sitemap = [];
+  const categories = new Map<string, Date>();
+
+  for (const root of roots) {
+    const version = root.liveVersion;
+    if (!version?.category || version.seo?.canonicalUrl) continue;
+
+    products.push({
+      url: `${siteShopUrl}/${version.category.slug}/${root.slug}/`,
+      lastModified: version.createdAt,
       changeFrequency: "monthly",
       priority: 1,
-    }));
+    });
+    categories.set(version.category.slug, version.category.updatedAt);
+  }
 
-  return mappedProducts;
-};
-
-const generateProductCategoriesSitemap = async () => {
-  const { siteShopUrl } = await getSettings();
-
-  const categories = await db.productCategory.findMany({
-    where: {
-      productVersions: {
-        some: {
-          root: {
-            type: { in: [ProductType.EBOOK, ProductType.SERVICE] },
-          },
-        },
-      },
-    },
-    include: {
-      seo: true,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-
-  const mappedCategories: MetadataRoute.Sitemap = categories
-    .filter((category) => !category.seo?.canonicalUrl)
-    .map((category) => ({
-      url: `${siteShopUrl}/${category.slug}/`,
-      lastModified: category.updatedAt,
+  return {
+    products,
+    categories: [...categories].map(([slug, updatedAt]) => ({
+      url: `${siteShopUrl}/${slug}/`,
+      lastModified: updatedAt,
       changeFrequency: "monthly",
       priority: 1,
-    }));
-
-  return mappedCategories;
-};
+    })),
+  };
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { siteUrl, siteShopUrl } = await getSettings();
-  const posts = await generateBlogPostsSitemap();
-  const categories = await generateBlogCategoriesSitemap();
-  const tags = await generateBlogTagsSitemap();
-  const products = await generateProductsSitemap();
-  const productCategories = await generateProductCategoriesSitemap();
 
   if (!siteUrl) return [];
 
-  return [
+  const [posts, pages, blogCategories, blogTags, shop] = await Promise.all([
+    publishedPosts(siteUrl),
+    publishedPages(siteUrl),
+    publishedBlogCategories(siteUrl),
+    publishedBlogTags(siteUrl),
+    publishedProducts(siteShopUrl),
+  ]);
+
+  const entries: MetadataRoute.Sitemap = [
     {
       url: `${siteUrl}/`,
       lastModified: new Date(),
       changeFrequency: "yearly",
       priority: 1,
-    },
-    {
-      url: `${siteUrl}/about/`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    },
-
-    {
-      url: `${siteUrl}/contatti/`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${siteUrl}/feedback-gratuito-sceneggiatura/`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.5,
-    },
-    {
-      url: `${siteUrl}/policy/`,
-      lastModified: new Date(),
-      changeFrequency: "yearly",
-      priority: 0.5,
     },
     {
       url: `${siteUrl}/blog/`,
@@ -225,10 +222,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.5,
     },
+    ...pages,
     ...posts,
-    ...categories,
-    ...tags,
-    ...products,
-    ...productCategories,
+    ...blogCategories,
+    ...blogTags,
+    ...shop.products,
+    ...shop.categories,
   ];
+
+  // A Page can reuse a platform slug (the page editor allows `blog`), so the
+  // final list is de-duplicated by URL rather than by source.
+  const byUrl = new Map<string, MetadataRoute.Sitemap[number]>();
+  for (const entry of entries) {
+    if (!byUrl.has(entry.url)) byUrl.set(entry.url, entry);
+  }
+
+  return [...byUrl.values()];
 }
