@@ -15,6 +15,7 @@ vi.mock("next/cache", () => ({
 import { revalidatePath } from "next/cache";
 
 import { db } from "@/shared/lib/db";
+import { ContentStatus } from "@/generated/prisma";
 import { ADMIN_ROLE_KEY } from "@/modules/roles/constants";
 import { hasActiveAdministrator } from "@/modules/users/server/administrators";
 
@@ -27,11 +28,13 @@ type StoredSettings = {
   id: string;
   siteName: string | null;
   siteUrl: string | null;
+  homePageId: string | null;
 };
 
 let originalSettings: StoredSettings | null = null;
 let adminRoleId: string;
 let createdEmails: string[];
+let createdHomeRootIds: string[];
 
 function bootstrapBody(overrides: Record<string, unknown> = {}) {
   const email = (overrides.email as string | undefined) ?? `admin-${randomUUID()}@example.com`;
@@ -66,13 +69,14 @@ describe("POST /api/bootstrap", () => {
     });
     adminRoleId = role.id;
     originalSettings = await db.settings.findFirst({
-      select: { id: true, siteName: true, siteUrl: true },
+      select: { id: true, siteName: true, siteUrl: true, homePageId: true },
     });
   });
 
   beforeEach(async () => {
     process.env.BOOTSTRAP_SECRET = SECRET;
     createdEmails = [];
+    createdHomeRootIds = [];
     vi.mocked(revalidatePath).mockClear();
     await db.user.deleteMany({ where: { roleId: adminRoleId } });
   });
@@ -80,6 +84,43 @@ describe("POST /api/bootstrap", () => {
   afterEach(async () => {
     await db.user.deleteMany({ where: { roleId: adminRoleId } });
     await db.user.deleteMany({ where: { email: { in: createdEmails } } });
+
+    // The Home is referenced with RESTRICT, so the reference is cleared before
+    // the root it points at can be deleted.
+    const settings = await db.settings.findFirst({
+      select: { id: true, homePageId: true },
+    });
+    const originalHomeId = originalSettings?.homePageId ?? null;
+
+    if (
+      settings?.homePageId &&
+      settings.homePageId !== originalHomeId &&
+      !createdHomeRootIds.includes(settings.homePageId)
+    ) {
+      createdHomeRootIds.push(settings.homePageId);
+    }
+
+    if (settings) {
+      await db.settings.update({
+        where: { id: settings.id },
+        data: { homePageId: originalHomeId },
+      });
+    }
+
+    if (createdHomeRootIds.length > 0) {
+      const versions = await db.pageVersion.findMany({
+        where: { rootId: { in: createdHomeRootIds } },
+        select: { seoId: true },
+      });
+      const seoIds = versions
+        .map((version) => version.seoId)
+        .filter((id): id is string => Boolean(id));
+
+      await db.pageRoot.deleteMany({ where: { id: { in: createdHomeRootIds } } });
+      if (seoIds.length > 0) {
+        await db.seo.deleteMany({ where: { id: { in: seoIds } } });
+      }
+    }
 
     if (originalSettings) {
       await db.settings.update({
@@ -159,10 +200,35 @@ describe("POST /api/bootstrap", () => {
     expect(setCookies.join(";")).toContain("session_token");
 
     const settings = await db.settings.findFirstOrThrow({
-      select: { siteName: true, siteUrl: true },
+      select: { siteName: true, siteUrl: true, homePageId: true },
     });
     expect(settings.siteName).toBe("Test Installation");
     expect(settings.siteUrl).toBe(ORIGIN);
+
+    // Bootstrap also creates and assigns the neutral Home, published, in the
+    // same transaction as the administrator and the Installation identity.
+    const home = await db.pageRoot.findUniqueOrThrow({
+      where: { slug: "home" },
+      include: {
+        liveVersion: true,
+        currentVersion: true,
+      },
+    });
+    createdHomeRootIds.push(home.id);
+
+    expect(settings.homePageId).toBe(home.id);
+    expect(home.liveVersionId).not.toBeNull();
+    expect(home.currentVersionId).toBe(home.liveVersionId);
+    expect(home.liveVersion?.status).toBe(ContentStatus.PUBLISHED);
+    expect(home.liveVersion?.title).toBe("Home");
+
+    const content = (
+      home.liveVersion?.puckData as
+        | { content?: { type: string }[] }
+        | null
+        | undefined
+    )?.content;
+    expect(content?.map((block) => block.type)).toEqual(["Heading", "Text"]);
 
     // The layout scope refreshes the neutral home page baked at build; a
     // page-scoped call would leave it behind. `robots`, `sitemap` and `llms`
@@ -170,9 +236,18 @@ describe("POST /api/bootstrap", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
-  it("refuses a second attempt and creates no second administrator", async () => {
+  it("refuses a second attempt, creates no second Home and keeps the assignment", async () => {
     const first = bootstrapBody();
     await expect(POST(request(first)).then((response) => response.status)).resolves.toBe(200);
+
+    const before = await db.settings.findFirstOrThrow({
+      select: { homePageId: true },
+    });
+    const homeBefore = await db.pageRoot.findUniqueOrThrow({
+      where: { slug: "home" },
+      select: { id: true },
+    });
+    createdHomeRootIds.push(homeBefore.id);
 
     const second = bootstrapBody();
     const response = await POST(request(second));
@@ -183,5 +258,14 @@ describe("POST /api/bootstrap", () => {
 
     const administrators = await db.user.count({ where: { roleId: adminRoleId } });
     expect(administrators).toBe(1);
+
+    const homes = await db.pageRoot.count({ where: { slug: "home" } });
+    expect(homes).toBe(1);
+
+    const after = await db.settings.findFirstOrThrow({
+      select: { homePageId: true },
+    });
+    expect(after.homePageId).toBe(before.homePageId);
+    expect(after.homePageId).toBe(homeBefore.id);
   });
 });
