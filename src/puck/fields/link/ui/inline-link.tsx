@@ -34,6 +34,7 @@ import {
  */
 export const InlineSmartLink = ({
   link,
+  id,
   className,
   style,
   children,
@@ -42,6 +43,8 @@ export const InlineSmartLink = ({
   dragRef,
 }: {
   link?: LinkProps | LegacyLinkProps;
+  /** The owning block's internal anchor; set only by the block root. */
+  id?: string;
   className?: string;
   style?: CSSProperties;
   children?: ReactNode;
@@ -61,6 +64,7 @@ export const InlineSmartLink = ({
   if (!href) {
     return (
       <span
+        id={id}
         className={className}
         style={style}
         onClick={editing ? undefined : onClick}
@@ -86,6 +90,7 @@ export const InlineSmartLink = ({
 
   return (
     <Link
+      id={id}
       href={href as Route}
       className={className}
       style={style}

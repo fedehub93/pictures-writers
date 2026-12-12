@@ -7,6 +7,7 @@ import {
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 
 import type { HeadingProps } from "./types";
 import { HeadingBlockUi } from "./ui/heading";
@@ -41,6 +42,7 @@ export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}
+      cssId={getLayoutCssId(layout)}
       dragRef={puck?.dragRef}
     />
   );

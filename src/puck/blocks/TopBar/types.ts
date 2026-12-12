@@ -4,7 +4,7 @@ import type { Slot } from "@puckeditor/core";
 import type { DecorationProps } from "@/puck/fields/decoration";
 import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
-import type { LayoutProps } from "@/puck/fields/layout";
+import type { LayoutValue } from "@/puck/fields/layout";
 import type { BlockDragRef } from "@/puck/types";
 import type { Responsive } from "@/puck/utils/responsive";
 
@@ -17,7 +17,7 @@ export type TopBarBlockProps = {
   /** Arbitrary blocks placed inside the strip. */
   content: Slot;
   settings?: TopBarSettings;
-  layout?: Responsive<LayoutProps>;
+  layout?: LayoutValue;
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
@@ -26,6 +26,8 @@ export type TopBarBlockProps = {
 export type TopBarBlockUiProps = {
   /** Puck block id, used as the localStorage key for dismissal. */
   id?: string;
+  /** The block's internal anchor, if the author set one. */
+  cssId?: string;
   /**
    * Slot content, rendered by the block render before crossing the client
    * boundary. A Slot is a function, and React refuses to pass functions from

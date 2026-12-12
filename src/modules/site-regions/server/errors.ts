@@ -7,7 +7,10 @@ import { TRPCError } from "@trpc/server";
  * as a typed code (not a string message) so the tRPC boundary can map them
  * without depending on message text.
  */
-export type SiteRegionErrorCode = "NOT_FOUND" | "STALE_VERSION";
+export type SiteRegionErrorCode =
+  | "NOT_FOUND"
+  | "STALE_VERSION"
+  | "DUPLICATE_CSS_ID";
 
 export class SiteRegionError extends Error {
   constructor(
@@ -44,6 +47,12 @@ export function toSiteRegionTrpcError(
   if (error instanceof SiteRegionError) {
     if (error.code === "STALE_VERSION") {
       return new TRPCError({ code: "CONFLICT", message: staleMessage });
+    }
+
+    // The server builds this message with the offending fragment, so it is
+    // surfaced as-is instead of being replaced by the static fallback.
+    if (error.code === "DUPLICATE_CSS_ID") {
+      return new TRPCError({ code: "CONFLICT", message: error.message });
     }
 
     return new TRPCError({ code: "NOT_FOUND", message: notFoundMessage });

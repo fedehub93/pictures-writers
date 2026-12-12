@@ -11,6 +11,7 @@ import {
   partitionLayoutVars,
 } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -100,6 +101,7 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   return (
     <TopBarBlockUi
       id={id}
+      cssId={getLayoutCssId(effectiveLayout)}
       dismissible={settings?.dismissible}
       styleVars={rootStyleVars}
       editMode={editing}

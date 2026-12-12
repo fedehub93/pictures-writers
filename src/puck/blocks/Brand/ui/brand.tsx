@@ -9,6 +9,7 @@ export const BrandBlockUi = ({
   logoUrl,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: BrandBlockUiProps) => {
   const {
@@ -26,6 +27,7 @@ export const BrandBlockUi = ({
     // The row that lays out the logo and the site name is the block root, so
     // it is what the editor selects and outlines.
     <div
+      id={cssId}
       ref={dragRef}
       className={cn(
         "flex items-center gap-x-3 puck-dim puck-typo puck-block-root",

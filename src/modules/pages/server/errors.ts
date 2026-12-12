@@ -14,7 +14,8 @@ export type PageErrorCode =
   | "HOME_ALREADY_ASSIGNED"
   | "HOME_SLUG_TAKEN"
   | "HOME_SLUG_LOCKED"
-  | "HOME_PROTECTED";
+  | "HOME_PROTECTED"
+  | "DUPLICATE_CSS_ID";
 
 export class PageError extends Error {
   constructor(
@@ -41,6 +42,8 @@ const MESSAGES: Record<
   HOME_SLUG_LOCKED:
     "Lo slug della Home non è modificabile: la pagina è servita su /.",
   HOME_PROTECTED: "La Home non può essere eliminata o messa offline.",
+  DUPLICATE_CSS_ID:
+    "Il documento contiene un CSS ID duplicato: ogni blocco deve avere un ID unico.",
 };
 
 /**
@@ -68,6 +71,12 @@ export function toPageTrpcError(
         code: "BAD_REQUEST",
         message: "Missing required fields",
       });
+    }
+
+    // The server builds this message with the offending fragment, so it is
+    // surfaced as-is instead of being replaced by the static fallback.
+    if (error.code === "DUPLICATE_CSS_ID") {
+      return new TRPCError({ code: "CONFLICT", message: error.message });
     }
 
     return new TRPCError({

@@ -7,6 +7,7 @@ import {
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 
 import type { TextBlockProps } from "./types";
 import { TextBlockUi } from "./ui/text";
@@ -39,6 +40,7 @@ export const renderTextBlock: PuckComponent<TextBlockProps> = ({
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}
+      cssId={getLayoutCssId(layout)}
       dragRef={puck?.dragRef}
     />
   );

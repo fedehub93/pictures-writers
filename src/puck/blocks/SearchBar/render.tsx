@@ -7,6 +7,7 @@ import {
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 import { SearchBox } from "@/shared/components/search/search-box";
 import { cn } from "@/shared/lib/utils";
 
@@ -43,6 +44,7 @@ export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
     // layout classes, so the editor selects this element rather than a wrapper
     // inserted around it.
     <div
+      id={getLayoutCssId(layout)}
       ref={puck?.dragRef}
       className={cn(
         "puck-dim puck-deco puck-block-root",

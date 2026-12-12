@@ -13,11 +13,14 @@ export const FormBlockUi = ({
   form,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: {
   form?: HydratedFormProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's internal anchor, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
@@ -31,6 +34,7 @@ export const FormBlockUi = ({
       // area it is dropped in, and the authored size and spacing only describe
       // the real form.
       <div
+        id={cssId}
         ref={dragRef}
         className={cn(
           "flex items-center justify-center size-full puck-block-root",
@@ -66,6 +70,7 @@ export const FormBlockUi = ({
 
   return (
     <div
+      id={cssId}
       ref={dragRef}
       className={cn("puck-dim puck-block-root", layoutClassName)}
       style={styleVars}

@@ -8,11 +8,14 @@ export const IconBlockUi = ({
   icon,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: {
   icon?: IconProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's internal anchor, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
@@ -23,6 +26,7 @@ export const IconBlockUi = ({
   if (!icon?.name) {
     return (
       <Icon
+        id={cssId}
         ref={dragRef}
         name="circle-question-mark"
         className={className}
@@ -33,6 +37,7 @@ export const IconBlockUi = ({
 
   return (
     <Icon
+      id={cssId}
       ref={dragRef}
       name={icon.name}
       className={className}

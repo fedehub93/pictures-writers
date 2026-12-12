@@ -5,10 +5,13 @@ import type { BlockDragRef } from "@/puck/types";
 export const SeparatorBlockUi = ({
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: {
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's internal anchor, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
@@ -18,6 +21,7 @@ export const SeparatorBlockUi = ({
     // fills it. No `w-full`/`min-w-full` here: they would override an authored
     // width through `min-width`.
     <div
+      id={cssId}
       ref={dragRef}
       className={cn("puck-dim puck-block-root", layoutClassName)}
       style={styleVars}

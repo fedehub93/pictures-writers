@@ -5,6 +5,7 @@ import {
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 
 import { COPYRIGHT_DEFAULT_TYPOGRAPHY } from "./defaults";
 import type { CopyrightBlockRenderProps } from "./types";
@@ -51,6 +52,7 @@ export const renderCopyrightBlock = ({
       year={year}
       styleVars={styleVars}
       layoutClassName={getLayoutClassNames(layout, { editing })}
+      cssId={getLayoutCssId(layout)}
       editing={editing}
       dragRef={dragRef}
     />
