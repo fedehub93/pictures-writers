@@ -1,10 +1,21 @@
 import { randomUUID } from "node:crypto";
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { ContentStatus, ProductType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
+import { getSettings } from "@/data/settings";
+
+import { HOME_PAGE_SLUG } from "@/modules/pages/constants";
 import { getPublishedPageBySlug } from "@/modules/pages/server/queries";
 
 import type { LinkProps } from "@/puck/fields/link/types";
@@ -14,6 +25,9 @@ import {
   resolveSmartLinksInPuckData,
 } from "../resolve-link";
 import { getLiveRegionByKey } from "../queries/get-live-region-by-key";
+
+let settingsId: string;
+let originalHomePageId: string | null = null;
 
 const pageRootIds: string[] = [];
 const postRootIds: string[] = [];
@@ -134,11 +148,27 @@ async function createProduct(
   return { root, slug };
 }
 
+beforeAll(async () => {
+  const settings = await getSettings();
+  settingsId = settings.id;
+  originalHomePageId = settings.homePageId;
+});
+
 beforeEach(async () => {
   await db.siteRegion.deleteMany({});
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { homePageId: originalHomePageId },
+  });
 });
 
 afterEach(async () => {
+  // The Home reference is RESTRICT, so it is cleared before its Page is
+  // removed.
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { homePageId: originalHomePageId },
+  });
   await db.siteRegion.deleteMany({});
 
   if (productRootIds.length > 0) {
@@ -164,6 +194,13 @@ afterEach(async () => {
   productRootIds.length = 0;
   categoryIds.length = 0;
   productCategoryIds.length = 0;
+});
+
+afterAll(async () => {
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { homePageId: originalHomePageId },
+  });
 });
 
 describe("resolveSmartLink", () => {
@@ -215,6 +252,38 @@ describe("resolveSmartLink", () => {
       label: "Chi siamo",
       broken: false,
     });
+  });
+
+  it("resolves a SmartLink to the Home Page as `/`", async () => {
+    const { root } = await createPage("Home");
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { homePageId: root.id },
+    });
+
+    const resolved = await resolveSmartLink({ type: "page", pageId: root.id });
+
+    expect(resolved).toEqual({ href: "/", label: "Home", broken: false });
+  });
+
+  it("leaves an external link to the internal Home slug untouched", async () => {
+    const { root } = await createPage("Home");
+    await db.pageRoot.update({
+      where: { id: root.id },
+      data: { slug: HOME_PAGE_SLUG },
+    });
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { homePageId: root.id },
+    });
+
+    const resolved = await resolveSmartLink({
+      type: "external",
+      url: `/${HOME_PAGE_SLUG}/`,
+    });
+
+    expect(resolved.href).toBe(`/${HOME_PAGE_SLUG}/`);
+    expect(resolved.label).toBe(`/${HOME_PAGE_SLUG}/`);
   });
 
   it("prefers the configured label over the entity title", async () => {
@@ -503,6 +572,46 @@ describe("resolveSmartLinksInPuckData", () => {
     });
   });
 
+  it("resolves a link to the Home inside a published Page", async () => {
+    const home = await createPage("Home");
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { homePageId: home.root.id },
+    });
+    const source = await createPage("Pagina con link");
+
+    await db.pageVersion.update({
+      where: { id: source.root.versions[0]!.id },
+      data: {
+        puckData: {
+          root: {},
+          content: [
+            {
+              type: "Button",
+              props: {
+                id: "home-link",
+                button: { link: { type: "page", pageId: home.root.id } },
+              },
+            },
+          ],
+        } as unknown as PrismaJson.PuckData,
+      },
+    });
+
+    const page = await getPublishedPageBySlug(source.slug);
+    const document = page!.puckData as unknown as {
+      content: Array<{
+        props: { button: { link: { label: string; href: string } } };
+      }>;
+    };
+
+    expect(document.content[0]!.props.button!.link).toEqual({
+      label: "Home",
+      href: "/",
+      openInNewTab: undefined,
+    });
+  });
+
   it("is used when a live region is fetched", async () => {
     const { root } = await createPage("Pagina del footer");
 
@@ -546,6 +655,57 @@ describe("resolveSmartLinksInPuckData", () => {
     expect(document.content[0]!.props.button!.link).toEqual({
       label: "Pagina del footer",
       href: `/${root.slug}/`,
+      openInNewTab: undefined,
+    });
+  });
+
+  it("resolves a link to the Home inside a live Site region", async () => {
+    const home = await createPage("Home");
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { homePageId: home.root.id },
+    });
+
+    const siteRegion = await db.siteRegion.create({
+      data: {
+        key: "HEADER",
+        versions: {
+          create: {
+            version: 1,
+            status: ContentStatus.PUBLISHED,
+            puckData: {
+              root: {},
+              content: [
+                {
+                  type: "Button",
+                  props: {
+                    id: "header-home-link",
+                    button: { link: { type: "page", pageId: home.root.id } },
+                  },
+                },
+              ],
+            } as unknown as PrismaJson.PuckData,
+          },
+        },
+      },
+      include: { versions: true },
+    });
+
+    await db.siteRegion.update({
+      where: { id: siteRegion.id },
+      data: { liveVersionId: siteRegion.versions[0]!.id },
+    });
+
+    const live = await getLiveRegionByKey("HEADER");
+    const document = live!.puckData as unknown as {
+      content: Array<{
+        props: { button: { link: { label: string; href: string } } };
+      }>;
+    };
+
+    expect(document.content[0]!.props.button!.link).toEqual({
+      label: "Home",
+      href: "/",
       openInNewTab: undefined,
     });
   });

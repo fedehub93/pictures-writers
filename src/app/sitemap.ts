@@ -5,6 +5,8 @@ import { ProductType } from "@/generated/prisma";
 import { db } from "@/lib/db";
 import { getSettings } from "@/data/settings";
 
+import { publishedPageRootsWhere } from "@/modules/pages/server/published-page-roots";
+
 /**
  * The sitemap is generated from the Installation's published content on every
  * request: the URLs are the ones the site actually serves, and a publish or an
@@ -51,9 +53,17 @@ async function publishedPosts(siteUrl: string): Promise<MetadataRoute.Sitemap> {
   });
 }
 
-async function publishedPages(siteUrl: string): Promise<MetadataRoute.Sitemap> {
+/**
+ * Published Pages at their own slugs. The root referenced as the Home is
+ * excluded: the front page is listed once as `/` below, never at its internal
+ * slug (ADR-0052).
+ */
+async function publishedPages(
+  siteUrl: string,
+  homePageId: string | null,
+): Promise<MetadataRoute.Sitemap> {
   const roots = await db.pageRoot.findMany({
-    where: { liveVersion: { isNot: null } },
+    where: publishedPageRootsWhere(homePageId),
     select: {
       slug: true,
       liveVersion: {
@@ -191,13 +201,13 @@ async function publishedProducts(siteShopUrl: string): Promise<{
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { siteUrl, siteShopUrl } = await getSettings();
+  const { siteUrl, siteShopUrl, homePageId } = await getSettings();
 
   if (!siteUrl) return [];
 
   const [posts, pages, blogCategories, blogTags, shop] = await Promise.all([
     publishedPosts(siteUrl),
-    publishedPages(siteUrl),
+    publishedPages(siteUrl, homePageId),
     publishedBlogCategories(siteUrl),
     publishedBlogTags(siteUrl),
     publishedProducts(siteShopUrl),

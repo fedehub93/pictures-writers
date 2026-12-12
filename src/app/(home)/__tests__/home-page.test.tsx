@@ -19,7 +19,11 @@ vi.mock("../_components/legacy-home", () => ({
   LegacyHome: () => <div data-testid="legacy-home" />,
 }));
 
-import HomePage from "../page";
+vi.mock("../_components/seo/home-metadata", () => ({
+  getHomeMetadata: async () => ({ title: "Home from the Page" }),
+}));
+
+import HomePage, { generateMetadata } from "../page";
 
 describe("/ renders the Installation Home", () => {
   beforeEach(() => {
@@ -52,5 +56,11 @@ describe("/ renders the Installation Home", () => {
 
     expect(html).toContain("puck");
     expect(html).not.toContain("legacy-home");
+  });
+
+  it("exports the Home metadata as the `/` document metadata", async () => {
+    await expect(generateMetadata()).resolves.toEqual({
+      title: "Home from the Page",
+    });
   });
 });

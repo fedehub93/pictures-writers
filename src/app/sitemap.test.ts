@@ -22,6 +22,7 @@ const SITE_URL = "https://sitemap.example";
 
 let settingsId: string;
 let originalSiteUrl: string | null;
+let originalHomePageId: string | null;
 
 const postRootIds: string[] = [];
 const pageRootIds: string[] = [];
@@ -95,7 +96,7 @@ async function createPage(input: { title: string; published: boolean }) {
     });
   }
 
-  return { slug, versionId: version.id };
+  return { slug, versionId: version.id, rootId: root.id };
 }
 
 async function createBlogCategory(input: {
@@ -179,6 +180,7 @@ beforeAll(async () => {
   const settings = await getSettings();
   settingsId = settings.id;
   originalSiteUrl = settings.siteUrl;
+  originalHomePageId = settings.homePageId;
 });
 
 beforeEach(async () => {
@@ -192,11 +194,18 @@ beforeEach(async () => {
 
   await db.settings.update({
     where: { id: settingsId },
-    data: { siteUrl: SITE_URL },
+    data: { siteUrl: SITE_URL, homePageId: originalHomePageId },
   });
 });
 
 afterEach(async () => {
+  // The Home reference is RESTRICT, so a Home root can only be deleted after
+  // the reference is cleared.
+  await db.settings.update({
+    where: { id: settingsId },
+    data: { homePageId: originalHomePageId },
+  });
+
   if (postRootIds.length > 0) {
     await db.postRoot.deleteMany({ where: { id: { in: postRootIds } } });
   }
@@ -225,7 +234,7 @@ afterEach(async () => {
 afterAll(async () => {
   await db.settings.update({
     where: { id: settingsId },
-    data: { siteUrl: originalSiteUrl },
+    data: { siteUrl: originalSiteUrl, homePageId: originalHomePageId },
   });
 });
 
@@ -342,6 +351,21 @@ describe("sitemap.xml", () => {
       false,
     );
     expect(urls.some((url) => url.includes("undefined"))).toBe(false);
+  });
+
+  it("lists the Home once as `/` and never at its internal slug", async () => {
+    const home = await createPage({ title: "Home", published: true });
+    await db.settings.update({
+      where: { id: settingsId },
+      data: { homePageId: home.rootId },
+    });
+
+    const urls = (await sitemap()).map((entry) => entry.url);
+
+    expect(urls.filter((url) => url === `${SITE_URL}/`)).toHaveLength(1);
+    // The exclusion follows the Installation reference, not the `home` slug:
+    // this root keeps the arbitrary slug it was created with.
+    expect(urls).not.toContain(`${SITE_URL}/${home.slug}/`);
   });
 
   it("reflects a publication made between two requests", async () => {
