@@ -42,7 +42,9 @@ export async function getLatestPublishedPosts({
   limit = 3,
   categorySlug,
 }: GetLatestPublishedPostsInput = {}): Promise<LatestPost[]> {
-  const take = normalizeLatestPostsLimit(limit);
+  // The public block never asks for more than LATEST_POSTS_MAX_LIMIT; the
+  // builder snapshot deliberately reads a wider recent window.
+  const take = normalizeLatestPostsLimit(limit, LATEST_POSTS_PREVIEW_LIMIT);
   const normalizedCategorySlug = categorySlug?.trim();
 
   const roots = await db.postRoot.findMany({

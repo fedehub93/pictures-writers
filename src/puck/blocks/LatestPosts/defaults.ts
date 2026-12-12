@@ -1,12 +1,9 @@
-import type {
-  LatestPostsBlockProps,
-  LatestPostsContent,
-} from "./types";
+import { LATEST_POSTS_DEFAULT_LIMIT } from "@/modules/blog/posts/lib/latest-posts";
+
+import type { LatestPostsContent } from "./types";
 
 /** The stable key of the builder preview in Puck metadata. */
 export const LATEST_POSTS_COLLECTION = "latestPosts";
-
-export const LATEST_POSTS_DEFAULT_LIMIT = 3;
 
 /**
  * Default card visibility, matching the legacy latest-articles section: a
@@ -23,8 +20,4 @@ export const LATEST_POSTS_DEFAULT_CONTENT: Required<
   showDate: true,
   showAuthors: true,
   showCategories: true,
-};
-
-export const LATEST_POSTS_DEFAULT_PROPS: LatestPostsBlockProps = {
-  content: LATEST_POSTS_DEFAULT_CONTENT,
 };

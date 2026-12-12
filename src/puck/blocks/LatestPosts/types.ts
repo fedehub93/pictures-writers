@@ -32,5 +32,5 @@ export type { LatestPost };
 
 /** Options the builder field needs, read from the same server snapshot. */
 export type LatestPostsPreviewOptions = {
-  categories: { id: string; title: string; slug: string }[];
+  categories: LatestPost["categories"];
 };

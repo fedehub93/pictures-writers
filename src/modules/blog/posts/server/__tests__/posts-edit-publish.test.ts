@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // mock swaps the permission procedure for a plain one so the round-trip can be
 // exercised against the test database without a session, exactly like the
 // pages-edit-publish suite.
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
 vi.mock("@/trpc/init", async () => {
   const { initTRPC } = await import("@trpc/server");
   const superjson = (await import("superjson")).default;
@@ -19,6 +24,8 @@ vi.mock("@/trpc/init", async () => {
     permissionProcedure: () => t.procedure,
   };
 });
+
+import { revalidatePath } from "next/cache";
 
 import { createCallerFactory } from "@/trpc/init";
 
@@ -38,6 +45,7 @@ let userId: string;
 beforeEach(async () => {
   rootIds.length = 0;
   userIds.length = 0;
+  vi.mocked(revalidatePath).mockClear();
 
   const user = await db.user.create({
     data: { email: `user-${randomUUID()}@example.com` },
@@ -287,6 +295,17 @@ describe("postsRouter edit", () => {
 });
 
 describe("postsRouter publish", () => {
+  it("invalidates every public Page route that may contain LatestPosts", async () => {
+    const created = await createPost();
+
+    await caller.publish({ id: created.id, rootId: created.rootId });
+
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+  });
+
   it("promotes the target version to live and marks it published", async () => {
     const created = await createPost();
 
@@ -462,6 +481,19 @@ describe("postsRouter publish", () => {
 });
 
 describe("postsRouter unpublish", () => {
+  it("invalidates every public Page route that may contain LatestPosts", async () => {
+    const created = await createPost();
+    await caller.publish({ id: created.id, rootId: created.rootId });
+    vi.mocked(revalidatePath).mockClear();
+
+    await caller.unpublish({ id: created.id });
+
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+  });
+
   it("clears the live version and moves it back to CHANGED", async () => {
     const created = await createPost();
     await caller.publish({ id: created.id, rootId: created.rootId });

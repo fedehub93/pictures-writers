@@ -50,19 +50,23 @@ function post({
 const CRAFT = { id: "cat-craft", title: "Craft", slug: "craft" };
 const BUSINESS = { id: "cat-business", title: "Business", slug: "business" };
 
+/**
+ * Newest first, the order the public query returns. The block only filters and
+ * slices; ordering stays in one place, the query.
+ */
 const POSTS: LatestPost[] = [
-  post({
-    title: "Older story",
-    slug: "older-story",
-    publishedAt: "2025-01-01T00:00:00Z",
-    categories: [CRAFT],
-  }),
   post({
     title: "Newer story",
     slug: "newer-story",
     publishedAt: "2025-03-01T00:00:00Z",
     categories: [BUSINESS],
     author: "Grace Editor",
+  }),
+  post({
+    title: "Older story",
+    slug: "older-story",
+    publishedAt: "2025-01-01T00:00:00Z",
+    categories: [CRAFT],
   }),
 ];
 

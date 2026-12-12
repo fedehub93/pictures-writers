@@ -4,7 +4,7 @@ import "client-only";
 import type { Field } from "@puckeditor/core";
 import { NewspaperIcon } from "lucide-react";
 
-import { LATEST_POSTS_MAX_LIMIT } from "@/modules/blog/posts/lib/latest-posts";
+import { normalizeLatestPostsLimit } from "@/modules/blog/posts/lib/latest-posts";
 
 import { PanelSelectTrigger } from "@/puck/components/panel-control";
 import { PropHeader } from "@/puck/components/prop-header";
@@ -78,14 +78,11 @@ function LatestPostsSection({
           onChange={(next) => {
             const parsed = Number.parseInt(next, 10);
 
-            if (!Number.isFinite(parsed)) {
-              update("limit", undefined);
-              return;
-            }
-
             update(
               "limit",
-              Math.min(Math.max(parsed, 1), LATEST_POSTS_MAX_LIMIT),
+              Number.isFinite(parsed)
+                ? normalizeLatestPostsLimit(parsed)
+                : undefined,
             );
           }}
         />

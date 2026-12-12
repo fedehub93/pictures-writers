@@ -30,17 +30,12 @@ export type LatestPostsRenderProps = LatestPostsBlockProps & {
   puck?: Pick<PuckContext, "dragRef">;
 };
 
-function publishedTime(post: LatestPost): number {
-  return new Date(post.publishedAt).getTime();
-}
-
 /**
- * The cards a block actually shows: category filter, newest first, then limit.
+ * The cards a block actually shows: category filter, then the authored limit.
  *
- * The public query already returns this set, but applying the same rule here
- * keeps the builder snapshot honest — it carries a wider recent window so a
- * category filter still finds its rows — and guarantees the canvas and the page
- * make the same decisions from the same content value.
+ * Ordering is the query's job (`firstPublishedAt` newest first). Applying only
+ * the filter and the limit here means the canvas and the page cannot disagree
+ * on a tie-breaker: both receive the rows in the same order.
  */
 export function selectLatestPosts(
   items: LatestPost[],
@@ -54,13 +49,7 @@ export function selectLatestPosts(
       )
     : items;
 
-  return [...filtered]
-    .sort((a, b) => {
-      const byDate = publishedTime(b) - publishedTime(a);
-      if (byDate !== 0) return byDate;
-      return a.slug.localeCompare(b.slug);
-    })
-    .slice(0, normalizeLatestPostsLimit(content?.limit));
+  return filtered.slice(0, normalizeLatestPostsLimit(content?.limit));
 }
 
 /**
@@ -68,7 +57,7 @@ export function selectLatestPosts(
  *
  * It imports no query and no editor field module, so both paths can call it
  * with the same item shape. An empty collection renders nothing publicly; the
- * editor adds its own empty marker in `LatestPostsEditorRender`.
+ * shared block UI shows its empty marker only while editing.
  */
 export const renderLatestPostsBlock = ({
   content,

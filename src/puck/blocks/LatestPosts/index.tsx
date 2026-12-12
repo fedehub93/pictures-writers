@@ -7,7 +7,8 @@ import { SpacingField } from "@/puck/fields/spacing";
 import { TypographyField } from "@/puck/fields/typography";
 import { readCollectionPreview } from "@/puck/collection-preview";
 
-import { LATEST_POSTS_DEFAULT_PROPS, LATEST_POSTS_COLLECTION } from "./defaults";
+import { LATEST_POSTS_DEFAULT_PROPS } from "../defaults";
+import { LATEST_POSTS_COLLECTION } from "./defaults";
 import { LatestPostsContentField } from "./field";
 import { renderLatestPostsBlock } from "./render";
 import type {

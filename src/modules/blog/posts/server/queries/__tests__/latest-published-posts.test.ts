@@ -158,6 +158,33 @@ describe("getLatestPublishedPosts", () => {
     );
   });
 
+  it("keeps the builder snapshot wider than the block maximum", async () => {
+    const matchingCategory = await createCategory("Older category");
+
+    const older = await createPost({
+      title: "Older filtered fixture",
+      firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
+      categoryIds: [runCategory.id, matchingCategory.id],
+    });
+
+    for (let index = 0; index < 13; index += 1) {
+      await createPost({
+        title: `Recent fixture ${index}`,
+        firstPublishedAt: new Date(
+          `2025-02-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+        ),
+      });
+    }
+
+    const snapshot = await getLatestPublishedPosts({
+      limit: 24,
+      categorySlug: runCategory.slug,
+    });
+
+    expect(snapshot).toHaveLength(14);
+    expect(snapshot.map((post) => post.rootId)).toContain(older.rootId);
+  });
+
   it("returns an empty collection when nothing is published", async () => {
     await createPost({
       title: "Draft only",

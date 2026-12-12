@@ -25,4 +25,3 @@ export const getUserById = async (id: string) => {
   }
 };
 
-export { getAuthorsString } from "@/modules/blog/posts/lib/authors";
