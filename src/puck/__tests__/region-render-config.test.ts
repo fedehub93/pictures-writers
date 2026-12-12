@@ -85,4 +85,14 @@ describe("renderConfigForRegion", () => {
   it("registers the Text block in the generic page palette", () => {
     expect(Object.keys(pageRenderConfig.components)).toContain("Text");
   });
+
+  it("registers the dynamic collection blocks on pages only", () => {
+    expect(Object.keys(pageRenderConfig.components)).toContain("LatestPosts");
+    expect(Object.keys(renderConfigForRegion("HEADER").components)).not.toContain(
+      "LatestPosts",
+    );
+    expect(Object.keys(renderConfigForRegion("FOOTER").components)).not.toContain(
+      "LatestPosts",
+    );
+  });
 });

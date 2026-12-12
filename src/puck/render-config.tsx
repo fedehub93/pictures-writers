@@ -17,6 +17,7 @@ import {
   COPYRIGHT_DEFAULT_PROPS,
   FORM_DEFAULT_PROPS,
   HEADING_DEFAULT_PROPS,
+  LATEST_POSTS_DEFAULT_PROPS,
   LINK_LIST_DEFAULT_PROPS,
   NAVBAR_BLOCK_DEFAULT_PROPS,
   SEARCH_BAR_DEFAULT_PROPS,
@@ -46,6 +47,7 @@ import { renderTopBarBlock } from "./blocks/TopBar/render";
 import { renderSearchBarBlock } from "./blocks/SearchBar/render";
 import { NavbarBlockServer } from "./blocks/NavbarBlock/server";
 import type { NavbarBlockProps } from "./blocks/NavbarBlock/types";
+import { LatestPostsServer } from "./blocks/LatestPosts/server";
 
 /**
  * Apply a block's default props to the public render.
@@ -95,6 +97,7 @@ export const RENDER_COMPONENT_NAMES = [
   "TopBar",
   "SearchBar",
   "NavbarBlock",
+  "LatestPosts",
 ] as const;
 
 export type RenderComponentName = (typeof RENDER_COMPONENT_NAMES)[number];
@@ -151,6 +154,17 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
   },
   Button: {
     render: withPublicDefaults(BUTTON_DEFAULT_PROPS, renderButtonBlock),
+  },
+  LatestPosts: {
+    // The server renderer queries the collection; merge the block defaults
+    // before crossing into it so the public page resolves the same authored
+    // values the canvas does.
+    render: (props) => (
+      <LatestPostsServer
+        {...mergePropsWithDefaults(LATEST_POSTS_DEFAULT_PROPS, props)}
+        puck={props.puck}
+      />
+    ),
   },
 };
 

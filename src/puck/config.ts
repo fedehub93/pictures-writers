@@ -16,6 +16,7 @@ import { Copyright } from "./blocks/Copyright";
 import { TopBar } from "./blocks/TopBar";
 import { SearchBar } from "./blocks/SearchBar";
 import { NavbarBlock } from "./blocks/NavbarBlock";
+import { LatestPosts, type LatestPostsBlockProps } from "./blocks/LatestPosts";
 
 import type { FormProps } from "./fields/form";
 
@@ -38,6 +39,7 @@ export type SavedComponents = {
   Heading: HeadingProps;
   Text: TextBlockProps;
   Button: ButtonProps;
+  LatestPosts: LatestPostsBlockProps;
 };
 
 export type HydratedComponents = {
@@ -49,6 +51,7 @@ export type HydratedComponents = {
   Heading: HeadingProps;
   Text: TextBlockProps;
   Button: ButtonProps;
+  LatestPosts: LatestPostsBlockProps;
 };
 
 /**
@@ -92,6 +95,7 @@ export const editorComponentConfigs: Config["components"] = {
   TopBar,
   SearchBar,
   NavbarBlock,
+  LatestPosts,
 };
 
 export type PageEditorConfig = Config<HydratedComponents, RootProps>;
@@ -110,6 +114,7 @@ const PAGE_COMPONENT_NAMES = [
   "Heading",
   "Text",
   "Button",
+  "LatestPosts",
 ] as const;
 
 /**
@@ -154,6 +159,10 @@ export const config: PageEditorConfig = {
     actions: {
       title: "Actions",
       components: ["Button"],
+    },
+    dynamic: {
+      title: "Dynamic",
+      components: ["LatestPosts"],
     },
   },
   components: pickComponentConfigs(

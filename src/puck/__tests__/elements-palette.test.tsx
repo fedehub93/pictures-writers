@@ -13,7 +13,7 @@ const noop = () => undefined;
 const PALETTES: Record<string, { config: Config; groups: string[] }> = {
   page: {
     config: pageEditorConfig,
-    groups: ["Layout", "Basic", "Typography", "Actions"],
+    groups: ["Layout", "Basic", "Typography", "Actions", "Dynamic"],
   },
   header: {
     config: editorConfigForRegion("HEADER"),

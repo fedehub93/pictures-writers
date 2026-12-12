@@ -150,6 +150,13 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-dim"],
   },
   {
+    // No preview items: the canvas still renders the selectable empty-state
+    // root, which is the element that must carry the selection ref.
+    name: "LatestPosts",
+    props: {},
+    rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
+  },
+  {
     // Without Installation metadata the brand has nothing to draw.
     name: "Brand",
     region: "HEADER",

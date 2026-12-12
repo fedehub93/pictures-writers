@@ -1,9 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import { User } from "@/generated/prisma";
 
 import { MEDIA_IMAGE_DEFAULT_QUALITY } from "@/modules/media/lib/image-ladder.mjs";
-import { getAuthorsString } from "@/data/user";
+
+import {
+  getAuthorsString,
+  type PostAuthorName,
+} from "@/modules/blog/posts/lib/authors";
 
 import { PostInfo } from "./post-info";
 
@@ -15,8 +18,14 @@ interface PostCardProps {
   imageCoverUrl: string;
   imageCoverAlt: string;
   imageCoverBlurDataURL?: string | null;
-  authors: User[];
+  authors: PostAuthorName[];
   updatedAt: Date;
+  /** Collection blocks can hide each part of the card. */
+  showImage?: boolean;
+  showDate?: boolean;
+  showAuthors?: boolean;
+  showCategories?: boolean;
+  dateLabel?: "Aggiornato" | "Pubblicato";
 }
 
 export const PostCard = ({
@@ -29,20 +38,22 @@ export const PostCard = ({
   imageCoverBlurDataURL,
   authors,
   updatedAt,
+  showImage = true,
+  showDate = true,
+  showAuthors = true,
+  showCategories = true,
+  dateLabel = "Aggiornato",
 }: PostCardProps) => {
   const authorsString = getAuthorsString(authors);
 
   return (
-    <article
-      key={title}
-      className="relative top-0 mb-10 shadow-lg transition-all duration-300 hover:-top-1 hover:shadow-2xl"
-    >
+    <article className="relative top-0 mb-10 shadow-lg transition-all duration-300 hover:-top-1 hover:shadow-2xl">
       <Link
         href={`/${slug}`}
         className=" flex min-h-full flex-col bg-primary-foreground no-underline"
       >
-        <div className="relative aspect-video w-full">
-          {imageCoverUrl.length ? (
+        {showImage && imageCoverUrl.length ? (
+          <div className="relative aspect-video w-full">
             <Image
               src={imageCoverUrl}
               alt={imageCoverAlt || "Post card"}
@@ -57,19 +68,25 @@ export const PostCard = ({
                   }
                 : {})}
             />
-          ) : null}
-        </div>
+          </div>
+        ) : null}
         <div className="flex grow  flex-col justify-between p-5">
           <PostInfo
             categories={categories}
             authors={authors}
             publishedAt={updatedAt}
+            dateLabel={dateLabel}
+            showDate={showDate}
+            showAuthors={showAuthors}
+            showCategories={showCategories}
           />
           <h2 className="m-0 mb-4 text-xl font-extrabold uppercase">{`${title}`}</h2>
           <p className="text-sm">{description}</p>
-          <span className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#999]">
-            {authorsString}
-          </span>
+          {showAuthors ? (
+            <span className="mt-6 text-xs font-semibold uppercase tracking-wider text-[#999]">
+              {authorsString}
+            </span>
+          ) : null}
         </div>
       </Link>
     </article>

@@ -38,6 +38,12 @@ export {
 export { getPublishedPostsBuilding } from "./get-published-posts-building";
 
 export {
+  getLatestPublishedPosts,
+  LATEST_POSTS_PREVIEW_LIMIT,
+  type LatestPost,
+} from "./get-latest-published-posts";
+
+export {
   getDraftPostBySlug,
   getPublishedDraftPostsBuilding,
   type GetDraftPostBySlug,

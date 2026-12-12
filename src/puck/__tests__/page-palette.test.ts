@@ -72,6 +72,16 @@ describe("editor palette categories", () => {
     },
   );
 
+  it("offers the collection blocks in their own Dynamic category", () => {
+    expect(pageEditorConfig.categories?.dynamic).toEqual({
+      title: "Dynamic",
+      components: ["LatestPosts"],
+    });
+    expect(pageEditorConfig.categories?.basic?.components).not.toContain(
+      "LatestPosts",
+    );
+  });
+
   it("offers one Container and neither retired layout block on a page", () => {
     const offered = Object.values(pageEditorConfig.categories ?? {}).flatMap(
       (category) => category.components ?? [],

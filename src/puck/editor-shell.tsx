@@ -17,6 +17,7 @@ import { editorDndConfig } from "./editor/text-edit-mode/editor-dnd";
 import { textEditOverrides } from "./editor/text-edit-mode/text-edit-action-bar";
 import { gateEditorConfig } from "./editor/text-edit-mode/text-edit-gate";
 import { BREAKPOINTS } from "./utils/breakpoints";
+import { PuckMetadataProvider } from "./metadata-context";
 import { viewports } from "./utils/viewports";
 import { Editor, type EditorHeaderProps } from "./editor/ui/view/editor";
 
@@ -71,29 +72,34 @@ export function PuckEditor({
   const editorConfig = useMemo(() => gateEditorConfig(config), [config]);
 
   return (
-    <Puck
-      config={editorConfig}
-      data={initialData.puckData}
-      metadata={editorMetadata}
-      // `overrides` is the editor's own surface for the same reason: it is what
-      // draws the text action in the action bar, and no render path sees it.
-      overrides={textEditOverrides}
-      // The grip is what moves a block while its caret is live; see the
-      // module for why that is not Puck's default.
-      dnd={editorDndConfig}
-      viewports={viewports}
-      ui={{
-        viewports: {
-          current: {
-            width: BREAKPOINTS.desktop.puckCanvasWidth,
-            height: "auto",
+    // The provider lets custom fields read the same server snapshot the block
+    // renders consume; Puck itself only hands metadata to render functions.
+    <PuckMetadataProvider value={editorMetadata}>
+      <Puck
+        config={editorConfig}
+        data={initialData.puckData}
+        metadata={editorMetadata}
+        // `overrides` is the editor's own surface for the same reason: it is
+        // what draws the text action in the action bar, and no render path
+        // sees it.
+        overrides={textEditOverrides}
+        // The grip is what moves a block while its caret is live; see the
+        // module for why that is not Puck's default.
+        dnd={editorDndConfig}
+        viewports={viewports}
+        ui={{
+          viewports: {
+            current: {
+              width: BREAKPOINTS.desktop.puckCanvasWidth,
+              height: "auto",
+            },
+            options: viewports,
+            controlsVisible: true,
           },
-          options: viewports,
-          controlsVisible: true,
-        },
-      }}
-    >
-      <Editor header={header} siteLayout={siteLayout} rootLabel={rootLabel} />
-    </Puck>
+        }}
+      >
+        <Editor header={header} siteLayout={siteLayout} rootLabel={rootLabel} />
+      </Puck>
+    </PuckMetadataProvider>
   );
 }
