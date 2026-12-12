@@ -26,6 +26,7 @@ interface HeaderActionsProps {
     rootId: string;
     slug: string;
     status: ContentStatus;
+    isHome: boolean;
   };
 }
 
@@ -145,35 +146,37 @@ export const HeaderActions = ({ page }: HeaderActionsProps) => {
             {!isSaving && <SaveIcon className="size-4" />}
             Save
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            className={cn(
-              "text-xs h-8 px-3 flex items-center gap-2 text-primary-foreground bg-primary hover:bg-primary/90",
-              page.status === ContentStatus.PUBLISHED && "bg-destructive",
-            )}
-            disabled={isSaving || isPublishing}
-            onClick={() => onTogglePublish()}
-          >
-            {page.status !== ContentStatus.PUBLISHED && (
-              <>
-                {isPublishing && (
-                  <Loader2Icon className="size-4 animate-spin" />
-                )}
-                {!isPublishing && <EyeIcon className="size-4" />}
-                Publish
-              </>
-            )}
-            {page.status === ContentStatus.PUBLISHED && (
-              <>
-                {isPublishing && (
-                  <Loader2Icon className="size-4 animate-spin" />
-                )}
-                {!isPublishing && <EyeOffIcon className="size-4" />}
-                Unpublish
-              </>
-            )}
-          </Button>
+          {!(page.isHome && page.status === ContentStatus.PUBLISHED) && (
+            <Button
+              type="button"
+              variant="secondary"
+              className={cn(
+                "text-xs h-8 px-3 flex items-center gap-2 text-primary-foreground bg-primary hover:bg-primary/90",
+                page.status === ContentStatus.PUBLISHED && "bg-destructive",
+              )}
+              disabled={isSaving || isPublishing}
+              onClick={() => onTogglePublish()}
+            >
+              {page.status !== ContentStatus.PUBLISHED && (
+                <>
+                  {isPublishing && (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  )}
+                  {!isPublishing && <EyeIcon className="size-4" />}
+                  Publish
+                </>
+              )}
+              {page.status === ContentStatus.PUBLISHED && (
+                <>
+                  {isPublishing && (
+                    <Loader2Icon className="size-4 animate-spin" />
+                  )}
+                  {!isPublishing && <EyeOffIcon className="size-4" />}
+                  Unpublish
+                </>
+              )}
+            </Button>
+          )}
         </>
       </div>
     </>

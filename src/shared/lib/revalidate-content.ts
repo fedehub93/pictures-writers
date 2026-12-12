@@ -14,6 +14,7 @@ import { revalidatePath } from "next/cache";
 export type RevalidateScope =
   | "post"
   | "page"
+  | "home"
   | "product"
   | "review"
   | "settings"
@@ -32,6 +33,9 @@ export type RevalidateScope =
  * Surfaces revalidated per scope:
  * - **post**: the post page + `/blog` segment (listing, pagination, categories, tags) + home (`LatestNews`)
  * - **page**: the Puck page
+ * - **home**: the layout scope of `/`. The Home is a Page served at the front
+ *   page, so publishing or assigning it must replace the prerendered `/` with
+ *   the Installation's own content.
  * - **product**: the `/shop` segment (listing, categories, and every product page
  *   at `/shop/{categorySlug}/{productSlug}`). No slug is needed for
  *   products: revalidating the `/shop` layout covers all product pages, and a
@@ -68,6 +72,12 @@ export function revalidateContent(
     case "page":
       // The page's own path is revalidated above by `slug`; pages don't
       // affect any listing.
+      break;
+
+    case "home":
+      // The Home is served at `/` through the same layout as the rest of the
+      // site; the layout scope replaces the whole front page.
+      revalidatePath("/", "layout");
       break;
 
     case "product":

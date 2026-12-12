@@ -262,6 +262,7 @@ export const BuilderHeader = ({
                 rootId: page.rootId!,
                 slug: page.slug,
                 status: page.status,
+                isHome: page.isHome,
               }}
             />
           )}

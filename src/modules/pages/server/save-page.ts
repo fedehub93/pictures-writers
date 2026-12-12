@@ -9,6 +9,7 @@ import type { PageUpdateValues } from "../schemas";
 import { INITIAL_PUCK_DATA } from "../constants";
 
 import { PageError } from "./errors";
+import { isHomePageRoot } from "./home-reference";
 import { acquirePageRootLock } from "./lock-page-root";
 
 /**
@@ -40,6 +41,12 @@ export async function savePageVersion(input: PageUpdateValues) {
     const nextSlug = input.slug ?? root.slug;
     const nextSeoId = input.seoId !== undefined ? input.seoId : current.seoId;
     const nextPuckData = resolvePuckData(input, current);
+
+    // The Home's internal slug is the page's stable identity and its only
+    // public URL is `/`; the title stays editable, the slug does not.
+    if (nextSlug !== root.slug && (await isHomePageRoot(tx, rootId))) {
+      throw new PageError("HOME_SLUG_LOCKED", "Home slug cannot be renamed");
+    }
 
     if (root.liveVersionId === current.id) {
       const latest = await tx.pageVersion.aggregate({
