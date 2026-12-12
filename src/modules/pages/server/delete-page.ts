@@ -4,6 +4,7 @@ import type { Prisma } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
 import { PageError } from "./errors";
+import { isHomePageRoot } from "./home-reference";
 import { acquirePageRootLock } from "./lock-page-root";
 
 /**
@@ -77,6 +78,13 @@ export async function deletePageRoot({
     const slug = version.root.slug;
 
     await acquirePageRootLock(tx, rootId);
+
+    // The Home reference is RESTRICT at the database level; this check turns
+    // the constraint violation into a clear refusal for a request that
+    // bypasses the interface.
+    if (await isHomePageRoot(tx, rootId)) {
+      throw new PageError("HOME_PROTECTED", "Home cannot be deleted");
+    }
 
     const versions = await tx.pageVersion.findMany({
       where: { rootId },

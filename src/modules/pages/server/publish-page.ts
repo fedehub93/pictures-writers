@@ -4,6 +4,7 @@ import { ContentStatus, type PageVersion } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
 import { PageError } from "./errors";
+import { isHomePageRoot } from "./home-reference";
 import { acquirePageRootLock } from "./lock-page-root";
 
 export interface PageVersionWithSlug extends PageVersion {
@@ -102,6 +103,13 @@ export async function unpublishPageVersion({
     const root = await tx.pageRoot.findUnique({ where: { id: version.rootId } });
     if (!root) {
       throw new PageError("NOT_FOUND", "Page not found");
+    }
+
+    // The front page is never taken offline: a normal editorial action must not
+    // be able to remove the whole public site. Refused here as well as hidden
+    // in the interface, so a direct request cannot bypass it.
+    if (await isHomePageRoot(tx, root.id)) {
+      throw new PageError("HOME_PROTECTED", "Home cannot be unpublished");
     }
 
     if (root.liveVersionId !== version.id) {

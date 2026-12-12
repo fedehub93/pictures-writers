@@ -7,7 +7,14 @@ import { TRPCError } from "@trpc/server";
  * typed code (not a string message) so the tRPC boundary can map them without
  * depending on message text.
  */
-export type PageErrorCode = "NOT_FOUND" | "MISSING_FIELDS";
+export type PageErrorCode =
+  | "NOT_FOUND"
+  | "MISSING_FIELDS"
+  | "HOME_NOT_PUBLISHED"
+  | "HOME_ALREADY_ASSIGNED"
+  | "HOME_SLUG_TAKEN"
+  | "HOME_SLUG_LOCKED"
+  | "HOME_PROTECTED";
 
 export class PageError extends Error {
   constructor(
@@ -22,6 +29,19 @@ interface MapPageErrorOptions {
   notFoundMessage?: string;
   internalMessage?: string;
 }
+
+const MESSAGES: Record<
+  Exclude<PageErrorCode, "NOT_FOUND" | "MISSING_FIELDS">,
+  string
+> = {
+  HOME_NOT_PUBLISHED:
+    "La pagina deve essere pubblicata prima di diventare la Home.",
+  HOME_ALREADY_ASSIGNED: "Questa Installation ha già una Home.",
+  HOME_SLUG_TAKEN: 'Un\'altra pagina usa già lo slug interno "home".',
+  HOME_SLUG_LOCKED:
+    "Lo slug della Home non è modificabile: la pagina è servita su /.",
+  HOME_PROTECTED: "La Home non può essere eliminata o messa offline.",
+};
 
 /**
  * Translate a Page server error into the matching `TRPCError`. Any unexpected
@@ -43,9 +63,16 @@ export function toPageTrpcError(
       return new TRPCError({ code: "NOT_FOUND", message: notFoundMessage });
     }
 
+    if (error.code === "MISSING_FIELDS") {
+      return new TRPCError({
+        code: "BAD_REQUEST",
+        message: "Missing required fields",
+      });
+    }
+
     return new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Missing required fields",
+      code: "CONFLICT",
+      message: MESSAGES[error.code],
     });
   }
 

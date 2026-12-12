@@ -29,12 +29,14 @@ interface PageDetailsFormProps {
   onSuccess?: () => void;
   onCancel?: () => void;
   initialValues?: PageUpdateValues;
+  isHome?: boolean;
 }
 
 export const PageDetailsForm = ({
   onSuccess,
   onCancel,
   initialValues,
+  isHome = false,
 }: PageDetailsFormProps) => {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -104,14 +106,25 @@ export const PageDetailsForm = ({
           placeholder="About Us"
           disabled={isPending}
         />
-        <SlugInput
-          control={form.control}
-          name="slug"
-          label="Slug"
-          placeholder="about-us"
-          disabled={isPending}
-          buttonOnClick={onSlugCreate}
-        />
+        {isHome ? (
+          <GenericInput
+            control={form.control}
+            name="slug"
+            label="Slug"
+            disabled
+            readOnly
+            description="Questa pagina è la Home ed è servita su /. Lo slug interno non è modificabile."
+          />
+        ) : (
+          <SlugInput
+            control={form.control}
+            name="slug"
+            label="Slug"
+            placeholder="about-us"
+            disabled={isPending}
+            buttonOnClick={onSlugCreate}
+          />
+        )}
 
         <div className="flex justify-between gap-x-2 mt-8">
           {onCancel && (

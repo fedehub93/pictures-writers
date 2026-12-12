@@ -4,6 +4,7 @@ import {
   BlocksIcon,
   EyeIcon,
   EyeOffIcon,
+  HomeIcon,
   MoreHorizontalIcon,
   PencilIcon,
   Trash2Icon,
@@ -45,6 +46,7 @@ export const PagesActions = ({ id, rootId, status, data }: PagesAction) => {
   const canUpdate = usePermission(PERMISSIONS.PAGES_UPDATE);
   const canPublish = usePermission(PERMISSIONS.PAGES_PUBLISH);
   const canDelete = usePermission(PERMISSIONS.PAGES_DELETE);
+  const isHome = data.isHome;
 
   const queryClient = useQueryClient();
   const [filters, _setFilters] = usePagesFilters();
@@ -55,6 +57,22 @@ export const PagesActions = ({ id, rootId, status, data }: PagesAction) => {
   const onEdit = () => {
     onOpen(data);
   };
+
+  const assignHome = useMutation(
+    trpc.pages.assignHome.mutationOptions({
+      onSuccess: () => {
+        queryClient.invalidateQueries(trpc.pages.getMany.queryFilter(filters));
+        queryClient.invalidateQueries(
+          trpc.pages.getLastByRootId.queryFilter({ rootId }),
+        );
+        toast.success("Home assigned successfully");
+        router.refresh();
+      },
+      onError: (error) => {
+        toast.error(error.message || "Failed to assign the Home");
+      },
+    }),
+  );
 
   const publishPage = useMutation(
     trpc.pages.publish.mutationOptions({
@@ -138,27 +156,40 @@ export const PagesActions = ({ id, rootId, status, data }: PagesAction) => {
               Page Builder
             </Link>
           </DropdownMenuItem>}
-          {canPublish && <DropdownMenuItem
-            onSelect={() => {
-              onTogglePublish();
-            }}
-            disabled={isPending}
-          >
-            {status !== ContentStatus.PUBLISHED && (
-              <>
-                <EyeIcon />
-                Publish
-              </>
-            )}
-            {status === ContentStatus.PUBLISHED && (
-              <>
-                <EyeOffIcon />
-                Unpublish
-              </>
-            )}
-          </DropdownMenuItem>}
-          {canDelete && <DropdownMenuSeparator />}
-          {canDelete && <ConfirmModal onConfirm={onDelete}>
+          {canPublish && data.canBecomeHome && (
+            <DropdownMenuItem
+              onSelect={() => {
+                assignHome.mutate({ rootId });
+              }}
+              disabled={assignHome.isPending}
+            >
+              <HomeIcon />
+              Set as Home
+            </DropdownMenuItem>
+          )}
+          {canPublish && !(isHome && status === ContentStatus.PUBLISHED) && (
+            <DropdownMenuItem
+              onSelect={() => {
+                onTogglePublish();
+              }}
+              disabled={isPending}
+            >
+              {status !== ContentStatus.PUBLISHED && (
+                <>
+                  <EyeIcon />
+                  Publish
+                </>
+              )}
+              {status === ContentStatus.PUBLISHED && (
+                <>
+                  <EyeOffIcon />
+                  Unpublish
+                </>
+              )}
+            </DropdownMenuItem>
+          )}
+          {canDelete && !isHome && <DropdownMenuSeparator />}
+          {canDelete && !isHome && <ConfirmModal onConfirm={onDelete}>
             <Button
               variant="ghost"
               disabled={isPending}

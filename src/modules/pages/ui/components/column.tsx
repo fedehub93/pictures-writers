@@ -57,6 +57,16 @@ export const columns = columnHelper.columns([
       <DataTableColumnHeader column={column} title="Title" />
     ),
     sortFn: "text",
+    cell: ({ row, getValue }) => (
+      <div className="flex items-center gap-2">
+        <span>{getValue()}</span>
+        {row.original.isHome && (
+          <Badge variant="secondary" className="shrink-0">
+            Home
+          </Badge>
+        )}
+      </div>
+    ),
   }),
   columnHelper.accessor("slug", {
     header: ({ column }) => (

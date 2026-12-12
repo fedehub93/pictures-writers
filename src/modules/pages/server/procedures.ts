@@ -1,9 +1,14 @@
 import z from "zod";
 import { db } from "@/shared/lib/db";
 import { sortByDefaultOrder } from "@/shared/lib/list-sorting";
+import { PERMISSIONS } from "@/shared/lib/permissions";
 import { revalidateContent } from "@/shared/lib/revalidate-content";
 
-import { createTRPCRouter, protectedProcedure } from "@/trpc/init";
+import {
+  createTRPCRouter,
+  permissionProcedure,
+  protectedProcedure,
+} from "@/trpc/init";
 import { TRPCError } from "@trpc/server";
 
 import { ContentStatus, Prisma } from "@/generated/prisma";
@@ -23,9 +28,11 @@ import {
   MIN_PAGE_SIZE,
 } from "../constants";
 
+import { assignHomePage } from "./assign-home";
 import { createPage } from "./create-page";
 import { savePageVersion } from "./save-page";
 import { publishPageVersion, unpublishPageVersion } from "./publish-page";
+import { revalidatePageContent } from "./revalidate-page";
 import { updatePageVersionSeo } from "./update-seo";
 import { deletePageRoot } from "./delete-page";
 import { toPageTrpcError } from "./errors";
@@ -68,7 +75,7 @@ export const pagesRouter = createTRPCRouter({
       try {
         const deleted = await deletePageRoot({ versionId: input.id });
 
-        revalidateContent("page", deleted.slug);
+        await revalidatePageContent(deleted.id, deleted.slug);
 
         return deleted;
       } catch (error) {
@@ -147,12 +154,17 @@ export const pagesRouter = createTRPCRouter({
       }
 
       const version = root.currentVersion;
+      const { homePageId } =
+        (await db.settings.findFirst({ select: { homePageId: true } })) ?? {
+          homePageId: null,
+        };
 
       return {
         id: version.id,
         rootId: root.id,
         title: version.title,
         slug: root.slug,
+        isHome: root.id === homePageId,
         puckData: version.puckData
           ? await hydratePuckForms(version.puckData)
           : null,
@@ -198,6 +210,11 @@ export const pagesRouter = createTRPCRouter({
       }),
     )
     .query(async ({ input }) => {
+      const { homePageId } =
+        (await db.settings.findFirst({ select: { homePageId: true } })) ?? {
+          homePageId: null,
+        };
+
       const where: Prisma.PageRootWhereInput = {
         currentVersion: {
           is: {
@@ -249,6 +266,8 @@ export const pagesRouter = createTRPCRouter({
           ...version,
           slug: root.slug,
           firstPublishedAt: root.firstPublishedAt,
+          isHome: root.id === homePageId,
+          canBecomeHome: homePageId === null && root.liveVersionId !== null,
           puckData: version.puckData
             ? await hydratePuckForms(version.puckData)
             : null,
@@ -267,7 +286,10 @@ export const pagesRouter = createTRPCRouter({
       try {
         const publishedPage = await publishPageVersion(input);
 
-        revalidateContent("page", publishedPage.slug);
+        await revalidatePageContent(
+          publishedPage.rootId,
+          publishedPage.slug,
+        );
 
         return publishedPage;
       } catch (error) {
@@ -282,12 +304,37 @@ export const pagesRouter = createTRPCRouter({
       try {
         const unpublishedPage = await unpublishPageVersion(input);
 
-        revalidateContent("page", unpublishedPage.slug);
+        await revalidatePageContent(
+          unpublishedPage.rootId,
+          unpublishedPage.slug,
+        );
 
         return unpublishedPage;
       } catch (error) {
         throw toPageTrpcError(error, {
           internalMessage: "Failed to unpublish the page",
+        });
+      }
+    }),
+  assignHome: permissionProcedure(PERMISSIONS.PAGES_PUBLISH)
+    .input(z.object({ rootId: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      try {
+        const assigned = await assignHomePage(input);
+
+        // The switch to the adopted Home and the disappearance of its old
+        // public slug are both visible immediately. The layout scope replaces
+        // `/`; the previous slug stops being served by the normal page route.
+        revalidateContent("home");
+        if (assigned.previousSlug) {
+          revalidateContent("page", assigned.previousSlug);
+        }
+
+        return assigned;
+      } catch (error) {
+        throw toPageTrpcError(error, {
+          notFoundMessage: "La pagina richiesta non esiste.",
+          internalMessage: "Errore durante l'assegnazione della Home.",
         });
       }
     }),

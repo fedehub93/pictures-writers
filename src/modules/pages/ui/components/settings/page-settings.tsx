@@ -28,6 +28,7 @@ export const PageSettings = ({
         <PageDetailsForm
           onSuccess={onSuccess}
           onCancel={onCancel}
+          isHome={initialValues?.isHome ?? false}
           initialValues={{
             ...initialValues,
             id: initialValues?.id ?? "",
