@@ -2,6 +2,8 @@ import { db } from "@/shared/lib/db";
 
 import { getSettings } from "@/data/settings";
 
+import { publishedPageRootsWhere } from "../published-page-roots";
+
 /**
  * The published pages to prebuild for the normal page route. The Home root is
  * excluded: it is served at `/` only, so prebuilding its internal slug would
@@ -11,10 +13,7 @@ export const getPublishedPagesBuilding = async () => {
   const { homePageId } = await getSettings();
 
   const roots = await db.pageRoot.findMany({
-    where: {
-      liveVersion: { isNot: null },
-      ...(homePageId ? { id: { not: homePageId } } : {}),
-    },
+    where: publishedPageRootsWhere(homePageId),
     select: {
       id: true,
       slug: true,

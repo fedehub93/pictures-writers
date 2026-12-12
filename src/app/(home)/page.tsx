@@ -1,11 +1,22 @@
+import type { Metadata } from "next";
 import type { Data } from "@puckeditor/core";
 
 import { getHomePage } from "@/modules/pages/server/queries";
 import { PuckRender } from "@/puck/render-config";
 
+import { getHomeMetadata } from "./_components/seo/home-metadata";
 import { LegacyHome } from "./_components/legacy-home";
 
 export const revalidate = 86400;
+
+/**
+ * The front page's metadata comes from its own live Home, falling back to the
+ * Installation's head metadata. The canonical is always `/`, so the Home's
+ * internal slug never becomes a competing URL (ADR-0052).
+ */
+export async function generateMetadata(): Promise<Metadata | null> {
+  return await getHomeMetadata();
+}
 
 /**
  * A live Home whose document was never saved still renders an editorial page:

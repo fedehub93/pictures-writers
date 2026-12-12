@@ -60,13 +60,16 @@ export async function resolveSmartLink(link: LinkProps): Promise<ResolvedLink> {
         select: {
           slug: true,
           liveVersion: { select: { title: true } },
+          // The Home is served at `/` only, so a SmartLink to it must not
+          // produce a second public URL at its internal slug (ADR-0052).
+          homeInstallation: { select: { id: true } },
         },
       });
 
       if (!root?.liveVersion) return broken(label);
 
       return {
-        href: `/${root.slug}/`,
+        href: root.homeInstallation ? "/" : `/${root.slug}/`,
         label: label?.trim() || root.liveVersion.title,
         broken: false,
       };
