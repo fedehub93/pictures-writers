@@ -18,27 +18,36 @@
 
 ## Comments
 
-### 2026-12-12 — landed in 01c0f507
+### 2026-12-12 — landed in 01c0f507, refined in 0f577dc4
 
 The Layout value is now `LayoutValue`: the responsive entries plus one optional
 `cssId` stored beside them. `LayoutField` and `DisplayOnlyLayoutField` render a
 CSS ID group after a shared `Separator`; `RootLayoutField` omits it. The group
-normalizes as the author types (`#`, case, invalid characters, leading non-letter,
-64-character cap), offers the usual reset, and shows the resulting `#fragment`.
+normalizes as the author types (`#`, case, invalid characters, 64-character
+cap, a fragment that does not start with a letter is rejected rather than
+retargeted), offers the usual reset, and shows the resulting `#fragment`.
 
 `getLayoutCssId` re-normalizes at render time and every Layout-exposing block
 puts the value on its real root (including the Container's slot surface, the
-Button's anchor/span, and the Image's anchor). `findDuplicateCssId` walks the
-whole document (nested slots and zones included) and both `savePageVersion` and
-`saveSiteRegionVersion` refuse a duplicate with a CONFLICT message naming the
-fragment.
+Button's anchor/span, and the Image's anchor). A Layout value that carries only
+the CSS ID authors no layout, so the Container and the Top bar fall back to
+their default layout instead of collapsing.
+
+`findDuplicateCssId` reads only a block's Layout value (nested slots and zones
+included) and both `savePageVersion` and `saveSiteRegionVersion` refuse a
+duplicate with a CONFLICT message naming the fragment.
 
 Verification:
 
 - `npm run typecheck` — pass.
 - `npm run lint` — pass, 0 errors (the repository's existing warnings remain).
-- `npm test` — 333 files, 3017 tests passed.
+- `npm test` — 333 files, 3020 tests passed.
 - `npm run build:agent` — production build against the agent database passed.
-- No browser probe was run; the panel position, normalization and reset are
-  covered by `layout-css-id-field.test.tsx`, and canvas/page root parity by
-  `css-id-render.test.tsx`.
+- `npm run check:doc-citations` — 106 docs, 0 broken citations.
+- Builder probe against `pictures_writers_agent`: the CSS ID control appears
+  under the Layout `Separator`; typing `#Testimonials` produced `testimonials`
+  with helper `#testimonials`, and the canvas block root carried
+  `id="testimonials"`. No page errors.
+- Panel position, reset and normalization are covered by
+  `layout-css-id-field.test.tsx`; canvas/page root parity by
+  `render-pipeline.test.tsx` (plus `css-id-icon.test.tsx` for the lazy Icon).
