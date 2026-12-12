@@ -39,7 +39,7 @@ interface LayoutViewProps {
    * responsive visibility; the root variant turns it off.
    */
   allowHidden?: boolean;
-  /** The block's internal anchor, already normalized. */
+  /** The block's CSS ID, already normalized. */
   cssId?: string;
   onCssIdChange?: (value: string) => void;
   /**

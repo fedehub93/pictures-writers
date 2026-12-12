@@ -26,7 +26,7 @@ export type TopBarBlockProps = {
 export type TopBarBlockUiProps = {
   /** Puck block id, used as the localStorage key for dismissal. */
   id?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /**
    * Slot content, rendered by the block render before crossing the client

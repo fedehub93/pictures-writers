@@ -22,10 +22,12 @@ describe("normalizeCssId", () => {
     expect(normalizeCssId("hero-2")).toBe("hero-2");
   });
 
-  it("requires the fragment to start with a letter", () => {
-    expect(normalizeCssId("2testimonials")).toBe("testimonials");
-    expect(normalizeCssId("-hero")).toBe("hero");
+  it("rejects a fragment that does not start with a letter", () => {
+    // It is not retargeted: `2faq` must not silently become `#faq`.
+    expect(normalizeCssId("2testimonials")).toBeUndefined();
+    expect(normalizeCssId("-hero")).toBeUndefined();
     expect(normalizeCssId("42")).toBeUndefined();
+    expect(normalizeCssId("hero2")).toBe("hero2");
   });
 
   it("caps the fragment at the practical maximum", () => {
@@ -132,6 +134,17 @@ describe("findDuplicateCssId", () => {
         block("a", { cssId: "123" }),
         block("b", { cssId: "#" }),
         block("c", { cssId: "valid" }),
+      ],
+    };
+
+    expect(findDuplicateCssId(data)).toBeUndefined();
+  });
+
+  it("counts only the block's own Layout value, not one nested in a breakpoint", () => {
+    const data = {
+      content: [
+        block("a", { desktop: { cssId: "same" } }),
+        block("b", { desktop: { cssId: "same" } }),
       ],
     };
 

@@ -219,7 +219,7 @@ export type NavbarBlockUiProps = {
   appearanceVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: every menu entry keeps its anchor but cancels navigation. */
   editing?: boolean;

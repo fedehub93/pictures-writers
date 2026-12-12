@@ -3,7 +3,10 @@ import "server-only";
 import { ContentStatus } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
-import { findDuplicateCssId } from "@/puck/lib/css-id";
+import {
+  findDuplicateCssId,
+  formatDuplicateCssIdMessage,
+} from "@/puck/lib/css-id";
 import { dehydratePuckForms } from "@/puck/utils/dehydrate-puck-forms";
 
 import type { PageUpdateValues } from "../schemas";
@@ -42,7 +45,16 @@ export async function savePageVersion(input: PageUpdateValues) {
     const nextSlug = input.slug ?? root.slug;
     const nextSeoId = input.seoId !== undefined ? input.seoId : current.seoId;
     const nextPuckData = resolvePuckData(input, current);
-    rejectDuplicateCssIds(nextPuckData);
+
+    // Uniqueness is per saved document: a Page and a Site region are separate
+    // documents, so the header and the page may reuse a fragment.
+    const duplicateCssId = findDuplicateCssId(nextPuckData);
+    if (duplicateCssId) {
+      throw new PageError(
+        "DUPLICATE_CSS_ID",
+        formatDuplicateCssIdMessage(duplicateCssId),
+      );
+    }
 
     // The Home's internal slug is the page's stable identity and its only
     // public URL is `/`; the title stays editable, the slug does not.
@@ -97,23 +109,6 @@ export async function savePageVersion(input: PageUpdateValues) {
 
     return { ...updated, slug: nextSlug };
   });
-}
-
-/**
- * Refuse a document that would give two blocks the same internal anchor.
- *
- * Uniqueness is per saved document: a Page version and a Site region version
- * are separate documents, so the header and the page may reuse a fragment.
- */
-function rejectDuplicateCssIds(puckData: PrismaJson.PuckData): void {
-  const duplicate = findDuplicateCssId(puckData);
-
-  if (duplicate) {
-    throw new PageError(
-      "DUPLICATE_CSS_ID",
-      `Il CSS ID "#${duplicate}" è usato da più di un blocco: ogni blocco deve avere un ID unico.`,
-    );
-  }
 }
 
 function resolvePuckData(

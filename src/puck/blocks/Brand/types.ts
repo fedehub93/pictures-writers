@@ -50,7 +50,7 @@ export type BrandBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;

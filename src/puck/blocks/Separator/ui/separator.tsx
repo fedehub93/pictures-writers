@@ -10,7 +10,7 @@ export const SeparatorBlockUi = ({
 }: {
   styleVars: Record<string, string>;
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;

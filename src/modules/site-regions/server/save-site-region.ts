@@ -7,7 +7,10 @@ import {
 } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
-import { findDuplicateCssId } from "@/puck/lib/css-id";
+import {
+  findDuplicateCssId,
+  formatDuplicateCssIdMessage,
+} from "@/puck/lib/css-id";
 import { dehydratePuckForms } from "@/puck/utils/dehydrate-puck-forms";
 
 import { EMPTY_PUCK_DATA } from "../constants";
@@ -60,7 +63,16 @@ export async function saveSiteRegionVersion(
     }
 
     const nextPuckData = resolvePuckData(input, current);
-    rejectDuplicateCssIds(nextPuckData);
+
+    // Uniqueness is per saved document: the header and the footer are separate
+    // documents, so they may reuse a fragment.
+    const duplicateCssId = findDuplicateCssId(nextPuckData);
+    if (duplicateCssId) {
+      throw new SiteRegionError(
+        "DUPLICATE_CSS_ID",
+        formatDuplicateCssIdMessage(duplicateCssId),
+      );
+    }
 
     if (root.liveVersionId === current.id) {
       const latest = await tx.siteRegionVersion.aggregate({
@@ -94,22 +106,6 @@ export async function saveSiteRegionVersion(
 
     return { ...updated, key: root.key };
   });
-}
-
-/**
- * Refuse a region document that would give two blocks the same internal
- * anchor. Uniqueness is per saved document; the header and the footer are
- * separate documents.
- */
-function rejectDuplicateCssIds(puckData: PrismaJson.PuckData): void {
-  const duplicate = findDuplicateCssId(puckData);
-
-  if (duplicate) {
-    throw new SiteRegionError(
-      "DUPLICATE_CSS_ID",
-      `Il CSS ID "#${duplicate}" è usato da più di un blocco: ogni blocco deve avere un ID unico.`,
-    );
-  }
 }
 
 function resolvePuckData(

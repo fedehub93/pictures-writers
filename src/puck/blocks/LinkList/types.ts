@@ -42,7 +42,7 @@ export type LinkListBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: cancel link navigation so the canvas keeps the click. */
   editing?: boolean;

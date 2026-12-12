@@ -2,7 +2,7 @@
 import type { PuckContext, SlotComponent } from "@puckeditor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { config as pageEditorConfig } from "../config";
 import { editorConfigForRegion } from "../region/editor-config";
@@ -12,7 +12,15 @@ import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
 import { mergePropsWithDefaults } from "../lib/merge-props";
 import { migrateLayoutBlocks } from "../migrations/migrate-layout-blocks";
 
+import { renderBrandBlock } from "../blocks/Brand/render";
+import { renderCopyrightBlock } from "../blocks/Copyright/render";
+import { renderNavbarBlock } from "../blocks/NavbarBlock/render";
+
 import { installPuckBaseStyles } from "./helpers/puck-base-css";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/",
+}));
 
 /**
  * Guards the consolidated render pipeline: for every block that is safe to
@@ -77,12 +85,16 @@ function positionedAncestor(element: Element) {
 }
 
 const SlotStub = ({
+  id,
   className,
   style,
 }: {
+  id?: string;
   className?: string;
   style?: React.CSSProperties;
-}) => <div data-slot="stub" className={className} style={style} />;
+}) => (
+  <div id={id} data-slot="stub" className={className} style={style} />
+);
 
 /**
  * A slot whose content is not part of the block contract: it only carries an
@@ -598,4 +610,146 @@ describe("consolidated Puck render pipeline", () => {
     expect(footer).toContain('href="/blog"');
     expect(header).toContain("Sale");
   });
+
+  /**
+   * The CSS ID is carried by the Layout value and lands on the block's real
+   * root. The Icon is skipped here because its lazy `DynamicIcon` has no
+   * static markup; `css-id-icon.test.tsx` asserts that root by rendering it.
+   */
+  const CSS_ID_CASES = SHARED_CASES.filter((entry) => entry.nonEmpty !== false);
+
+  it.each(CSS_ID_CASES)(
+    "$name applies an authored CSS ID to the same root in both configs",
+    (testCase) => {
+      const layout = {
+        ...(testCase.props.layout as Record<string, unknown> | undefined),
+        cssId: "testimonials",
+      };
+      const rendered = renderCase({
+        ...testCase,
+        props: { ...testCase.props, layout },
+      });
+
+      for (const [path, markup] of pathsOf(rendered)) {
+        const { root } = renderIntoDom(markup);
+
+        expect(root.id, `${testCase.name} on the ${path}`).toBe(
+          "testimonials",
+        );
+      }
+
+      expect(rendered.publicHtml).toBe(rendered.editorHtml);
+    },
+  );
+
+  it("emits no id attribute when no CSS ID is authored", () => {
+    const rendered = renderCase({
+      name: "Text",
+      props: { text: "Hello" },
+    });
+
+    for (const [path, markup] of pathsOf(rendered)) {
+      const { root } = renderIntoDom(markup);
+
+      expect(
+        root.hasAttribute("id"),
+        `Text on the ${path} emitted an id`,
+      ).toBe(false);
+    }
+  });
+
+  it("re-normalizes a malformed stored CSS ID", () => {
+    const rendered = renderCase({
+      name: "Text",
+      props: { text: "Hello", layout: { cssId: "#Hero 2!" } },
+    });
+
+    expect(renderIntoDom(rendered.publicHtml).root.id).toBe("hero2");
+  });
+
+  it("keeps the Container default display when only a CSS ID is authored", () => {
+    const rendered = renderCase({
+      name: "Container",
+      props: { items: SlotStub, layout: { cssId: "section" } },
+    });
+
+    for (const [path, markup] of pathsOf(rendered)) {
+      const { root } = renderIntoDom(markup);
+
+      expect(root.id, `Container on the ${path}`).toBe("section");
+      expect(markup, `Container on the ${path}`).toContain("--disp-d:block");
+    }
+
+    expect(rendered.publicHtml).toBe(rendered.editorHtml);
+  });
+
+  it("keeps the Top bar default alignment when only a CSS ID is authored", () => {
+    const rendered = renderCase({
+      name: "TopBar",
+      region: "HEADER",
+      props: { content: SlotStub, layout: { cssId: "bar" } },
+    });
+
+    for (const [path, markup] of pathsOf(rendered)) {
+      const { root } = renderIntoDom(markup);
+
+      expect(root.id, `Top bar on the ${path}`).toBe("bar");
+      expect(markup, `Top bar on the ${path}`).toContain("--ai-d:center");
+    }
+  });
+
+  /**
+   * Brand, Copyright and NavbarBlock read Installation settings or resolve CMS
+   * links on the public path, so they are outside the two configs above. Their
+   * shared pure render still receives the Layout value on both paths.
+   */
+  it.each([
+    {
+      name: "Brand",
+      render: renderBrandBlock,
+      props: {
+        content: { showSiteName: true, customText: "Acme" },
+        layout: { cssId: "brand" },
+      },
+    },
+    {
+      name: "Copyright",
+      render: renderCopyrightBlock,
+      props: {
+        content: { showYear: false },
+        siteName: "Acme",
+        layout: { cssId: "copyright" },
+      },
+    },
+    {
+      name: "NavbarBlock",
+      render: renderNavbarBlock,
+      props: {
+        content: {
+          items: [
+            { type: "link", label: "Home", link: { label: "Home", href: "/" } },
+          ],
+        },
+        layout: { cssId: "navigation" },
+      },
+    },
+  ] as Array<{
+    name: string;
+    render: (props: Record<string, unknown>) => React.ReactNode;
+    props: Record<string, unknown>;
+  }>)(
+    "$name applies its CSS ID in both the editor and the public renderer",
+    ({ render, props }) => {
+      const canvasHtml = renderToStaticMarkup(
+        render({ ...props, editing: true, dragRef: () => undefined }),
+      );
+      const publicHtml = renderToStaticMarkup(
+        render({ ...props, editing: false }),
+      );
+      const expected = (props.layout as { cssId: string }).cssId;
+
+      expect(renderIntoDom(canvasHtml).root.id).toBe(expected);
+      expect(renderIntoDom(publicHtml).root.id).toBe(expected);
+    },
+  );
 });

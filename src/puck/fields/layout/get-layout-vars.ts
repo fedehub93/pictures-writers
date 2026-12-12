@@ -2,7 +2,19 @@ import { getSuffix } from "@/puck/utils/get-suffix";
 import type { Responsive } from "@/puck/utils/responsive";
 import type { Breakpoint } from "@/puck/utils/breakpoints";
 
-import type { LayoutProps } from "./index";
+import type { LayoutProps, LayoutValue } from "./index";
+
+/**
+ * Whether a Layout value authors any responsive entry.
+ *
+ * A value that carries only the CSS ID describes no layout: a block with a
+ * default layout keeps that default instead of replacing it with an empty one,
+ * which would resolve the display to `initial`.
+ */
+export const hasAuthoredLayout = (
+  layout: LayoutValue | undefined,
+): boolean =>
+  Boolean(layout?.desktop || layout?.tablet || layout?.mobile);
 
 const BREAKPOINTS: Breakpoint[] = ["desktop", "tablet", "mobile"];
 

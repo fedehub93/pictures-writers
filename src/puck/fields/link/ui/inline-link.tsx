@@ -43,7 +43,7 @@ export const InlineSmartLink = ({
   dragRef,
 }: {
   link?: LinkProps | LegacyLinkProps;
-  /** The owning block's internal anchor; set only by the block root. */
+  /** The owning block's CSS ID; set only by the block root. */
   id?: string;
   className?: string;
   style?: CSSProperties;

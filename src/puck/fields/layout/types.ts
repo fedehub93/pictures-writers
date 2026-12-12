@@ -12,7 +12,7 @@ import type { LayoutProps } from "./index";
  */
 export type LayoutValue = Responsive<LayoutProps> & {
   /**
-   * Normalized internal anchor. Absent means the block emits no `id`.
+   * Normalized CSS ID. Absent means the block emits no `id`.
    * Stored values are re-normalized by the render (see `getLayoutCssId`).
    */
   cssId?: string;

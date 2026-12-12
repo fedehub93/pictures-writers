@@ -10,7 +10,7 @@ export type SlotSurfaceProps = {
   styleVars: Record<string, string>;
   /** Authored display classes and editor-only visibility markers. */
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */
   dragRef?: BlockDragRef;

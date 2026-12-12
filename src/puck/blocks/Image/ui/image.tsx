@@ -34,7 +34,7 @@ export const ImageBlockUi = ({
   spacingVars: Record<string, string>;
   decorationVars: Record<string, string>;
   layoutClassName?: string;
-  /** The block's internal anchor, if the author set one. */
+  /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
   editing?: boolean;

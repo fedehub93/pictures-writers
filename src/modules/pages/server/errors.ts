@@ -32,7 +32,7 @@ interface MapPageErrorOptions {
 }
 
 const MESSAGES: Record<
-  Exclude<PageErrorCode, "NOT_FOUND" | "MISSING_FIELDS">,
+  Exclude<PageErrorCode, "NOT_FOUND" | "MISSING_FIELDS" | "DUPLICATE_CSS_ID">,
   string
 > = {
   HOME_NOT_PUBLISHED:
@@ -42,8 +42,6 @@ const MESSAGES: Record<
   HOME_SLUG_LOCKED:
     "Lo slug della Home non è modificabile: la pagina è servita su /.",
   HOME_PROTECTED: "La Home non può essere eliminata o messa offline.",
-  DUPLICATE_CSS_ID:
-    "Il documento contiene un CSS ID duplicato: ogni blocco deve avere un ID unico.",
 };
 
 /**
