@@ -17,6 +17,7 @@ export const LinkListBlockUi = ({
   links = [],
   styleVars,
   layoutClassName,
+  cssId,
   editing,
   dragRef,
 }: LinkListBlockUiProps) => {
@@ -30,6 +31,7 @@ export const LinkListBlockUi = ({
     // The column is the block root: it owns the layout classes and the style
     // variables, so the editor's selection ref belongs here.
     <div
+      id={cssId}
       ref={dragRef}
       className={cn(
         "flex w-full flex-col gap-2 puck-dim puck-typo puck-block-root",

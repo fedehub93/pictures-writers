@@ -23,6 +23,7 @@ export const NavbarBlockUi = ({
   styleVars,
   appearanceVars,
   layoutClassName,
+  cssId,
   editing,
   dragRef,
 }: NavbarBlockUiProps) => {
@@ -34,6 +35,7 @@ export const NavbarBlockUi = ({
     // The navigation root is the block root: the desktop menu and the mobile
     // sheet handle live inside it, not around it.
     <div
+      id={cssId}
       ref={dragRef}
       className={cn("puck-dim puck-deco puck-nav puck-block-root", layoutClassName)}
       style={styleVars}

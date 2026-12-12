@@ -22,12 +22,15 @@ export const ButtonBlockUi = ({
   button,
   styleVars,
   layoutClassName,
+  cssId,
   editing,
   dragRef,
 }: {
   button?: ButtonContentProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -75,6 +78,7 @@ export const ButtonBlockUi = ({
     // since there is no wrapper element around the link.
     <InlineSmartLink
       link={link}
+      id={cssId}
       editing={editing}
       dragRef={dragRef}
       className={cn(

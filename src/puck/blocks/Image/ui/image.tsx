@@ -24,6 +24,7 @@ export const ImageBlockUi = ({
   spacingVars,
   decorationVars,
   layoutClassName,
+  cssId,
   editing,
   dragRef,
 }: {
@@ -33,6 +34,8 @@ export const ImageBlockUi = ({
   spacingVars: Record<string, string>;
   decorationVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -75,6 +78,7 @@ export const ImageBlockUi = ({
         // The anchor is the block root, so it is what the editor selects; the
         // ref must not move to the `<img>` inside it.
         <a
+          id={cssId}
           ref={dragRef}
           href={imgData.href}
           className={cn("block", rootClassName)}
@@ -84,7 +88,12 @@ export const ImageBlockUi = ({
           {ImageContent}
         </a>
       ) : (
-        <div ref={dragRef} className={rootClassName} style={rootStyle}>
+        <div
+          id={cssId}
+          ref={dragRef}
+          className={rootClassName}
+          style={rootStyle}
+        >
           {ImageContent}
         </div>
       )}

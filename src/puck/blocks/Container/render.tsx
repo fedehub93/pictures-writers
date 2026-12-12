@@ -6,10 +6,15 @@ import {
   getSpacingVars,
   getTypographyVars,
 } from "@/puck/utils/get-style-vars";
-import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
+import {
+  getLayoutVars,
+  hasAuthoredLayout,
+} from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 import { SlotSurface } from "@/puck/components/slot-surface";
 
+import { CONTAINER_DEFAULT_LAYOUT } from "./defaults";
 import type { ContainerBlockProps } from "./types";
 
 /**
@@ -27,8 +32,14 @@ export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
   items: Items,
   puck,
 }) => {
+  // A Layout value that carries only the CSS ID authors no layout; keep the
+  // block box instead of replacing the default with an empty one.
+  const effectiveLayout = hasAuthoredLayout(layout)
+    ? layout
+    : CONTAINER_DEFAULT_LAYOUT;
+
   const styleVars = {
-    ...getLayoutVars(layout),
+    ...getLayoutVars(effectiveLayout),
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
@@ -39,9 +50,10 @@ export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
     <SlotSurface
       Items={Items}
       styleVars={styleVars}
-      layoutClassName={getLayoutClassNames(layout, {
+      layoutClassName={getLayoutClassNames(effectiveLayout, {
         editing: puck?.isEditing,
       })}
+      cssId={getLayoutCssId(layout)}
       dragRef={puck?.dragRef}
     />
   );

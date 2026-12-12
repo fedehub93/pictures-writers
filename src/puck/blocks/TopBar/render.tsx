@@ -7,10 +7,12 @@ import {
 } from "@/puck/utils/get-style-vars";
 import {
   getLayoutVars,
+  hasAuthoredLayout,
   omitHiddenDisplayVars,
   partitionLayoutVars,
 } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -75,7 +77,8 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   decoration,
   puck,
 }) => {
-  const effectiveLayout = layout ?? TOP_BAR_DEFAULT_LAYOUT;
+  const effectiveLayout =
+    layout && hasAuthoredLayout(layout) ? layout : TOP_BAR_DEFAULT_LAYOUT;
   const editing = puck?.isEditing ?? false;
   const { displayVars, itemVars, containerVars } = partitionLayoutVars(
     getLayoutVars(effectiveLayout),
@@ -100,6 +103,7 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   return (
     <TopBarBlockUi
       id={id}
+      cssId={getLayoutCssId(layout)}
       dismissible={settings?.dismissible}
       styleVars={rootStyleVars}
       editMode={editing}

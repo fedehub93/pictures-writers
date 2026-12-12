@@ -3,6 +3,10 @@ import "server-only";
 import { ContentStatus } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
+import {
+  findDuplicateCssId,
+  formatDuplicateCssIdMessage,
+} from "@/puck/lib/css-id";
 import { dehydratePuckForms } from "@/puck/utils/dehydrate-puck-forms";
 
 import type { PageUpdateValues } from "../schemas";
@@ -41,6 +45,16 @@ export async function savePageVersion(input: PageUpdateValues) {
     const nextSlug = input.slug ?? root.slug;
     const nextSeoId = input.seoId !== undefined ? input.seoId : current.seoId;
     const nextPuckData = resolvePuckData(input, current);
+
+    // Uniqueness is per saved document: a Page and a Site region are separate
+    // documents, so the header and the page may reuse a fragment.
+    const duplicateCssId = findDuplicateCssId(nextPuckData);
+    if (duplicateCssId) {
+      throw new PageError(
+        "DUPLICATE_CSS_ID",
+        formatDuplicateCssIdMessage(duplicateCssId),
+      );
+    }
 
     // The Home's internal slug is the page's stable identity and its only
     // public URL is `/`; the title stays editable, the slug does not.

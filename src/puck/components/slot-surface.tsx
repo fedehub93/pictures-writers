@@ -10,6 +10,8 @@ export type SlotSurfaceProps = {
   styleVars: Record<string, string>;
   /** Authored display classes and editor-only visibility markers. */
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */
   dragRef?: BlockDragRef;
 };
@@ -33,9 +35,11 @@ export const SlotSurface = ({
   Items,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: SlotSurfaceProps) => (
   <Items
+    id={cssId}
     ref={dragRef}
     className={cn(
       "puck-layout puck-dim puck-typo puck-deco puck-block-root",

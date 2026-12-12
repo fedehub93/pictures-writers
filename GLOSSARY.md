@@ -626,6 +626,10 @@ _Avoid_: default style, preset, block padding.
 A condition in which a block shows different style values than its base, such as hover. It is the outer axis and the Breakpoint the inner one, and it appends its own Style variables instead of redefining the base ones, which an authored inline value would outrank.
 _Avoid_: interaction, hover when another state is meant; pseudo-class as the name of the concept.
 
+**CSS ID**:
+An optional, normalized fragment stored beside the breakpoints of a block's Layout value. It is the Block root's `id`, so the block becomes an in-page destination such as `#testimonials`; it is not responsive, and one saved Page or Site region version cannot give two blocks the same fragment.
+_Avoid_: anchor when referring to the attribute (anchors are links), CSS class, selector.
+
 ## FAQ
 
 **Faq**:

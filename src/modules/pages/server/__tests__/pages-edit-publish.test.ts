@@ -21,7 +21,10 @@ vi.mock("@/trpc/init", async () => {
 
 import { createCallerFactory } from "@/trpc/init";
 
+import type { Data } from "@puckeditor/core";
+
 import { ContentStatus } from "@/generated/prisma";
+import type { HydratedComponents } from "@/puck/config";
 import { db } from "@/shared/lib/db";
 
 import { pagesRouter } from "../procedures";
@@ -181,6 +184,83 @@ describe("pagesRouter edit", () => {
       where: { rootId: created.rootId },
     });
     expect(versions).toHaveLength(2);
+  });
+
+  it("refuses to save a document with duplicate CSS IDs", async () => {
+    const created = await createPage();
+
+    const puckData = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: {
+            id: "first",
+            text: "A",
+            layout: { cssId: "#Testimonials" },
+          },
+        },
+        {
+          type: "Text",
+          props: {
+            id: "second",
+            text: "B",
+            layout: { cssId: "testimonials" },
+          },
+        },
+      ],
+    } as unknown as Data<HydratedComponents>;
+
+    await expect(
+      caller.update({
+        id: created.id,
+        rootId: created.rootId,
+        puckData,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("#testimonials"),
+    });
+
+    const versions = await db.pageVersion.findMany({
+      where: { rootId: created.rootId },
+    });
+
+    expect(versions).toHaveLength(1);
+  });
+
+  it("saves a document whose CSS IDs are unique", async () => {
+    const created = await createPage();
+
+    const puckData = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: {
+            id: "first",
+            text: "A",
+            layout: { cssId: "hero" },
+          },
+        },
+        {
+          type: "Text",
+          props: {
+            id: "second",
+            text: "B",
+            layout: { cssId: "testimonials" },
+          },
+        },
+      ],
+    } as unknown as Data<HydratedComponents>;
+
+    await expect(
+      caller.update({
+        id: created.id,
+        rootId: created.rootId,
+        puckData,
+      }),
+    ).resolves.toMatchObject({ id: created.id });
   });
 
   it("throws NOT_FOUND when the version does not exist", async () => {

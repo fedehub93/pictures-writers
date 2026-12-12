@@ -1,5 +1,9 @@
+import { Separator } from "@/shared/ui/separator";
+
 import { PropHeader } from "@/puck/components/prop-header";
 import { SegmentedControl } from "@/puck/components/segmented-control";
+import { TextInput } from "@/puck/components/text-input";
+import { normalizeCssId } from "@/puck/lib/css-id";
 
 import type { SegmentedOption } from "@/puck/types";
 
@@ -35,6 +39,14 @@ interface LayoutViewProps {
    * responsive visibility; the root variant turns it off.
    */
   allowHidden?: boolean;
+  /** The block's CSS ID, already normalized. */
+  cssId?: string;
+  onCssIdChange?: (value: string) => void;
+  /**
+   * The document root is not a link destination, so it omits the CSS ID
+   * group entirely.
+   */
+  showCssId?: boolean;
 }
 
 export const LayoutView = ({
@@ -45,6 +57,9 @@ export const LayoutView = ({
   onUpdate,
   showContainerControls = true,
   allowHidden = true,
+  cssId,
+  onCssIdChange,
+  showCssId = true,
 }: LayoutViewProps) => {
   const currentDisplay = renderValues.display ?? "block";
   const PropsComponent = showContainerControls
@@ -96,6 +111,31 @@ export const LayoutView = ({
           />
         )}
       </div>
+
+      {showCssId ? (
+        <>
+          <Separator />
+          <div className="flex flex-col gap-y-1">
+            <PropHeader
+              name="cssId"
+              label="CSS ID"
+              isModified={Boolean(cssId)}
+              onReset={() => onCssIdChange?.("")}
+            />
+            <TextInput
+              name="cssId"
+              value={cssId}
+              onChange={(next) =>
+                onCssIdChange?.(normalizeCssId(next) ?? "")
+              }
+              placeholder="testimonials"
+            />
+            <p className="text-xs text-muted-foreground">
+              {cssId ? `#${cssId}` : "No CSS ID"}
+            </p>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 };

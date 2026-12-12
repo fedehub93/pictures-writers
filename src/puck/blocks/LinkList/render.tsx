@@ -5,6 +5,7 @@ import {
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
+import { getLayoutCssId } from "@/puck/lib/css-id";
 
 import type { LinkListBlockRenderProps } from "./types";
 import { LinkListBlockUi } from "./ui/link-list";
@@ -40,6 +41,7 @@ export const renderLinkListBlock = ({
       links={content?.links}
       styleVars={styleVars}
       layoutClassName={getLayoutClassNames(layout, { editing })}
+      cssId={getLayoutCssId(layout)}
       editing={editing}
       dragRef={dragRef}
     />

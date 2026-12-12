@@ -10,6 +10,7 @@ export const CopyrightBlockUi = ({
   year = new Date().getFullYear(),
   styleVars,
   layoutClassName,
+  cssId,
   editing,
   dragRef,
 }: CopyrightBlockUiProps) => {
@@ -24,6 +25,7 @@ export const CopyrightBlockUi = ({
     // The line is the block root: it owns the layout classes and the style
     // variables, so the editor's selection ref belongs here.
     <p
+      id={cssId}
       ref={dragRef}
       className={cn(
         "flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 puck-dim puck-typo puck-block-root",

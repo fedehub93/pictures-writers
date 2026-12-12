@@ -262,6 +262,75 @@ describe("siteRegionsRouter update", () => {
     expect(form.gtmEventName).toBeUndefined();
   });
 
+  it("refuses to save a document with duplicate CSS IDs", async () => {
+    const created = await createRegion();
+
+    const puckData = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: { id: "first", text: "A", layout: { cssId: "footer" } },
+        },
+        {
+          type: "LinkList",
+          props: {
+            id: "second",
+            layout: { cssId: "#Footer" },
+            content: { links: [] },
+          },
+        },
+      ],
+    } as unknown as Data<HydratedComponents>;
+
+    await expect(
+      caller.update({
+        id: created.id,
+        rootId: created.rootId,
+        puckData,
+      }),
+    ).rejects.toMatchObject({
+      code: "CONFLICT",
+      message: expect.stringContaining("#footer"),
+    });
+
+    const versions = await db.siteRegionVersion.findMany({
+      where: { rootId: created.rootId },
+    });
+
+    expect(versions).toHaveLength(1);
+  });
+
+  it("saves a region whose CSS IDs are unique", async () => {
+    const created = await createRegion();
+
+    const puckData = {
+      root: { props: {} },
+      content: [
+        {
+          type: "Text",
+          props: { id: "first", text: "A", layout: { cssId: "left" } },
+        },
+        {
+          type: "LinkList",
+          props: {
+            id: "second",
+            layout: { cssId: "right" },
+            content: { links: [] },
+          },
+        },
+      ],
+    } as unknown as Data<HydratedComponents>;
+
+    await expect(
+      caller.update({
+        id: created.id,
+        rootId: created.rootId,
+        puckData,
+      }),
+    ).resolves.toMatchObject({ id: created.id });
+  });
+
   it("rejects an edit to an older, non-current version", async () => {
     const created = await createRegion();
     await caller.publish({ id: created.id, rootId: created.rootId });

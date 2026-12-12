@@ -7,11 +7,14 @@ export const TextBlockUi = ({
   text,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: {
   text?: ReactNode;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
@@ -21,6 +24,7 @@ export const TextBlockUi = ({
     // root could not contain it. The rich text container supplies the
     // authored content's rhythm; the block's own typography is inherited.
     <div
+      id={cssId}
       ref={dragRef}
       className={cn(
         "block puck-dim puck-typo puck-block-root puck-rich-text",

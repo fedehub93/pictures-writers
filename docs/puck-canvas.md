@@ -25,6 +25,9 @@ never on a child and never on a wrapper the block renders for its own layout.
 A block whose root is an anchor is the awkward case: the anchor *is* what Puck selects, so it
 keeps its `href`, `target` and `rel` while editing.
 
+The root may also carry the author's CSS ID from the Layout field. It is normalized at render
+time and applied on both paths; a block without one emits no `id` attribute.
+
 ## Clicks while editing
 
 Puck attaches a native `click` listener to the block root and calls `stopPropagation()` there.

@@ -2,7 +2,7 @@ import type { DecorationProps } from "@/puck/fields/decoration";
 import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
 import type { IconProps } from "@/puck/fields/icon";
-import type { LayoutProps } from "@/puck/fields/layout";
+import type { LayoutValue } from "@/puck/fields/layout";
 import type {
   LegacyLinkProps,
   LinkProps,
@@ -189,7 +189,7 @@ export type NavbarBlockRenderContent = {
 export type NavbarBlockProps = {
   content?: NavbarBlockContent;
   appearance?: Responsive<NavbarAppearanceProps>;
-  layout?: Responsive<LayoutProps>;
+  layout?: LayoutValue;
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
@@ -199,7 +199,7 @@ export type NavbarBlockProps = {
 export type NavbarBlockRenderProps = {
   content?: NavbarBlockRenderContent;
   appearance?: Responsive<NavbarAppearanceProps>;
-  layout?: Responsive<LayoutProps>;
+  layout?: LayoutValue;
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
@@ -219,6 +219,8 @@ export type NavbarBlockUiProps = {
   appearanceVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: every menu entry keeps its anchor but cancels navigation. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */

@@ -3,7 +3,6 @@ import { createUsePuck } from "@puckeditor/core";
 
 import { withAccordionField } from "@/puck/utils/with-accordion-field";
 
-import { Responsive } from "@/puck/utils/responsive";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
@@ -14,7 +13,10 @@ import type {
   DisplayType,
   FlexDirection,
   JustifyContent,
+  LayoutValue,
 } from "./types";
+
+export type { LayoutValue } from "./types";
 
 export interface LayoutProps {
   display?: DisplayType;
@@ -49,11 +51,16 @@ interface LayoutFieldOptions {
    * When false, the display control omits `none`. The root variant uses it.
    */
   allowHidden?: boolean;
+  /**
+   * The document root is not a link destination, so it excludes the CSS ID.
+   */
+  showCssId?: boolean;
 }
 
 const createLayoutField = ({
   showContainerControls = true,
   allowHidden = true,
+  showCssId = true,
 }: LayoutFieldOptions = {}) =>
   withAccordionField(
     "Layout",
@@ -62,8 +69,8 @@ const createLayoutField = ({
       onChange,
       value,
     }: {
-      onChange: (value: Responsive<LayoutProps>) => void;
-      value?: Responsive<LayoutProps>;
+      onChange: (value: LayoutValue) => void;
+      value?: LayoutValue;
     }) => {
       const currentViewport = usePuck((s) => s.appState.ui.viewports.current);
       const viewportKey = getViewportKey(currentViewport.width);
@@ -112,8 +119,13 @@ const createLayoutField = ({
           resetProp={resetProp}
           onUpdateDisplay={updateDisplay}
           onUpdate={update}
+          cssId={state.cssId}
+          onCssIdChange={(nextCssId) =>
+            onChange({ ...state, cssId: nextCssId || undefined })
+          }
           showContainerControls={showContainerControls}
           allowHidden={allowHidden}
+          showCssId={showCssId}
         />
       );
     },
@@ -141,4 +153,5 @@ export const DisplayOnlyLayoutField = createLayoutField({
  */
 export const RootLayoutField = createLayoutField({
   allowHidden: false,
+  showCssId: false,
 });

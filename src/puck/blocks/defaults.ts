@@ -16,6 +16,7 @@ import {
   BRAND_DEFAULT_TYPOGRAPHY,
 } from "./Brand/defaults";
 import { BUTTON_DEFAULT_VARIANT } from "./Button/constants";
+import { CONTAINER_DEFAULT_LAYOUT } from "./Container/defaults";
 import {
   COPYRIGHT_DEFAULT_CONTENT,
   COPYRIGHT_DEFAULT_TYPOGRAPHY,
@@ -55,11 +56,7 @@ import {
 
 export const CONTAINER_DEFAULT_PROPS: ContainerBlockProps = {
   items: [],
-  layout: {
-    desktop: {
-      display: "block",
-    },
-  },
+  layout: CONTAINER_DEFAULT_LAYOUT,
 };
 
 export const HEADING_DEFAULT_PROPS: HeadingProps = {

@@ -35,6 +35,7 @@ import type { TopBarBlockUiProps } from "../types";
  */
 export const TopBarBlockUi = ({
   id,
+  cssId,
   children,
   dismissible = false,
   editMode = false,
@@ -58,6 +59,7 @@ export const TopBarBlockUi = ({
 
   return (
     <div
+      id={cssId}
       ref={dragRef}
       className={cn(
         "puck-layout-item puck-top-bar puck-dim puck-deco relative w-full puck-block-root",

@@ -7,6 +7,10 @@ import {
 } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 
+import {
+  findDuplicateCssId,
+  formatDuplicateCssIdMessage,
+} from "@/puck/lib/css-id";
 import { dehydratePuckForms } from "@/puck/utils/dehydrate-puck-forms";
 
 import { EMPTY_PUCK_DATA } from "../constants";
@@ -59,6 +63,16 @@ export async function saveSiteRegionVersion(
     }
 
     const nextPuckData = resolvePuckData(input, current);
+
+    // Uniqueness is per saved document: the header and the footer are separate
+    // documents, so they may reuse a fragment.
+    const duplicateCssId = findDuplicateCssId(nextPuckData);
+    if (duplicateCssId) {
+      throw new SiteRegionError(
+        "DUPLICATE_CSS_ID",
+        formatDuplicateCssIdMessage(duplicateCssId),
+      );
+    }
 
     if (root.liveVersionId === current.id) {
       const latest = await tx.siteRegionVersion.aggregate({

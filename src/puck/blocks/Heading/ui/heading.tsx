@@ -10,12 +10,15 @@ export const HeadingBlockUi = ({
   level,
   styleVars,
   layoutClassName,
+  cssId,
   dragRef,
 }: {
   text?: ReactNode;
   level?: HeadingLevel;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** The block's CSS ID, if the author set one. */
+  cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
@@ -26,6 +29,7 @@ export const HeadingBlockUi = ({
   return createElement(
     resolveHeadingLevel(level),
     {
+      id: cssId,
       ref: dragRef,
       // The heading is the block root: the editor selects the element the
       // public page publishes, and the inline rich text editor is its

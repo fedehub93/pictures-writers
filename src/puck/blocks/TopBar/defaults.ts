@@ -1,7 +1,7 @@
 import type { DecorationProps } from "@/puck/fields/decoration";
 import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
-import type { LayoutProps } from "@/puck/fields/layout";
+import type { LayoutValue } from "@/puck/fields/layout";
 import type { Responsive } from "@/puck/utils/responsive";
 
 /**
@@ -34,7 +34,7 @@ export const TOP_BAR_DEFAULT_SPACING: Responsive<SpacingProps> = {
  * line and stay vertically centred. Keeping it as the block default means the
  * shared Layout field starts from the real look instead of an inline box.
  */
-export const TOP_BAR_DEFAULT_LAYOUT: Responsive<LayoutProps> = {
+export const TOP_BAR_DEFAULT_LAYOUT: LayoutValue = {
   desktop: {
     display: "flex",
     alignItems: "center",

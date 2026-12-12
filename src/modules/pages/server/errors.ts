@@ -14,7 +14,8 @@ export type PageErrorCode =
   | "HOME_ALREADY_ASSIGNED"
   | "HOME_SLUG_TAKEN"
   | "HOME_SLUG_LOCKED"
-  | "HOME_PROTECTED";
+  | "HOME_PROTECTED"
+  | "DUPLICATE_CSS_ID";
 
 export class PageError extends Error {
   constructor(
@@ -31,7 +32,7 @@ interface MapPageErrorOptions {
 }
 
 const MESSAGES: Record<
-  Exclude<PageErrorCode, "NOT_FOUND" | "MISSING_FIELDS">,
+  Exclude<PageErrorCode, "NOT_FOUND" | "MISSING_FIELDS" | "DUPLICATE_CSS_ID">,
   string
 > = {
   HOME_NOT_PUBLISHED:
@@ -68,6 +69,12 @@ export function toPageTrpcError(
         code: "BAD_REQUEST",
         message: "Missing required fields",
       });
+    }
+
+    // The server builds this message with the offending fragment, so it is
+    // surfaced as-is instead of being replaced by the static fallback.
+    if (error.code === "DUPLICATE_CSS_ID") {
+      return new TRPCError({ code: "CONFLICT", message: error.message });
     }
 
     return new TRPCError({
