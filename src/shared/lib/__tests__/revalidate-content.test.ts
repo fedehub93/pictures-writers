@@ -37,4 +37,18 @@ describe("revalidateContent", () => {
 
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
+
+  it("revalidates every public Page route when a review changes", () => {
+    revalidateContent("review");
+
+    // Reviews render on the home and on product pages...
+    expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith("/shop", "layout");
+    // ...and the block is available on every Page, so a non-home Page carrying
+    // it must be invalidated too.
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+  });
 });

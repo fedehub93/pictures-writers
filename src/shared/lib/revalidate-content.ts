@@ -42,8 +42,8 @@ export type RevalidateScope =
  *   at `/shop/{categorySlug}/{productSlug}`). No slug is needed for
  *   products: revalidating the `/shop` layout covers all product pages, and a
  *   bare `product.slug` would not match the two-segment URL.
- * - **review**: home (`/`) and the `/shop` segment (product pages) — reviews render
- *   in both.
+ * - **review**: home (`/`), the `/shop` segment (product pages) and every public
+ *   Page route, because `Reviews` can sit on any Page, not only `/`.
  * - **settings**: root layout (navbar/footer) — settings affect the whole site
  * - **widgets**: root layout only — widgets render on every post page (sidebar, bottom,
  *   popup) and potentially the home/hero, so a change invalidates the whole site.
@@ -95,6 +95,10 @@ export function revalidateContent(
       // Home testimonials and every product page under the shop segment
       revalidatePath("/", "layout");
       revalidatePath("/shop", "layout");
+      // `Reviews` is available on every Page, so the public catch-all route is
+      // invalidated too; otherwise a non-home Page carrying the block goes
+      // stale until the ISR backstop.
+      revalidatePath("/(home)/(routes)/[...slug]", "page");
       break;
 
     case "widgets":

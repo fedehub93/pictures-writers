@@ -2,6 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
 // The procedures only need the router builders, not the auth middleware. This
 // mock swaps the permission procedure for a plain one so the round-trip can be
 // exercised against the test database without a session.
@@ -18,6 +23,8 @@ vi.mock("@/trpc/init", async () => {
     permissionProcedure: () => t.procedure,
   };
 });
+
+import { revalidatePath } from "next/cache";
 
 import { createCallerFactory } from "@/trpc/init";
 
@@ -58,6 +65,7 @@ async function createReview(productId: string, overrides: Record<string, unknown
 beforeEach(() => {
   productIds.length = 0;
   reviewIds.length = 0;
+  vi.mocked(revalidatePath).mockClear();
 });
 
 afterEach(async () => {
@@ -265,6 +273,67 @@ describe("reviewsRouter", () => {
 
     it("throws NOT_FOUND when publishing an unknown review", async () => {
       await expect(caller.publish({ id: randomUUID() })).rejects.toThrow();
+    });
+  });
+
+  describe("public invalidation", () => {
+    it("revalidates the public surfaces when a published review is edited", async () => {
+      const product = await createProduct();
+      const review = await createReview(product.id);
+      await caller.publish({ id: review.id });
+      vi.mocked(revalidatePath).mockClear();
+
+      await caller.update({
+        id: review.id,
+        reviewerName: "Edited name",
+        role: "Editor",
+        rating: 4,
+        comment: "Edited comment",
+        date: review.date,
+        productId: product.id,
+        verifiedPurchase: true,
+      });
+
+      expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+      expect(revalidatePath).toHaveBeenCalledWith("/shop", "layout");
+      expect(revalidatePath).toHaveBeenCalledWith(
+        "/(home)/(routes)/[...slug]",
+        "page",
+      );
+    });
+
+    it("leaves the public surfaces alone when a draft review is edited", async () => {
+      const product = await createProduct();
+      const review = await createReview(product.id);
+
+      await caller.update({
+        id: review.id,
+        reviewerName: "Still a draft",
+        role: "Editor",
+        rating: 4,
+        comment: "Never published",
+        date: review.date,
+        productId: product.id,
+        verifiedPurchase: false,
+      });
+
+      expect(revalidatePath).not.toHaveBeenCalled();
+    });
+
+    it("revalidates the public surfaces when a published review is deleted", async () => {
+      const product = await createProduct();
+      const review = await createReview(product.id);
+      await caller.publish({ id: review.id });
+      vi.mocked(revalidatePath).mockClear();
+
+      await caller.remove({ id: review.id });
+      reviewIds.length = 0;
+
+      expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
+      expect(revalidatePath).toHaveBeenCalledWith(
+        "/(home)/(routes)/[...slug]",
+        "page",
+      );
     });
   });
 

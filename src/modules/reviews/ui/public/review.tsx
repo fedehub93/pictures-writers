@@ -49,6 +49,8 @@ export const Review = ({
   verifiedPurchase,
   truncate = false,
   showStars = false,
+  showDate = true,
+  showVerifiedPurchase = true,
   ActionButton,
 }: {
   name: string;
@@ -59,6 +61,8 @@ export const Review = ({
   verifiedPurchase: boolean;
   truncate?: boolean;
   showStars?: boolean;
+  showDate?: boolean;
+  showVerifiedPurchase?: boolean;
   ActionButton?: React.ReactNode;
 }) => {
   return (
@@ -84,7 +88,7 @@ export const Review = ({
           </div>
         </div>
         <div className="flex flex-col items-end space-y-1">
-          {verifiedPurchase && (
+          {verifiedPurchase && showVerifiedPurchase && (
             <div className="flex gap-x-2 text-primary">
               <CircleCheckIcon className="size-4" />
               <span className="text-[10px] hidden sm:block">
@@ -92,9 +96,11 @@ export const Review = ({
               </span>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            {formatDate({ date })}
-          </p>
+          {showDate && (
+            <p className="text-xs text-muted-foreground">
+              {formatDate({ date })}
+            </p>
+          )}
         </div>
       </div>
       <div className="relative mb-4">

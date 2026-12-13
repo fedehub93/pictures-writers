@@ -88,11 +88,14 @@ describe("renderConfigForRegion", () => {
 
   it("registers the dynamic collection blocks on pages only", () => {
     expect(Object.keys(pageRenderConfig.components)).toContain("LatestPosts");
-    expect(Object.keys(renderConfigForRegion("HEADER").components)).not.toContain(
-      "LatestPosts",
-    );
-    expect(Object.keys(renderConfigForRegion("FOOTER").components)).not.toContain(
-      "LatestPosts",
-    );
+    expect(Object.keys(pageRenderConfig.components)).toContain("Reviews");
+    for (const name of ["LatestPosts", "Reviews"]) {
+      expect(
+        Object.keys(renderConfigForRegion("HEADER").components),
+      ).not.toContain(name);
+      expect(
+        Object.keys(renderConfigForRegion("FOOTER").components),
+      ).not.toContain(name);
+    }
   });
 });
