@@ -1,11 +1,26 @@
 import { db } from "@/shared/lib/db";
 
-const PUBLISHED_REVIEWS_TAKE = 4;
+import {
+  normalizeReviewsLimit,
+  REVIEWS_PREVIEW_LIMIT,
+  type PublishedReview,
+} from "../../lib/published-reviews";
+
+export type GetPublishedReviewsInput = {
+  /** How many cards to return. Clamped by the collection rules. */
+  limit?: number;
+};
 
 /**
- * Published reviews rendered on the public home page.
+ * The published reviews behind a Reviews block, newest first.
+ *
+ * Only rows with `status: true` are considered, so a review that was never
+ * moderated cannot reach the block. The public render and the builder snapshot
+ * call the same query; the snapshot simply reads the whole supported window.
  */
-export const getPublishedReviews = async (take = PUBLISHED_REVIEWS_TAKE) => {
+export const getPublishedReviews = async ({
+  limit,
+}: GetPublishedReviewsInput = {}): Promise<PublishedReview[]> => {
   return db.reviews.findMany({
     where: { status: true },
     select: {
@@ -17,7 +32,7 @@ export const getPublishedReviews = async (take = PUBLISHED_REVIEWS_TAKE) => {
       date: true,
       verifiedPurchase: true,
     },
-    take,
+    take: normalizeReviewsLimit(limit, REVIEWS_PREVIEW_LIMIT),
     orderBy: { date: "desc" },
   });
 };

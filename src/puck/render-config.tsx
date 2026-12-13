@@ -20,6 +20,7 @@ import {
   LATEST_POSTS_DEFAULT_PROPS,
   LINK_LIST_DEFAULT_PROPS,
   NAVBAR_BLOCK_DEFAULT_PROPS,
+  REVIEWS_DEFAULT_PROPS,
   SEARCH_BAR_DEFAULT_PROPS,
   SEPARATOR_DEFAULT_PROPS,
   TEXT_DEFAULT_PROPS,
@@ -48,6 +49,7 @@ import { renderSearchBarBlock } from "./blocks/SearchBar/render";
 import { NavbarBlockServer } from "./blocks/NavbarBlock/server";
 import type { NavbarBlockProps } from "./blocks/NavbarBlock/types";
 import { LatestPostsServer } from "./blocks/LatestPosts/server";
+import { ReviewsServer } from "./blocks/Reviews/server";
 
 /**
  * Apply a block's default props to the public render.
@@ -98,6 +100,7 @@ export const RENDER_COMPONENT_NAMES = [
   "SearchBar",
   "NavbarBlock",
   "LatestPosts",
+  "Reviews",
 ] as const;
 
 export type RenderComponentName = (typeof RENDER_COMPONENT_NAMES)[number];
@@ -162,6 +165,16 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
     render: (props) => (
       <LatestPostsServer
         {...mergePropsWithDefaults(LATEST_POSTS_DEFAULT_PROPS, props)}
+        puck={props.puck}
+      />
+    ),
+  },
+  Reviews: {
+    // Same contract as LatestPosts: the server renderer queries, and the
+    // defaults are merged before crossing into it.
+    render: (props) => (
+      <ReviewsServer
+        {...mergePropsWithDefaults(REVIEWS_DEFAULT_PROPS, props)}
         puck={props.puck}
       />
     ),

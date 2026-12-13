@@ -157,6 +157,12 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
   },
   {
+    // Same empty-state contract as LatestPosts.
+    name: "Reviews",
+    props: {},
+    rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
+  },
+  {
     // Without Installation metadata the brand has nothing to draw.
     name: "Brand",
     region: "HEADER",

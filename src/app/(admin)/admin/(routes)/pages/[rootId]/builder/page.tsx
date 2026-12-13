@@ -13,7 +13,10 @@ import {
   getLatestPublishedPosts,
   LATEST_POSTS_PREVIEW_LIMIT,
 } from "@/modules/blog/posts/server/queries";
+import { getPublishedReviews } from "@/modules/reviews/server/queries";
+import { REVIEWS_PREVIEW_LIMIT } from "@/modules/reviews/lib/published-reviews";
 import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
+import { REVIEWS_COLLECTION } from "@/puck/blocks/Reviews/defaults";
 
 import {
   PageBuilderView,
@@ -37,12 +40,14 @@ const PageIdPage = async ({
   // Dynamic collection blocks preview a server snapshot of the same public
   // query. It is read here, once, when the builder opens: the canvas never
   // fetches collection data from the browser.
-  const [siteLayout, settings, latestPosts, categories] = await Promise.all([
-    getSiteLayoutPreview({ userId: session.id }),
-    getSettings(),
-    getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
-    getCategoryOptions(),
-  ]);
+  const [siteLayout, settings, latestPosts, categories, reviews] =
+    await Promise.all([
+      getSiteLayoutPreview({ userId: session.id }),
+      getSettings(),
+      getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
+      getCategoryOptions(),
+      getPublishedReviews({ limit: REVIEWS_PREVIEW_LIMIT }),
+    ]);
 
   return (
     <HydrateClient>
@@ -58,6 +63,9 @@ const PageIdPage = async ({
                 [LATEST_POSTS_COLLECTION]: {
                   items: latestPosts,
                   options: { categories },
+                },
+                [REVIEWS_COLLECTION]: {
+                  items: reviews,
                 },
               },
             }}
