@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 
-import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
 import { Button } from "@/shared/ui/button";
 
 import { Review } from "./review";
+import { ReviewDialog } from "./review-dialog";
 
 export const ReviewsSection = ({
   testimonials,
@@ -26,33 +26,13 @@ export const ReviewsSection = ({
   return (
     <>
       {openReview && (
-        <ResponsiveDialog
+        <ReviewDialog
+          review={openReview}
           open={Boolean(openReviewId)}
           onOpenChange={(open) => {
             if (!open) setOpenReviewId(null);
           }}
-          title={"Recensione"}
-          description={""}
-        >
-          <Review
-            name={openReview.reviewerName ?? ""}
-            role={openReview.role ?? ""}
-            rating={openReview.rating ?? 0}
-            comment={openReview.comment ?? ""}
-            date={openReview.date}
-            verifiedPurchase={openReview.verifiedPurchase}
-            showStars
-            ActionButton={
-              <Button
-                variant="ghost"
-                className="text-primary h-auto p-0 hover:bg-transparent self-end"
-                onClick={() => setOpenReviewId(null)}
-              >
-                Chiudi
-              </Button>
-            }
-          />
-        </ResponsiveDialog>
+        />
       )}
       <section
         id="testimonianze"

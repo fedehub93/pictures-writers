@@ -143,20 +143,31 @@ export const reviewsRouter = createTRPCRouter({
   update: permissionProcedure(PERMISSIONS.REVIEWS_MANAGE)
     .input(reviewUpdateSchema)
     .mutation(async ({ input }) => {
-      await findReviewOrThrow(input.id);
+      const existing = await findReviewOrThrow(input.id);
 
-      return db.reviews.update({
+      const review = await db.reviews.update({
         where: { id: input.id },
         data: reviewData(input),
       });
+
+      // A published review is on the site; a draft edit has nothing to refresh.
+      if (existing.status) revalidateContent("review");
+
+      return review;
     }),
 
   remove: permissionProcedure(PERMISSIONS.REVIEWS_MANAGE)
     .input(z.object({ id: z.string().min(1) }))
     .mutation(async ({ input }) => {
-      await findReviewOrThrow(input.id);
+      const existing = await findReviewOrThrow(input.id);
 
-      return db.reviews.delete({ where: { id: input.id } });
+      const review = await db.reviews.delete({ where: { id: input.id } });
+
+      // Only a published review was on the site. The collection blocks and the
+      // legacy sections share the review scope.
+      if (existing.status) revalidateContent("review");
+
+      return review;
     }),
 
   getOne: permissionProcedure(PERMISSIONS.REVIEWS_READ)

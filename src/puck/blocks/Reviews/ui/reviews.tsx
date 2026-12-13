@@ -3,15 +3,13 @@ import "client-only";
 
 import { useState } from "react";
 
-import type { PublishedReview } from "@/modules/reviews/lib/published-reviews";
-
-import { Button } from "@/shared/ui/button";
-import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
-
-import { Review } from "@/modules/reviews/ui/public/review";
-
 import type { BlockDragRef } from "@/puck/types";
 import { cn } from "@/shared/lib/utils";
+import { Button } from "@/shared/ui/button";
+
+import type { PublishedReview } from "@/modules/reviews/lib/published-reviews";
+import { Review } from "@/modules/reviews/ui/public/review";
+import { ReviewDialog } from "@/modules/reviews/ui/public/review-dialog";
 
 /** The block's base collection surface, before any authored Layout value. */
 function buildBaseStyle(columns: number): Record<string, string> {
@@ -49,11 +47,12 @@ export type ReviewsUiProps = {
  * The collection surface: a responsive card grid that carries the block's
  * Layout, Size, Spacing, Typography, Decoration and CSS ID.
  *
- * The cards and the read-more dialog are the same primitives the legacy
- * testimonials section used, so a review reads the same wherever it appears.
- * The base grid lives in style variables rather than a Tailwind class because
- * `.puck-layout` reads `--disp-*`/`--gtc-*`; an authored Layout value overrides
- * the base without the field being pre-filled with values the author never set.
+ * The cards reuse the shared `Review` card and the shared read-more dialog the
+ * legacy testimonials section and the product carousel also open, so a review
+ * reads the same wherever it appears. The base grid lives in style variables
+ * rather than a Tailwind class because `.puck-layout` reads
+ * `--disp-*`/`--gtc-*`; an authored Layout value overrides the base without the
+ * field being pre-filled with values the author never set.
  */
 export const ReviewsUi = ({
   reviews,
@@ -76,35 +75,18 @@ export const ReviewsUi = ({
   return (
     <>
       {openReview && (
-        <ResponsiveDialog
+        <ReviewDialog
+          review={openReview}
           open={Boolean(openReviewId)}
           onOpenChange={(open) => {
             if (!open) setOpenReviewId(null);
           }}
-          title="Recensione"
-          description=""
-        >
-          <Review
-            name={openReview.reviewerName ?? ""}
-            role={openReview.role ?? ""}
-            rating={openReview.rating ?? 0}
-            comment={openReview.comment ?? ""}
-            date={openReview.date}
-            verifiedPurchase={openReview.verifiedPurchase}
-            showStars={show.stars}
-            showDate={show.date}
-            showVerifiedPurchase={show.verifiedPurchase}
-            ActionButton={
-              <Button
-                variant="ghost"
-                className="text-primary h-auto p-0 hover:bg-transparent self-end"
-                onClick={() => setOpenReviewId(null)}
-              >
-                Chiudi
-              </Button>
-            }
-          />
-        </ResponsiveDialog>
+          show={{
+            stars: show.stars,
+            date: show.date,
+            verifiedPurchase: show.verifiedPurchase,
+          }}
+        />
       )}
 
       <div

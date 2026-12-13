@@ -14,7 +14,7 @@ import {
   LATEST_POSTS_PREVIEW_LIMIT,
 } from "@/modules/blog/posts/server/queries";
 import { getPublishedReviews } from "@/modules/reviews/server/queries";
-import { REVIEWS_PREVIEW_LIMIT } from "@/modules/reviews/lib/published-reviews";
+import { REVIEWS_MAX_LIMIT } from "@/modules/reviews/lib/published-reviews";
 import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
 import { REVIEWS_COLLECTION } from "@/puck/blocks/Reviews/defaults";
 
@@ -46,7 +46,7 @@ const PageIdPage = async ({
       getSettings(),
       getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
       getCategoryOptions(),
-      getPublishedReviews({ limit: REVIEWS_PREVIEW_LIMIT }),
+      getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
     ]);
 
   return (

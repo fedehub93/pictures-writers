@@ -13,9 +13,8 @@ import {
 } from "@/shared/ui/carousel";
 import { Button } from "@/shared/ui/button";
 
-import { ResponsiveDialog } from "@/shared/components/responsive-dialog";
-
 import { Review } from "./review";
+import { ReviewDialog } from "./review-dialog";
 
 export const ProductReviews = ({
   testimonials,
@@ -64,33 +63,13 @@ export const ProductReviews = ({
   return (
     <section id="testimonianze" className="border-b pb-6 scroll-mt-26">
       {openReview && (
-        <ResponsiveDialog
+        <ReviewDialog
+          review={openReview}
           open={Boolean(openReviewId)}
           onOpenChange={(open) => {
             if (!open) setOpenReviewId(null);
           }}
-          title={"Recensione"}
-          description={""}
-        >
-          <Review
-            name={openReview.reviewerName ?? ""}
-            role={openReview.role ?? ""}
-            rating={openReview.rating ?? 0}
-            comment={openReview.comment ?? ""}
-            date={openReview.date}
-            verifiedPurchase={openReview.verifiedPurchase}
-            showStars
-            ActionButton={
-              <Button
-                variant="ghost"
-                className="text-primary h-auto p-0 hover:bg-transparent self-end"
-                onClick={() => setOpenReviewId(null)}
-              >
-                Chiudi
-              </Button>
-            }
-          />
-        </ResponsiveDialog>
+        />
       )}
       <div className="container mx-auto px-2 lg:max-w-6xl flex flex-col">
         <div className="text-center mb-8">

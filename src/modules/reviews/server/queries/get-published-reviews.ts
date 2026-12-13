@@ -2,7 +2,6 @@ import { db } from "@/shared/lib/db";
 
 import {
   normalizeReviewsLimit,
-  REVIEWS_PREVIEW_LIMIT,
   type PublishedReview,
 } from "../../lib/published-reviews";
 
@@ -32,8 +31,11 @@ export const getPublishedReviews = async ({
       date: true,
       verifiedPurchase: true,
     },
-    take: normalizeReviewsLimit(limit, REVIEWS_PREVIEW_LIMIT),
-    orderBy: { date: "desc" },
+    take: normalizeReviewsLimit(limit),
+    // The id tie-breaker keeps a same-date page stable, so a review cannot
+    // appear in the snapshot and vanish from the block that shows the same
+    // subset.
+    orderBy: [{ date: "desc" }, { id: "asc" }],
   });
 };
 

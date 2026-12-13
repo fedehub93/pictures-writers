@@ -7,8 +7,8 @@ import type { Metadata } from "@puckeditor/core";
  * The public render still queries the collection on the server; the editor is
  * the only consumer of this snapshot, so opening the builder never adds a
  * browser fetch or a second public data API. The shape is shared by every
- * collection block (`LatestPosts`, and later `Reviews`) so the block editor
- * only has to name its collection.
+ * collection block (`LatestPosts`, `Reviews`) so the block editor only has to
+ * name its collection.
  */
 export type CollectionPreview<TItem, TOptions = unknown> = {
   items: TItem[];

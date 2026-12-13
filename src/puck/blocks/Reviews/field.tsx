@@ -7,6 +7,8 @@ import { MessageSquareQuoteIcon } from "lucide-react";
 import {
   normalizeReviewsColumns,
   normalizeReviewsLimit,
+  REVIEWS_MAX_COLUMNS,
+  REVIEWS_MIN_COLUMNS,
 } from "@/modules/reviews/lib/published-reviews";
 
 import { PanelSelectTrigger } from "@/puck/components/panel-control";
@@ -25,7 +27,10 @@ import {
 import { REVIEWS_DEFAULT_CONTENT } from "./defaults";
 import type { ReviewsContent } from "./types";
 
-const COLUMN_OPTIONS = [1, 2, 3, 4];
+const COLUMN_OPTIONS = Array.from(
+  { length: REVIEWS_MAX_COLUMNS - REVIEWS_MIN_COLUMNS + 1 },
+  (_, index) => REVIEWS_MIN_COLUMNS + index,
+);
 
 /**
  * The Reviews section.
@@ -62,16 +67,12 @@ function ReviewsSection({
           name="limit"
           value={String(value.limit ?? REVIEWS_DEFAULT_CONTENT.limit)}
           placeholder={String(REVIEWS_DEFAULT_CONTENT.limit)}
-          onChange={(next) => {
-            const parsed = Number.parseInt(next, 10);
-
+          onChange={(next) =>
             update(
               "limit",
-              Number.isFinite(parsed)
-                ? normalizeReviewsLimit(parsed)
-                : undefined,
-            );
-          }}
+              next.trim() === "" ? undefined : normalizeReviewsLimit(next),
+            )
+          }
         />
       </div>
 
@@ -92,7 +93,9 @@ function ReviewsSection({
           }
         >
           <PanelSelectTrigger id="columns" className="w-full">
-            <SelectValue placeholder="2" />
+            <SelectValue
+              placeholder={String(REVIEWS_DEFAULT_CONTENT.columns)}
+            />
           </PanelSelectTrigger>
           <SelectContent>
             {COLUMN_OPTIONS.map((columns) => (
