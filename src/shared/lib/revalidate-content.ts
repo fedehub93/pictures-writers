@@ -31,7 +31,9 @@ export type RevalidateScope =
  *   in addition to the aggregate surfaces for the scope.
  *
  * Surfaces revalidated per scope:
- * - **post**: the post page + `/blog` segment (listing, pagination, categories, tags) + home (`LatestNews`)
+ * - **post**: the post page + `/blog` segment (listing, pagination, categories,
+ *   tags) + home + every public Page route, because `LatestPosts` can sit on
+ *   any Page, not only `/`
  * - **page**: the Puck page
  * - **home**: the layout scope of `/`. The Home is a Page served at the front
  *   page, so publishing or assigning it must replace the prerendered `/` with
@@ -65,8 +67,12 @@ export function revalidateContent(
       // Blog listing, pagination, categories, and tags
       revalidatePath("/blog");
       revalidatePath("/(home)/(routes)/blog/[slug]", "page");
-      // Home page (LatestNews component reads from DB)
+      // The front page can contain LatestPosts independently of the Home Page,
+      // and so can every page served by the public catch-all route. A route
+      // pattern invalidates the whole matching page file, which is what keeps
+      // a collection block on a non-home Page from going stale.
       revalidatePath("/");
+      revalidatePath("/(home)/(routes)/[...slug]", "page");
       break;
 
     case "page":

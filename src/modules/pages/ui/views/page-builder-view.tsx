@@ -9,6 +9,7 @@ import { useSidebar } from "@/shared/ui/sidebar";
 import type { SiteLayoutPreview } from "@/modules/site-regions/lib/site-layout-preview";
 
 import { PuckEditor } from "@/puck/editor-shell";
+import type { CollectionsPreviewMetadata } from "@/puck/collection-preview";
 import type { SiteRegionMetadata } from "@/puck/metadata";
 
 import { useSuspensePage } from "../../hooks/use-pages";
@@ -24,9 +25,10 @@ interface PageBuilderViewProps {
   siteLayout: SiteLayoutPreview;
   /**
    * Installation details the Site layout preview uses to render the Brand and
-   * Copyright blocks, exactly like the region editors.
+   * Copyright blocks, exactly like the region editors, plus the server
+   * snapshots dynamic collection blocks preview in the canvas.
    */
-  metadata: SiteRegionMetadata;
+  metadata: SiteRegionMetadata & CollectionsPreviewMetadata;
 }
 
 export const PageBuilderView = ({

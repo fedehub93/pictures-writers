@@ -10,6 +10,7 @@ import type { LinkListBlockProps } from "./LinkList/types";
 import type { NavbarBlockProps } from "./NavbarBlock/types";
 import type { SearchBarBlockProps } from "./SearchBar/types";
 import type { TopBarBlockProps } from "./TopBar/types";
+import type { LatestPostsBlockProps } from "./LatestPosts/types";
 
 import {
   BRAND_DEFAULT_CONTENT,
@@ -23,6 +24,7 @@ import {
 } from "./Copyright/defaults";
 import { HEADING_DEFAULT_LEVEL } from "./Heading/level";
 import { LINK_LIST_DEFAULT_CONTENT } from "./LinkList/defaults";
+import { LATEST_POSTS_DEFAULT_CONTENT } from "./LatestPosts/defaults";
 import { NAVBAR_BLOCK_DEFAULT_CONTENT } from "./NavbarBlock/defaults";
 import { SEARCH_BAR_DEFAULT_CONTENT } from "./SearchBar/defaults";
 import {
@@ -133,6 +135,10 @@ export const NAVBAR_BLOCK_DEFAULT_PROPS: NavbarBlockProps = {
   content: NAVBAR_BLOCK_DEFAULT_CONTENT,
 };
 
+export const LATEST_POSTS_DEFAULT_PROPS: LatestPostsBlockProps = {
+  content: LATEST_POSTS_DEFAULT_CONTENT,
+};
+
 /**
  * Every block that has defaults, keyed by component name.
  *
@@ -154,4 +160,5 @@ export const BLOCK_DEFAULT_PROPS: Record<string, object> = {
   Brand: BRAND_DEFAULT_PROPS,
   Copyright: COPYRIGHT_DEFAULT_PROPS,
   NavbarBlock: NAVBAR_BLOCK_DEFAULT_PROPS,
+  LatestPosts: LATEST_POSTS_DEFAULT_PROPS,
 };

@@ -8,6 +8,12 @@ import { getSettings } from "@/data/settings";
 
 import { prefetchPageById } from "@/modules/pages/server";
 import { getSiteLayoutPreview } from "@/modules/site-regions/server/queries";
+import { getCategoryOptions } from "@/modules/blog/categories/server/queries";
+import {
+  getLatestPublishedPosts,
+  LATEST_POSTS_PREVIEW_LIMIT,
+} from "@/modules/blog/posts/server/queries";
+import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
 
 import {
   PageBuilderView,
@@ -28,9 +34,14 @@ const PageIdPage = async ({
   // Read the regions once, when the builder opens: the Site layout preview is
   // a snapshot of the layout, not a live subscription. The user id decides
   // whether a draft region may be shown.
-  const [siteLayout, settings] = await Promise.all([
+  // Dynamic collection blocks preview a server snapshot of the same public
+  // query. It is read here, once, when the builder opens: the canvas never
+  // fetches collection data from the browser.
+  const [siteLayout, settings, latestPosts, categories] = await Promise.all([
     getSiteLayoutPreview({ userId: session.id }),
     getSettings(),
+    getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
+    getCategoryOptions(),
   ]);
 
   return (
@@ -43,6 +54,12 @@ const PageIdPage = async ({
             metadata={{
               siteName: settings.siteName ?? undefined,
               logoUrl: settings.logoUrl ?? undefined,
+              collections: {
+                [LATEST_POSTS_COLLECTION]: {
+                  items: latestPosts,
+                  options: { categories },
+                },
+              },
             }}
           />
         </ErrorBoundary>

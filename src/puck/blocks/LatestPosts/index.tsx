@@ -1,0 +1,72 @@
+import { type ComponentConfig, type PuckComponent } from "@puckeditor/core";
+
+import { DecorationField } from "@/puck/fields/decoration";
+import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { SizeField } from "@/puck/fields/size";
+import { SpacingField } from "@/puck/fields/spacing";
+import { TypographyField } from "@/puck/fields/typography";
+import { readCollectionPreview } from "@/puck/collection-preview";
+
+import { LATEST_POSTS_DEFAULT_PROPS } from "../defaults";
+import { LATEST_POSTS_COLLECTION } from "./defaults";
+import { LatestPostsContentField } from "./field";
+import { renderLatestPostsBlock } from "./render";
+import type {
+  LatestPost,
+  LatestPostsBlockProps,
+  LatestPostsPreviewOptions,
+} from "./types";
+
+export type {
+  LatestPost,
+  LatestPostsBlockProps,
+  LatestPostsContent,
+  LatestPostsPreviewOptions,
+} from "./types";
+
+/**
+ * Canvas renderer for LatestPosts.
+ *
+ * The builder opens with a server snapshot of the same public query, carried
+ * through Puck metadata. The editor path stays database-free and never fetches
+ * from the browser; the public renderer in `./server.tsx` queries on the
+ * server. Both paths call the same pure render.
+ */
+const LatestPostsEditorRender: PuckComponent<LatestPostsBlockProps> = ({
+  puck,
+  ...props
+}) => {
+  const preview = readCollectionPreview<
+    LatestPost,
+    LatestPostsPreviewOptions
+  >(puck.metadata, LATEST_POSTS_COLLECTION);
+
+  // The fragment keeps this component's return type an element even when the
+  // render decides the collection has no cards; it adds no markup.
+  return (
+    <>
+      {renderLatestPostsBlock({
+        ...props,
+        items: preview.items,
+        editing: puck.isEditing,
+        puck,
+      })}
+    </>
+  );
+};
+
+export const LatestPosts: ComponentConfig<LatestPostsBlockProps> = {
+  // The grid rendered by `LatestPostsUi` is the block root and receives
+  // `puck.dragRef`; `inline` is Puck's only supported way to skip its wrapper.
+  inline: true,
+  fields: {
+    content: LatestPostsContentField,
+    layout: DisplayOnlyLayoutField,
+    size: SizeField,
+    spacing: SpacingField,
+    typography: TypographyField,
+    decoration: DecorationField,
+  },
+  defaultProps: LATEST_POSTS_DEFAULT_PROPS,
+  render: LatestPostsEditorRender,
+};

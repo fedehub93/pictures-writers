@@ -4,7 +4,7 @@ import Link from "next/link";
 import { formatDistance } from "date-fns";
 import { it } from "date-fns/locale";
 
-import { getAuthorsString } from "@/data/user";
+import { getAuthorsString } from "@/modules/blog/posts/lib/authors";
 import { db } from "@/lib/db";
 import {
   mediaPresentationSelect,

@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 
 import { db } from "@/lib/db";
-import { getAuthorsString } from "@/data/user";
+import { getAuthorsString } from "@/modules/blog/posts/lib/authors";
 import { getSettings } from "@/data/settings";
 import {
   mediaAddressSelect,
