@@ -231,7 +231,7 @@ describe("Puck rich text highlight mark", () => {
 });
 
 describe("inline highlight stylesheet", () => {
-  it("resolves highlight geometry from theme variables with pill fallbacks", async () => {
+  it("resolves highlight geometry from theme variables with legacy fallbacks", async () => {
     const { declarations, readPuckBaseRules } = await import(
       "./helpers/css-rules"
     );
@@ -242,11 +242,13 @@ describe("inline highlight stylesheet", () => {
     if (!rule) throw new Error("puck-base.css has no rule for .puck-rich-text mark");
 
     const properties = declarations(rule);
-    const padding = properties.get("padding-inline");
-    const radius = properties.get("border-radius");
 
-    expect(padding).toMatch(/^var\(--highlight-padding,\s*.+\)$/);
-    expect(radius).toMatch(/^var\(--highlight-radius,\s*.+\)$/);
+    expect(properties.get("padding")).toBe(
+      "var(--highlight-padding, 0.25rem)",
+    );
+    expect(properties.get("border-radius")).toBe(
+      "var(--highlight-radius, calc(0.5rem - 2px))",
+    );
     expect(properties.get("box-decoration-break")).toBe("clone");
     expect(properties.get("-webkit-box-decoration-break")).toBe("clone");
     expect(properties.get("color")).toBe("inherit");
