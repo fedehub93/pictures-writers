@@ -2,6 +2,7 @@ import type { Responsive } from "@/puck/utils/responsive";
 import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
 import type { TypographyProps } from "@/puck/fields/typography";
+import { getLocalLineHeightResolution } from "@/puck/fields/typography/line-height";
 import type { DecorationProps } from "@/puck/fields/decoration";
 import type { Breakpoint } from "@/puck/utils/breakpoints";
 
@@ -128,7 +129,13 @@ export const getTypographyVars = (data?: Responsive<TypographyProps>) => {
     if (p.fontFamily && p.fontFamily !== "inherit")
       vars[`--ff-${s}`] = p.fontFamily;
     if (p.fontSize) vars[`--fs-${s}`] = p.fontSize;
-    if (p.lineHeight) vars[`--lh-${s}`] = p.lineHeight;
+
+    // Only a local decision is emitted. A breakpoint with neither an explicit
+    // override nor a font-size preset that pairs inherits the wider breakpoint
+    // through the stylesheet's line-height ladder.
+    const lineHeight = getLocalLineHeightResolution(p);
+    if (lineHeight) vars[`--lh-${s}`] = lineHeight.value;
+
     if (p.letterSpacing) vars[`--ls-${s}`] = p.letterSpacing;
     if (p.textAlign) vars[`--ta-${s}`] = p.textAlign;
     if (p.color) vars[`--tc-${s}`] = p.color;

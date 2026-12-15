@@ -389,6 +389,23 @@ describe("consolidated Puck render pipeline", () => {
     },
   );
 
+  it("renders paired line-height defaults and overrides identically in both configs", () => {
+    const { editorHtml, publicHtml } = renderCase({
+      name: "Heading",
+      props: {
+        text: "Hello",
+        typography: {
+          desktop: { fontSize: "1.5rem" },
+          tablet: { fontSize: "3.75rem", lineHeight: "1.4" },
+        },
+      },
+    });
+
+    expect(editorHtml).toContain("--lh-d:1.333");
+    expect(editorHtml).toContain("--lh-t:1.4");
+    expect(publicHtml).toBe(editorHtml);
+  });
+
   it("renders a Button that caps its natural width identically in both configs", () => {
     // The Button's block base width must not be replaced by the implied fill in
     // either path: the canvas and the page read the same width function.

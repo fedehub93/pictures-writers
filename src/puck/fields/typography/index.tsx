@@ -9,6 +9,7 @@ import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
 
 import { TypographyView } from "./ui/view/typography-view";
+import { resolveLineHeightAt } from "./line-height";
 import type { AlignType } from "./types";
 
 export interface TypographyProps {
@@ -75,6 +76,7 @@ export const TypographyField = withAccordionField(
       <TypographyView
         currentValues={currentValues}
         renderValues={renderValues}
+        resolvedLineHeight={resolveLineHeightAt(state, viewportKey)}
         resetProp={resetProp}
         onUpdate={update}
       />
