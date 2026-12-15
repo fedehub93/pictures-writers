@@ -147,7 +147,7 @@ describe("conversations.sendReply end-to-end", () => {
 
     expect(sendOneToOneMock).toHaveBeenCalledTimes(1);
     expect(sendOneToOneMock.mock.calls[0][0]).toMatchObject({
-      to: "jessica@example.com",
+      to: ["jessica@example.com"],
       subject: "Re: Query about socks",
       html: "<p>Thanks for reaching out</p>",
       text: "Thanks for reaching out",

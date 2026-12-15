@@ -181,7 +181,7 @@ describe("sendConversationMessage", () => {
     expect(result.providerId).toBe("provider-1");
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
-      to: "jessica@example.com",
+      to: ["jessica@example.com"],
       from: `Support Team <${account.email}>`,
       subject: "Re: Query about socks",
       html: bodyHtml,

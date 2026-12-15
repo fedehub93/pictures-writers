@@ -101,7 +101,7 @@ export async function sendConversationMessage(
   }
 
   const result = await adapter.sendOneToOne({
-    to: conversation.contactEmail,
+    to: [conversation.contactEmail],
     from,
     subject,
     html: input.bodyHtml,

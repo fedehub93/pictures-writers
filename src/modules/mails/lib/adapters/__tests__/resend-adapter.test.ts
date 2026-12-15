@@ -484,7 +484,7 @@ describe("ResendAdapter.sendOneToOne", () => {
 
     const adapter = makeAdapter(fake);
     const result = await adapter.sendOneToOne({
-      to: "contact@example.com",
+      to: ["contact@example.com"],
       from: "Support <support@example.com>",
       subject: "Re: Hello",
       html: "<p>Hi there</p>",
@@ -526,7 +526,7 @@ describe("ResendAdapter.sendOneToOne", () => {
 
     const adapter = makeAdapter(fake);
     await adapter.sendOneToOne({
-      to: "contact@example.com",
+      to: ["contact@example.com"],
       from: "support@example.com",
       subject: "Hello",
       html: "<p>Hi</p>",
@@ -535,7 +535,42 @@ describe("ResendAdapter.sendOneToOne", () => {
     const [payload, options] = fake.emails.send.mock.calls[0];
     expect(payload.replyTo).toBeUndefined();
     expect(payload.attachments).toBeUndefined();
+    expect(payload.cc).toBeUndefined();
+    expect(payload.bcc).toBeUndefined();
     expect(options).toBeUndefined();
+  });
+
+  it("forwards multiple To, Cc and Bcc arrays and omits empty ones", async () => {
+    const fake = createFakeClient();
+    fake.emails.send.mockResolvedValue({ data: { id: "email-multi" }, ...ok });
+
+    const adapter = makeAdapter(fake);
+    await adapter.sendOneToOne({
+      to: ["first@example.com", "second@example.com"],
+      cc: ["copy@example.com"],
+      bcc: ["hidden@example.com"],
+      from: "support@example.com",
+      subject: "Hello",
+      html: "<p>Hi</p>",
+    });
+    await adapter.sendOneToOne({
+      to: ["solo@example.com"],
+      cc: [],
+      bcc: [],
+      from: "support@example.com",
+      subject: "Hello",
+      html: "<p>Hi</p>",
+    });
+
+    const [multiPayload] = fake.emails.send.mock.calls[0];
+    expect(multiPayload.to).toEqual(["first@example.com", "second@example.com"]);
+    expect(multiPayload.cc).toEqual(["copy@example.com"]);
+    expect(multiPayload.bcc).toEqual(["hidden@example.com"]);
+
+    const [soloPayload] = fake.emails.send.mock.calls[1];
+    expect(soloPayload.to).toEqual(["solo@example.com"]);
+    expect(soloPayload.cc).toBeUndefined();
+    expect(soloPayload.bcc).toBeUndefined();
   });
 
   it("returns a failure result when the provider rejects the send", async () => {
@@ -547,7 +582,7 @@ describe("ResendAdapter.sendOneToOne", () => {
 
     const adapter = makeAdapter(fake);
     const result = await adapter.sendOneToOne({
-      to: "contact@example.com",
+      to: ["contact@example.com"],
       from: "support@example.com",
       subject: "Hello",
       html: "<p>Hi</p>",
@@ -562,7 +597,7 @@ describe("ResendAdapter.sendOneToOne", () => {
 
     const adapter = makeAdapter(fake);
     const result = await adapter.sendOneToOne({
-      to: "contact@example.com",
+      to: ["contact@example.com"],
       from: "support@example.com",
       subject: "Hello",
       html: "<p>Hi</p>",
@@ -577,7 +612,7 @@ describe("ResendAdapter.sendOneToOne", () => {
 
     const adapter = makeAdapter(fake);
     await adapter.sendOneToOne({
-      to: "contact@example.com",
+      to: ["contact@example.com"],
       from: "support@example.com",
       subject: "Hello",
       html: "<p>Hi</p>",

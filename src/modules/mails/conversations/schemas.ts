@@ -1,5 +1,11 @@
 import * as z from "zod";
 
+import {
+  MAX_RECIPIENTS_PER_FIELD,
+  MAX_RECIPIENTS_TOTAL,
+  recipientAddressSchema,
+} from "@/modules/mails/conversations/lib/recipient-address";
+
 export const conversationViewSchema = z.enum([
   "inbox",
   "starred",
@@ -54,25 +60,69 @@ export const conversationSendSchema = z.object({
   attachments: z.array(conversationAttachmentSchema).max(10).optional(),
 });
 
-export const conversationNewMessageSchema = z.object({
-  emailAccountId: z
-    .string()
-    .min(1, { error: "An email account is required" }),
-  to: z
-    .string()
-    .trim()
-    .email({ error: "A valid recipient address is required" }),
-  subject: z
-    .string()
-    .trim()
-    .min(1, { error: "A subject is required" })
-    .max(998),
-  bodyHtml: z
-    .string()
-    .trim()
-    .min(1, { error: "A message body is required" }),
-  attachments: z.array(conversationAttachmentSchema).max(10).optional(),
-});
+const perFieldLimitMessage = `At most ${MAX_RECIPIENTS_PER_FIELD} recipients are allowed per field`;
+
+export const conversationNewMessageSchema = z
+  .object({
+    emailAccountId: z
+      .string()
+      .min(1, { error: "An email account is required" }),
+    to: z
+      .array(recipientAddressSchema)
+      .min(1, { error: "At least one recipient is required" })
+      .max(MAX_RECIPIENTS_PER_FIELD, {
+        error: perFieldLimitMessage,
+      }),
+    cc: z
+      .array(recipientAddressSchema)
+      .max(MAX_RECIPIENTS_PER_FIELD, { error: perFieldLimitMessage })
+      .optional(),
+    bcc: z
+      .array(recipientAddressSchema)
+      .max(MAX_RECIPIENTS_PER_FIELD, { error: perFieldLimitMessage })
+      .optional(),
+    subject: z
+      .string()
+      .trim()
+      .min(1, { error: "A subject is required" })
+      .max(998),
+    bodyHtml: z
+      .string()
+      .trim()
+      .min(1, { error: "A message body is required" }),
+    attachments: z.array(conversationAttachmentSchema).max(10).optional(),
+  })
+  .superRefine((value, ctx) => {
+    const fields = [
+      { path: "to", addresses: value.to },
+      { path: "cc", addresses: value.cc ?? [] },
+      { path: "bcc", addresses: value.bcc ?? [] },
+    ] as const;
+    const all = fields.flatMap((field) => field.addresses);
+
+    if (all.length > MAX_RECIPIENTS_TOTAL) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["to"],
+        message: `At most ${MAX_RECIPIENTS_TOTAL} recipients are allowed`,
+      });
+    }
+
+    const seen = new Set<string>();
+    for (const field of fields) {
+      for (const address of field.addresses) {
+        if (seen.has(address)) {
+          ctx.addIssue({
+            code: "custom",
+            path: [field.path],
+            message: "Duplicate recipient address",
+          });
+          return;
+        }
+        seen.add(address);
+      }
+    }
+  });
 
 export type ConversationNewMessageInput = z.infer<
   typeof conversationNewMessageSchema

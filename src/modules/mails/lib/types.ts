@@ -152,7 +152,9 @@ export type OutboundAttachment = {
 
 /** Parameters for a single one-to-one email send. */
 export type SendOneToOneParams = {
-  to: string;
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
   from: string;
   subject: string;
   html: string;

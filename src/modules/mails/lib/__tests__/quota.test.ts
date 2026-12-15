@@ -11,7 +11,14 @@ async function resetTables() {
   await db.emailAccount.deleteMany({});
 }
 
-async function seedConversationWithMessages(directions: ("INBOUND" | "OUTBOUND")[]) {
+async function seedConversationWithMessages(
+  directions: ("INBOUND" | "OUTBOUND")[],
+  overrides: {
+    toAddresses?: string[];
+    ccAddresses?: string[];
+    bccAddresses?: string[];
+  } = {},
+) {
   const account = await db.emailAccount.create({
     data: {
       name: "Support",
@@ -32,9 +39,9 @@ async function seedConversationWithMessages(directions: ("INBOUND" | "OUTBOUND")
         direction,
         status: direction === "OUTBOUND" ? "SENT" : "RECEIVED",
         fromAddress: "contact@example.com",
-        toAddresses: [account.email],
-        ccAddresses: [],
-        bccAddresses: [],
+        toAddresses: overrides.toAddresses ?? [account.email],
+        ccAddresses: overrides.ccAddresses ?? [],
+        bccAddresses: overrides.bccAddresses ?? [],
         sentAt: new Date(),
       },
     });
@@ -56,14 +63,49 @@ describe("transactional email quota", () => {
         type: "order_confirmation",
       },
     });
+    await db.emailSendLog.create({
+      data: {
+        to: "another@example.com",
+        from: "sender@example.com",
+        subject: "Order confirmed",
+        type: "order_confirmation",
+      },
+    });
 
-    expect(await getEmailsSentToday()).toBe(1);
+    expect(await getEmailsSentToday()).toBe(2);
   });
 
   it("counts outbound one-to-one messages but not inbound ones", async () => {
     await seedConversationWithMessages(["INBOUND", "OUTBOUND", "OUTBOUND"]);
 
     expect(await getEmailsSentToday()).toBe(2);
+  });
+
+  it("counts every To, Cc and Bcc recipient of an outbound message", async () => {
+    await seedConversationWithMessages(["OUTBOUND"], {
+      toAddresses: ["first@example.com", "second@example.com"],
+      ccAddresses: ["copy@example.com"],
+      bccAddresses: ["hidden@example.com", "archived@example.com"],
+    });
+
+    expect(await getEmailsSentToday()).toBe(5);
+  });
+
+  it("adds multi-recipient messages and send logs together", async () => {
+    await seedConversationWithMessages(["INBOUND", "OUTBOUND"], {
+      toAddresses: ["first@example.com", "second@example.com"],
+      ccAddresses: ["copy@example.com"],
+    });
+    await db.emailSendLog.create({
+      data: {
+        to: "reader@example.com",
+        from: "sender@example.com",
+        subject: "Order confirmed",
+        type: "order_confirmation",
+      },
+    });
+
+    expect(await getEmailsSentToday()).toBe(4);
   });
 
   it("does not count marketing broadcasts (SingleSends)", async () => {
@@ -79,6 +121,18 @@ describe("transactional email quota", () => {
     await seedConversationWithMessages(["OUTBOUND", "OUTBOUND"]);
 
     expect(await getTodayEmailsAvailable()).toBe(3);
+  });
+
+  it("subtracts every recipient of multi-recipient outbound messages", async () => {
+    await db.emailSetting.create({ data: { maxEmailsPerDay: 10 } });
+    await seedConversationWithMessages(["OUTBOUND"], {
+      toAddresses: ["first@example.com", "second@example.com"],
+      ccAddresses: ["copy@example.com"],
+      bccAddresses: ["hidden@example.com"],
+    });
+
+    expect(await getEmailsSentToday()).toBe(4);
+    expect(await getTodayEmailsAvailable()).toBe(6);
   });
 
   it("treats an unset limit as unlimited", async () => {

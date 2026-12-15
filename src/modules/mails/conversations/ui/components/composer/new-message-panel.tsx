@@ -17,6 +17,11 @@ import {
 
 import { type EmailAccountAllowed } from "@/modules/mails/accounts/types";
 
+import {
+  addRecipientTokens,
+  type RecipientFieldValue,
+} from "@/modules/mails/conversations/lib/recipient-address";
+
 import { useSendNewMessage } from "../../../hooks/use-send-new-message";
 import { signatureToHtml } from "../../../lib/format";
 import {
@@ -26,6 +31,7 @@ import {
 } from "./composer-attachments";
 import { createComposerExtensions } from "./composer-extensions";
 import { ComposerToolbar } from "./composer-toolbar";
+import { RecipientFields } from "./recipient-fields";
 
 interface NewMessagePanelProps {
   accounts: EmailAccountAllowed[];
@@ -45,7 +51,10 @@ export const NewMessagePanel = ({
   const [accountId, setAccountId] = useState(
     () => defaultAccountId ?? accounts[0]?.id ?? "",
   );
-  const [to, setTo] = useState("");
+  const [toField, setToField] = useState<RecipientFieldValue>({
+    addresses: [],
+    input: "",
+  });
   const [subject, setSubject] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
 
@@ -81,7 +90,18 @@ export const NewMessagePanel = ({
       toast.error("Select an account to send from");
       return;
     }
-    if (!to.trim()) {
+
+    const committed = addRecipientTokens(toField, [toField.input]);
+    if (committed.notices.length > 0) {
+      toast.error(committed.notices[0]);
+      return;
+    }
+    if (committed.value.input.trim() !== "") {
+      toast.error("Fix or remove the invalid email address in To");
+      return;
+    }
+    const to = committed.value.addresses;
+    if (to.length === 0) {
       toast.error("Enter a recipient");
       return;
     }
@@ -99,7 +119,9 @@ export const NewMessagePanel = ({
     sendNew.mutate(
       {
         emailAccountId: accountId,
-        to: to.trim(),
+        to,
+        cc: [],
+        bcc: [],
         subject: subject.trim(),
         bodyHtml: editor.getHTML(),
         attachments,
@@ -163,19 +185,11 @@ export const NewMessagePanel = ({
             </Select>
           </div>
 
-          <div className="flex items-center gap-2 border-t px-4 py-2">
-            <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">
-              To
-            </span>
-            <Input
-              type="email"
-              value={to}
-              onChange={(event) => setTo(event.target.value)}
-              placeholder="recipient@example.com"
-              className="h-8 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-              aria-label="To"
-            />
-          </div>
+          <RecipientFields
+            value={toField}
+            onChange={setToField}
+            disabled={sendNew.isPending}
+          />
 
           <div className="flex items-center gap-2 border-t px-4 py-2">
             <span className="w-14 shrink-0 text-xs font-medium text-muted-foreground">
