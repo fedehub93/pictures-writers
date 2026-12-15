@@ -16,6 +16,7 @@ import {
 import { pageRenderConfig } from "../render-config";
 
 import { declarations, readPuckBaseRules } from "./helpers/css-rules";
+import { installPuckBaseStyles } from "./helpers/puck-base-css";
 
 const PUCK: PuckContext = {
   renderDropZone: () => null,
@@ -136,6 +137,60 @@ describe("Text block", () => {
     expect(html).toContain("--pb-t:8px");
   });
 
+  it("paints authored decoration on the div root", () => {
+    const html = renderText({
+      text: "Decorated",
+      decoration: {
+        desktop: {
+          backgroundColor: "var(--accent)",
+          borderTopWidth: "1px",
+          borderStyle: "solid",
+          borderColor: "var(--accent-foreground)",
+          borderTopLeftRadius: "6px",
+          opacity: "0.9",
+        },
+        tablet: { backgroundColor: "var(--primary)" },
+        mobile: { opacity: "0.5" },
+      },
+    });
+
+    expect(html).toContain(
+      '<div class="block puck-dim puck-typo puck-block-root puck-rich-text puck-deco"',
+    );
+    expect(html).toContain("--bgc-d:var(--accent)");
+    expect(html).toContain("--btw-d:1px");
+    expect(html).toContain("--bs-d:solid");
+    expect(html).toContain("--bc-d:var(--accent-foreground)");
+    expect(html).toContain("--rtl-d:6px");
+    expect(html).toContain("--op-d:0.9");
+    expect(html).toContain("--bgc-t:var(--primary)");
+    expect(html).toContain("--op-m:0.5");
+  });
+
+  it("drops a reset decoration property and the decoration class when nothing remains", () => {
+    const propertyReset = renderText({
+      text: "Decorated",
+      decoration: {
+        desktop: { backgroundColor: "#101010", opacity: undefined },
+        mobile: { opacity: "0.5" },
+      },
+    });
+
+    expect(propertyReset).toContain("--bgc-d:#101010");
+    expect(propertyReset).not.toContain("--op-d");
+    expect(propertyReset).not.toContain("--bgc-m");
+    expect(propertyReset).toContain("--op-m:0.5");
+
+    const cleared = renderText({
+      text: "Decorated",
+      decoration: { desktop: { backgroundColor: undefined } },
+    });
+
+    expect(cleared).toBe(
+      '<div class="block puck-dim puck-typo puck-block-root puck-rich-text">Decorated</div>',
+    );
+  });
+
   it("leaves the default look untouched when no typography is configured", () => {
     const html = renderText({ text: "Default" });
 
@@ -180,13 +235,18 @@ describe("Text block", () => {
     );
   });
 
-  it("exposes the shared rich text field, size, spacing and typography", () => {
+  it("exposes the shared rich text field, size, spacing, typography and decoration", () => {
     const fields = config.components.Text.fields ?? {};
+    const keys = Object.keys(fields);
 
     expect(fields).toHaveProperty("text");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
     expect(fields).toHaveProperty("typography");
+    expect(fields).toHaveProperty("decoration");
+    expect(keys.indexOf("typography")).toBeLessThan(
+      keys.indexOf("decoration"),
+    );
     expect(fields).not.toHaveProperty("align");
     expect(fields).not.toHaveProperty("color");
     expect(fields.text).toBe(richTextFields.text);
@@ -225,6 +285,39 @@ describe("rich text container stylesheet", () => {
 
     throw new Error(`${selector} has no ${property} in puck-base.css`);
   };
+
+  it("paints decoration on the div root through .puck-deco", () => {
+    const cleanup = installPuckBaseStyles();
+    const host = document.createElement("div");
+
+    try {
+      host.innerHTML = renderText({
+        text: "Decorated",
+        decoration: {
+          desktop: {
+            backgroundColor: "rgb(16, 16, 16)",
+            opacity: "0.9",
+            borderTopWidth: "2px",
+            borderStyle: "solid",
+            borderColor: "rgb(0, 0, 0)",
+            borderTopLeftRadius: "8px",
+          },
+        },
+      });
+      document.body.append(host);
+
+      const root = host.querySelector("div") as HTMLElement;
+      const style = window.getComputedStyle(root);
+
+      expect(style.backgroundColor).toBe("rgb(16, 16, 16)");
+      expect(style.opacity).toBe("0.9");
+      expect(style.borderTopWidth).toBe("2px");
+      expect(style.borderTopLeftRadius).toBe("8px");
+    } finally {
+      host.remove();
+      cleanup();
+    }
+  });
 
   it("restores the list markers Tailwind's preflight removes", () => {
     expect(declaration(".puck-rich-text ul", "list-style-type")).toBe("disc");

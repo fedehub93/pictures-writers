@@ -1,6 +1,7 @@
 import type { PuckComponent } from "@puckeditor/core";
 
 import {
+  getDecorationVars,
   getSizeVars,
   getSpacingVars,
   getTypographyVars,
@@ -24,19 +25,25 @@ export const renderTextBlock: PuckComponent<TextBlockProps> = ({
   size,
   spacing,
   typography,
+  decoration,
   puck,
 }) => {
+  const decorationVars = getDecorationVars(decoration);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
+    ...decorationVars,
   };
 
   return (
     <TextBlockUi
       text={text}
       styleVars={styleVars}
+      decorationClassName={
+        Object.keys(decorationVars).length > 0 ? "puck-deco" : undefined
+      }
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}

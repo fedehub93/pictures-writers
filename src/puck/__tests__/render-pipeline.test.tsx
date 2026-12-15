@@ -155,6 +155,9 @@ const SHARED_CASES: SharedCase[] = [
     props: {
       text: "Hello",
       typography: { desktop: { fontSize: "2rem", fontWeight: "700" } },
+      decoration: {
+        desktop: { backgroundColor: "var(--accent)", borderBottomWidth: "2px" },
+      },
     },
   },
   {
@@ -165,6 +168,10 @@ const SHARED_CASES: SharedCase[] = [
       typography: {
         desktop: { fontSize: "18px", textAlign: "center", color: "var(--primary)" },
         tablet: { fontSize: "16px" },
+      },
+      decoration: {
+        desktop: { backgroundColor: "var(--accent)" },
+        mobile: { opacity: "0.8" },
       },
     },
   },

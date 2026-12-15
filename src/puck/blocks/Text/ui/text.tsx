@@ -6,12 +6,14 @@ import { cn } from "@/shared/lib/utils";
 export const TextBlockUi = ({
   text,
   styleVars,
+  decorationClassName,
   layoutClassName,
   cssId,
   dragRef,
 }: {
   text?: ReactNode;
   styleVars: Record<string, string>;
+  decorationClassName?: string;
   layoutClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
@@ -28,6 +30,7 @@ export const TextBlockUi = ({
       ref={dragRef}
       className={cn(
         "block puck-dim puck-typo puck-block-root puck-rich-text",
+        decorationClassName,
         layoutClassName,
       )}
       style={styleVars}
