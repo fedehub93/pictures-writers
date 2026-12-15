@@ -2,6 +2,7 @@ import type { RichtextField } from "@puckeditor/core";
 import { Placeholder } from "@tiptap/extension-placeholder";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
 
+import { RichTextHighlightMark } from "./highlight";
 import { RichTextLinkMark } from "./link";
 
 /**
@@ -12,7 +13,12 @@ import { RichTextLinkMark } from "./link";
  * missing from the public config would make the canvas and the published page
  * disagree.
  */
-export const richTextExtensions = [TextStyle, Color, RichTextLinkMark];
+export const richTextExtensions = [
+  TextStyle,
+  Color,
+  RichTextHighlightMark,
+  RichTextLinkMark,
+];
 
 /**
  * One block's extension list: the shared schema plus its empty-state hint.

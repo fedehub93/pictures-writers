@@ -15,7 +15,12 @@ import { SegmentedControl } from "@/puck/components/segmented-control";
 import type { TypographyProps } from "../../index";
 
 import type { AlignType } from "../../types";
-import { FONT_SIZE_PRESETS } from "../../presets";
+import { FONT_SIZE_PRESETS, LINE_HEIGHT_PRESETS } from "../../presets";
+import {
+  getLocalLineHeightResolution,
+  getPairedLineHeight,
+  type LineHeightResolution,
+} from "../../line-height";
 
 const weightOptions = ["300", "400", "500", "600", "700", "800"];
 
@@ -33,6 +38,7 @@ const alignments: {
 interface TypographyViewProps {
   currentValues: Partial<TypographyProps>;
   renderValues: TypographyProps;
+  resolvedLineHeight?: LineHeightResolution;
   resetProp: (key: keyof TypographyProps) => void;
   onUpdate: (values: Partial<TypographyProps>) => void;
 }
@@ -40,23 +46,41 @@ interface TypographyViewProps {
 export const TypographyView = ({
   currentValues,
   renderValues,
+  resolvedLineHeight,
   resetProp,
   onUpdate,
 }: TypographyViewProps) => {
+  const localLineHeight = getLocalLineHeightResolution(currentValues);
+  const inheritedLineHeight = renderValues.lineHeight?.trim();
+  const fallbackPaired = getPairedLineHeight(renderValues.fontSize);
+  const fallbackLineHeight =
+    localLineHeight ??
+    (inheritedLineHeight
+      ? { value: inheritedLineHeight, source: "override" as const }
+      : fallbackPaired
+        ? { value: fallbackPaired, source: "paired" as const }
+        : undefined);
+  const lineHeight = resolvedLineHeight ?? fallbackLineHeight;
+  const lineHeightValue = lineHeight?.source === "override" ? lineHeight.value : "";
+  const lineHeightPlaceholder =
+    lineHeight?.source === "paired" ? `default (${lineHeight.value})` : "normal";
+
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 p-1">
       {/* --- FONT FAMILY --- */}
-      <SelectField
-        key="fontFamily"
-        name="fontFamily"
-        label="Font family"
-        placeholder="inherit"
-        options={["inherit"]}
-        currentValues={currentValues}
-        renderValues={renderValues}
-        resetProp={resetProp}
-        update={onUpdate}
-      />
+      <div className="col-span-2">
+        <SelectField
+          key="fontFamily"
+          name="fontFamily"
+          label="Font family"
+          placeholder="inherit"
+          options={["inherit"]}
+          currentValues={currentValues}
+          renderValues={renderValues}
+          resetProp={resetProp}
+          update={onUpdate}
+        />
+      </div>
 
       {/* --- FONT SIZE --- */}
       <div className="flex flex-col gap-y-1">
@@ -72,6 +96,25 @@ export const TypographyView = ({
           onChange={(newVal) => onUpdate({ fontSize: newVal ?? undefined })}
           placeholder="16"
           presets={FONT_SIZE_PRESETS}
+        />
+      </div>
+
+      {/* --- LINE HEIGHT --- */}
+      <div className="flex flex-col gap-y-1">
+        <PropHeader
+          name="lineHeight"
+          label="Line height"
+          isModified={currentValues.lineHeight !== undefined}
+          onReset={() => resetProp("lineHeight")}
+        />
+        <ValueUnitInput
+          name="lineHeight"
+          value={lineHeightValue}
+          onChange={(newVal) => onUpdate({ lineHeight: newVal || undefined })}
+          placeholder={lineHeightPlaceholder}
+          defaultUnit="-"
+          allowedKeywords={["normal"]}
+          presets={LINE_HEIGHT_PRESETS}
         />
       </div>
 

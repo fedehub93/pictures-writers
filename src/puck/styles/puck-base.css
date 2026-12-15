@@ -297,6 +297,28 @@
   content: none;
 }
 
+/* --- 2c. INLINE HIGHLIGHT ---
+   The stored mark carries only its semantic colour. Geometry belongs to the
+   installation theme: the two variables fall back to the legacy highlight's
+   `p-1` padding and `rounded-md` radius (`calc(0.5rem - 2px)`) so the default
+   look matches the hero phrase before a formal theme exists.
+   `box-decoration-break: clone` keeps padding and radius on every line of a
+   wrapped highlight. */
+.puck-rich-text mark {
+  padding: var(--highlight-padding, 0.25rem);
+  border-radius: var(--highlight-radius, calc(0.5rem - 2px));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .puck-rich-text mark {
+    background-color: Mark !important;
+    color: MarkText !important;
+  }
+}
+
 /* --- 3. NAVIGATION ---
    Dedicated variables for the NavbarBlock. They are kept apart from `--fs-*`
    and `--rgap-*` because `.puck-typo` / `.puck-layout` reset those on their own

@@ -97,6 +97,7 @@ folder.
 | [0045](./0045-block-starting-look-is-a-class-of-style-variables.md) | A block's starting look is a class of Style variables, not an inline copy per instance | accepted; partially supersedes [0043](./0043-button-variant-is-data-not-a-class.md) |
 | [0046](./0046-one-layout-block.md) | One layout block: a container's display mode is a property, not a block type | accepted |
 | [0047](./0047-panel-controls-carry-their-own-fill.md) | The properties panel's controls carry their own fill instead of inheriting the surface | accepted |
+| [0053](./0053-inline-highlight-and-paired-line-height.md) | Semantic inline highlight with theme-resolved geometry, and a paired line-height default derived at render | accepted |
 
 ## Platform, integrations and tenancy
 

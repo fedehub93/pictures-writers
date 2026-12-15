@@ -9,6 +9,7 @@ export const HeadingBlockUi = ({
   text,
   level,
   styleVars,
+  decorationClassName,
   layoutClassName,
   cssId,
   dragRef,
@@ -16,6 +17,7 @@ export const HeadingBlockUi = ({
   text?: ReactNode;
   level?: HeadingLevel;
   styleVars: Record<string, string>;
+  decorationClassName?: string;
   layoutClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
@@ -37,6 +39,7 @@ export const HeadingBlockUi = ({
       // content's rhythm.
       className: cn(
         "block puck-dim puck-typo puck-block-root puck-rich-text",
+        decorationClassName,
         layoutClassName,
       ),
       style: styleVars,

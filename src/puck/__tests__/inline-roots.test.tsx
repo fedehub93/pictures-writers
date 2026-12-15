@@ -108,13 +108,19 @@ const INLINE_CASES: InlineCase[] = [
   },
   {
     name: "Text",
-    props: { text: "Hello" },
-    rootClasses: ["puck-dim", "puck-typo"],
+    props: {
+      text: "Hello",
+      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+    },
+    rootClasses: ["puck-dim", "puck-typo", "puck-deco"],
   },
   {
     name: "Heading",
-    props: { text: "Hello" },
-    rootClasses: ["puck-dim", "puck-typo"],
+    props: {
+      text: "Hello",
+      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+    },
+    rootClasses: ["puck-dim", "puck-typo", "puck-deco"],
   },
   {
     name: "Button",

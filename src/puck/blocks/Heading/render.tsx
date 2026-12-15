@@ -1,6 +1,7 @@
 import type { PuckComponent } from "@puckeditor/core";
 
 import {
+  getDecorationVars,
   getSizeVars,
   getSpacingVars,
   getTypographyVars,
@@ -25,13 +26,16 @@ export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
   size,
   spacing,
   typography,
+  decoration,
   puck,
 }) => {
+  const decorationVars = getDecorationVars(decoration);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
+    ...decorationVars,
   };
 
   return (
@@ -39,6 +43,9 @@ export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
       text={text}
       level={level}
       styleVars={styleVars}
+      decorationClassName={
+        Object.keys(decorationVars).length > 0 ? "puck-deco" : undefined
+      }
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}

@@ -155,6 +155,9 @@ const SHARED_CASES: SharedCase[] = [
     props: {
       text: "Hello",
       typography: { desktop: { fontSize: "2rem", fontWeight: "700" } },
+      decoration: {
+        desktop: { backgroundColor: "var(--accent)", borderBottomWidth: "2px" },
+      },
     },
   },
   {
@@ -165,6 +168,10 @@ const SHARED_CASES: SharedCase[] = [
       typography: {
         desktop: { fontSize: "18px", textAlign: "center", color: "var(--primary)" },
         tablet: { fontSize: "16px" },
+      },
+      decoration: {
+        desktop: { backgroundColor: "var(--accent)" },
+        mobile: { opacity: "0.8" },
       },
     },
   },
@@ -381,6 +388,23 @@ describe("consolidated Puck render pipeline", () => {
       expect(editorHtml).not.toContain("data-placeholder");
     },
   );
+
+  it("renders paired line-height defaults and overrides identically in both configs", () => {
+    const { editorHtml, publicHtml } = renderCase({
+      name: "Heading",
+      props: {
+        text: "Hello",
+        typography: {
+          desktop: { fontSize: "1.5rem" },
+          tablet: { fontSize: "3.75rem", lineHeight: "1.4" },
+        },
+      },
+    });
+
+    expect(editorHtml).toContain("--lh-d:1.333");
+    expect(editorHtml).toContain("--lh-t:1.4");
+    expect(publicHtml).toBe(editorHtml);
+  });
 
   it("renders a Button that caps its natural width identically in both configs", () => {
     // The Button's block base width must not be replaced by the implied fill in

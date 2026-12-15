@@ -17,6 +17,7 @@ import type { HeadingProps } from "../blocks/Heading/types";
 import { config } from "../config";
 
 import { declarations, readPuckBaseRules } from "./helpers/css-rules";
+import { installPuckBaseStyles } from "./helpers/puck-base-css";
 
 const PUCK: PuckContext = {
   renderDropZone: () => null,
@@ -114,6 +115,61 @@ describe("Heading block", () => {
     expect(html).toContain("--w-d:100%");
     expect(html).toContain("--mt-d:12px");
     expect(html).toContain("--fs-d:2rem");
+  });
+
+  it("paints authored decoration on the heading root", () => {
+    const html = renderHeading({
+      text: "Title",
+      level: "h3",
+      decoration: {
+        desktop: {
+          backgroundColor: "var(--accent)",
+          borderBottomWidth: "2px",
+          borderStyle: "solid",
+          borderColor: "var(--accent-foreground)",
+          borderBottomLeftRadius: "8px",
+          opacity: "0.9",
+        },
+        tablet: { backgroundColor: "var(--primary)" },
+        mobile: { borderBottomWidth: "1px" },
+      },
+    });
+
+    expect(html).toContain(
+      '<h3 class="block puck-dim puck-typo puck-block-root puck-rich-text puck-deco"',
+    );
+    expect(html).toContain("--bgc-d:var(--accent)");
+    expect(html).toContain("--bbw-d:2px");
+    expect(html).toContain("--bs-d:solid");
+    expect(html).toContain("--bc-d:var(--accent-foreground)");
+    expect(html).toContain("--rbl-d:8px");
+    expect(html).toContain("--op-d:0.9");
+    expect(html).toContain("--bgc-t:var(--primary)");
+    expect(html).toContain("--bbw-m:1px");
+  });
+
+  it("drops a reset decoration property and the decoration class when nothing remains", () => {
+    const propertyReset = renderHeading({
+      text: "Title",
+      decoration: {
+        desktop: { backgroundColor: "#101010", opacity: undefined },
+        mobile: { opacity: "0.5" },
+      },
+    });
+
+    expect(propertyReset).toContain("--bgc-d:#101010");
+    expect(propertyReset).not.toContain("--op-d");
+    expect(propertyReset).not.toContain("--bgc-m");
+    expect(propertyReset).toContain("--op-m:0.5");
+
+    const cleared = renderHeading({
+      text: "Title",
+      decoration: { desktop: { backgroundColor: undefined } },
+    });
+
+    expect(cleared).toBe(
+      `<${HEADING_DEFAULT_LEVEL} class="block puck-dim puck-typo puck-block-root puck-rich-text">Title</${HEADING_DEFAULT_LEVEL}>`,
+    );
   });
 
   it("leaves the default render otherwise unchanged", () => {
@@ -251,6 +307,7 @@ describe("Heading block", () => {
       "size",
       "spacing",
       "typography",
+      "decoration",
     ]);
   });
 });
@@ -272,6 +329,40 @@ describe("rich text container stylesheet", () => {
     expect(
       declarations(ruleFor(".puck-rich-text p + p")).get("margin-top"),
     ).toBe("1em");
+  });
+
+  it("paints decoration on the heading root through .puck-deco", () => {
+    const cleanup = installPuckBaseStyles();
+    const host = document.createElement("div");
+
+    try {
+      host.innerHTML = renderHeading({
+        text: "Title",
+        level: "h3",
+        decoration: {
+          desktop: {
+            backgroundColor: "rgb(16, 16, 16)",
+            opacity: "0.9",
+            borderTopWidth: "2px",
+            borderStyle: "solid",
+            borderColor: "rgb(0, 0, 0)",
+            borderTopLeftRadius: "8px",
+          },
+        },
+      });
+      document.body.append(host);
+
+      const root = host.querySelector("h3") as HTMLElement;
+      const style = window.getComputedStyle(root);
+
+      expect(style.backgroundColor).toBe("rgb(16, 16, 16)");
+      expect(style.opacity).toBe("0.9");
+      expect(style.borderTopWidth).toBe("2px");
+      expect(style.borderTopLeftRadius).toBe("8px");
+    } finally {
+      host.remove();
+      cleanup();
+    }
   });
 
   it("zeroes the outer margin of the first and last child", () => {

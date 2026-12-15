@@ -206,4 +206,146 @@ describe("ColorPickerPopover", () => {
       "true",
     );
   });
+
+  it("shares the panel between the text-colour and highlight controls", async () => {
+    const editor = createEditor();
+    const container = createPortalHost();
+
+    mount(
+      <>
+        <ColorPickerPopover editor={editor} container={container} />
+        <ColorPickerPopover
+          editor={editor}
+          container={container}
+          property="highlight"
+        />
+      </>,
+    );
+
+    expect(findButton(document, "Text color")).not.toBe(
+      findButton(document, "Highlight color"),
+    );
+
+    await click(findButton(document, "Highlight color"));
+
+    expect(container.textContent).toContain("Tema");
+    expect(container.textContent).toContain("Palette");
+    expect(container.querySelector('[aria-label="Custom color"]')).not.toBeNull();
+    expect(container.textContent).toContain("Rimuovi colore");
+  });
+
+  it("shows and changes an existing highlight from the highlight panel", async () => {
+    const editor = createEditor(
+      '<p><mark style="background-color: #ef4444">Scopri il Laboratorio</mark></p>',
+    );
+    const container = createPortalHost();
+    editor.commands.setTextSelection({ from: 1, to: 7 });
+
+    mount(
+      <ColorPickerPopover
+        editor={editor}
+        container={container}
+        property="highlight"
+      />,
+    );
+
+    await click(findButton(document, "Highlight color"));
+
+    expect(findButton(container, "#ef4444").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+
+    await click(findButton(container, "#3b82f6"));
+
+    expect(editor.getAttributes("highlight").color).toBe("#3b82f6");
+    expect(findButton(container, "#3b82f6").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("applies a theme token to the highlight and portals its panel", async () => {
+    const editor = createEditor();
+    const container = createPortalHost();
+    editor.commands.setTextSelection({ from: 1, to: 7 });
+
+    mount(
+      <ColorPickerPopover
+        editor={editor}
+        container={container}
+        property="highlight"
+      />,
+    );
+
+    await click(findButton(document, "Highlight color"));
+    expect(container.textContent).toContain("Rimuovi colore");
+
+    await click(findButton(container, "Primary"));
+
+    expect(editor.getAttributes("highlight").color).toBe("var(--primary)");
+    expect(findButton(container, "Primary").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+  });
+
+  it("writes a custom literal colour on the highlight", async () => {
+    const editor = createEditor();
+    const container = createPortalHost();
+    editor.commands.setTextSelection({ from: 1, to: 7 });
+
+    mount(
+      <ColorPickerPopover
+        editor={editor}
+        container={container}
+        property="highlight"
+      />,
+    );
+
+    await click(findButton(document, "Highlight color"));
+
+    const input = container.querySelector<HTMLInputElement>(
+      'input[aria-label="Custom color"]',
+    );
+
+    if (!input) throw new Error("Custom color input not found");
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set;
+      setter?.call(input, "#123456");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    expect(editor.getAttributes("highlight").color).toBe("#123456");
+  });
+
+  it("resets only the highlight, keeping text colour, links and other marks", async () => {
+    const editor = createEditor(
+      '<p><a href="https://example.com/lab"><strong><em><u>Scopri</u></em></strong></a></p>',
+    );
+    const container = createPortalHost();
+    editor.commands.setTextSelection({ from: 1, to: 7 });
+    editor.commands.setColor("var(--primary)");
+    editor.commands.setHighlight({ color: "var(--accent)" });
+
+    mount(
+      <ColorPickerPopover
+        editor={editor}
+        container={container}
+        property="highlight"
+      />,
+    );
+
+    await click(findButton(document, "Highlight color"));
+    await clickPanelButton(container, "Rimuovi colore");
+
+    expect(editor.isActive("highlight")).toBe(false);
+    expect(editor.getAttributes("textStyle").color).toBe("var(--primary)");
+    expect(editor.isActive("link")).toBe(true);
+    expect(editor.isActive("bold")).toBe(true);
+    expect(editor.isActive("italic")).toBe(true);
+    expect(editor.isActive("underline")).toBe(true);
+  });
 });

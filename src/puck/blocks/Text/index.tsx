@@ -4,6 +4,7 @@ import { richTextFields } from "@/puck/fields/rich-text";
 import { SizeField } from "@/puck/fields/size";
 import { SpacingField } from "@/puck/fields/spacing";
 import { TypographyField } from "@/puck/fields/typography";
+import { DecorationField } from "@/puck/fields/decoration";
 import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
 
 import { TEXT_DEFAULT_PROPS } from "../defaults";
@@ -23,6 +24,7 @@ export const Text: ComponentConfig<TextBlockProps> = {
     size: SizeField,
     spacing: SpacingField,
     typography: TypographyField,
+    decoration: DecorationField,
   },
   defaultProps: TEXT_DEFAULT_PROPS,
   render: renderTextBlock,
