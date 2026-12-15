@@ -159,8 +159,11 @@ only pin structurally; a failed step means the upgrade is not acceptable yet. Op
 - [ ] `Esc` leaves the mode: toolbar unmounted, block still selected, focus on the block root,
       selection collapsed; a second `Esc` deselects. A click on another block or on the page
       background also leaves the mode, and only one block is ever in it.
-- [ ] The sidebar shows `Level`, `Layout`, `Size`, `Spacing` and `Typography` for the Heading, and
-      `Layout`, `Size`, `Spacing`, `Typography` for the Text — no text field.
+- [ ] The sidebar shows `Layout`, `Size`, `Spacing`, `Typography` and `Decoration` for both
+      Heading and Text, plus `Level` on the Heading — no text field.
+- [ ] The Typography panel offers `Line height`: choosing a font-size preset shows its paired
+      default as the placeholder when no override is set, a named override writes an explicit value
+      and reset returns to the paired default.
 - [ ] Bold, italic and underline apply from the toolbar and survive a click outside the text.
 - [ ] The link panel opens inside `#preview-frame`, applies an href, removes it, opens the href
       in a new tab, and writes `target="_blank"` plus `rel="noopener noreferrer"` only when

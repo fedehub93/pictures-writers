@@ -614,6 +614,14 @@ _Avoid_: heading tag, title level, H-select.
 The CSS custom property that carries one style value of a block at one Breakpoint and State, named `<prop>-[<state>-]<breakpoint>` — `--bgc-d` is the desktop background of the base state, `--bgc-h-d` the hover one. A value the author writes is written inline on the Block root; the look a block starts from — its Variant and its base box — is declared by the block's own class. Inline outranks the class, which is what makes an authored value win. The values cascade desktop → tablet → mobile through the stylesheet's fallback chain.
 _Avoid_: style token, theme variable, class.
 
+**Inline highlight**:
+A semantic emphasis applied to a run of text inside a block's Content field that gives that run its own background colour, distinct from the block-level decoration that paints the whole Block root. The document records that the run is highlighted and its colour; the Installation's theme decides the highlight's shape, so the same stored text takes each Installation's visual identity without being rewritten.
+_Avoid_: text background when the block-level decoration is meant, selection colour, highlight class.
+
+**Paired line-height default**:
+The line height that belongs to a font-size preset and applies automatically when the author has not chosen a line height of their own. It is not stored in the document: changing the font-size preset changes it, and resetting the line height returns to it, while only an explicit override is kept. A custom font size has no paired default.
+_Avoid_: automatic line height, computed leading, stored default, second override.
+
 **Variant**:
 A named starting point for a block's style — for the Button, primary, secondary, outline or ghost. The document stores the name; the look is a class on the Block root that declares the Variant's Style variables from the desktop rung — the ladder carries them to every Breakpoint — and in the States the Variant dictates, so no value is repeated per instance and an authored value still wins. It is data — one prop — and the class only carries its values.
 _Avoid_: preset (a suggested value inside a unit input), theme, skin, type.
