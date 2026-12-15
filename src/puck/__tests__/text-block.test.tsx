@@ -78,6 +78,25 @@ async function renderPublicText(text: string) {
   return richText.innerHTML;
 }
 
+describe("public rich text highlight", () => {
+  it("renders the stored semantic mark with its inline background colour", async () => {
+    const html = await renderPublicText(
+      '<p><mark style="background-color: var(--accent)">La nostra missione</mark></p>',
+    );
+
+    const mark = document.createElement("div");
+    mark.innerHTML = html;
+    const highlighted = mark.querySelector("mark");
+
+    expect(highlighted).not.toBeNull();
+    expect(highlighted?.getAttribute("style")).toContain(
+      "background-color: var(--accent)",
+    );
+    expect(highlighted?.textContent).toBe("La nostra missione");
+    expect(highlighted?.getAttribute("data-highlight-variant")).toBeNull();
+  });
+});
+
 describe("Text block", () => {
   it("renders a div root with the rich text container classes", () => {
     const html = renderText({ text: "Hello" });

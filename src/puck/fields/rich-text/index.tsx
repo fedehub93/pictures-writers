@@ -37,6 +37,11 @@ const LinkAndColorControls = ({ editor }: { editor: Editor }) => {
     <RichTextMenu.Group>
       <LinkPickerPopover editor={editor} container={container} />
       <ColorPickerPopover editor={editor} container={container} />
+      <ColorPickerPopover
+        editor={editor}
+        container={container}
+        property="highlight"
+      />
     </RichTextMenu.Group>
   );
 };

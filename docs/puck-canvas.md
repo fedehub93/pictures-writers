@@ -87,8 +87,8 @@ Inside the mode the editor is Puck's, not ours. It holds the caret and Puck sets
 `currentRichText`, which mounts `renderInlineMenu` in the block's **action bar**, anchored to the
 block's top-right, for as long as the field has focus. There is no menu anchored to the
 selection — a word-level bubble is the evolution ADR-0041 records, not this implementation.
-`Heading`'s toolbar is bold, italic, underline plus link and colour; `Text` adds
-`HeadingSelect` and `ListSelect`. Each block's allowed extensions live in `presets.ts` and are
+`Heading`'s toolbar is bold, italic, underline plus link, text colour and highlight colour;
+`Text` adds `HeadingSelect` and `ListSelect`. Each block's allowed extensions live in `presets.ts` and are
 imported by the public render config too, so a keyboard shortcut cannot produce markup the
 published page resolves differently.
 
@@ -113,9 +113,9 @@ The editor is a descendant of the block root, never the root:
   It is the price of a real heading with inline editing; ADR-0041 records the trade-off.
 
 The toolbar is part of the action bar, which Puck portals into the canvas iframe. The link and
-colour panels must portal there too: `getRichTextMenuPortalContainer(editor)` returns the body
-of the editor's document, and both panels carry `data-puck-rte-menu`, the marker Puck checks on
-blur to keep the toolbar mounted while focus moves into a panel. A panel portalled into the
+both colour panels must portal there too: `getRichTextMenuPortalContainer(editor)` returns the
+body of the editor's document, and every panel carries `data-puck-rte-menu`, the marker Puck
+checks on blur to keep the toolbar mounted while focus moves into a panel. A panel portalled into the
 parent document opens at the wrong coordinates, outside the frame. Puck's own `HeadingSelect`
 and `ListSelect` menus are the exception: they portal into the editor window, but they are
 anchored to the action bar and therefore still land above it, so they do not need a container.
@@ -165,8 +165,9 @@ only pin structurally; a failed step means the upgrade is not acceptable yet. Op
 - [ ] The link panel opens inside `#preview-frame`, applies an href, removes it, opens the href
       in a new tab, and writes `target="_blank"` plus `rel="noopener noreferrer"` only when
       "Open in new tab" is checked.
-- [ ] The colour panel opens inside `#preview-frame`; a theme colour, a palette colour and a
-      custom colour apply to the selection, and "Remove colour" clears it.
+- [ ] The text-colour and highlight-colour panels open inside `#preview-frame`; a theme colour,
+      a palette colour and a custom colour apply to the selection, and "Remove colour" clears only
+      that property without disturbing the other colour, links or emphasis marks.
 - [ ] On the Text block, `HeadingSelect` turns a paragraph into H1–H6 and back; `ListSelect`
       produces a bulleted and a numbered list and turns it back into a paragraph.
 - [ ] `Ctrl+B`/`Ctrl+I`/`Ctrl+U` format the selection, while the shortcuts for strike, code,

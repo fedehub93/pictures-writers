@@ -4,7 +4,7 @@ import "client-only";
 
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { PaletteIcon } from "lucide-react";
+import { HighlighterIcon, PaletteIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -12,6 +12,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 
 import { PALETTE_COLORS, THEME_COLORS } from "@/puck/constants";
+
+type ColorPickerProperty = "textColor" | "highlight";
 
 type ColorPickerPopoverProps = {
   editor: Editor;
@@ -21,57 +23,81 @@ type ColorPickerPopoverProps = {
    * editor window.
    */
   container: HTMLElement | null;
+  /**
+   * Which inline colour property the panel reads, writes and clears.
+   * Defaults to the text colour so existing callers keep working.
+   */
+  property?: ColorPickerProperty;
 };
 
-// 1. Creiamo un componente riutilizzabile per il Popover
+const PROPERTY_CONFIG = {
+  textColor: {
+    label: "Text color",
+    Icon: PaletteIcon,
+    read: (editor: Editor) => editor.getAttributes("textStyle").color,
+    apply: (editor: Editor, color: string) =>
+      editor.chain().focus().setColor(color).run(),
+    reset: (editor: Editor) => editor.chain().focus().unsetColor().run(),
+  },
+  highlight: {
+    label: "Highlight color",
+    Icon: HighlighterIcon,
+    read: (editor: Editor) => editor.getAttributes("highlight").color,
+    apply: (editor: Editor, color: string) =>
+      editor.chain().focus().setHighlight({ color }).run(),
+    reset: (editor: Editor) => editor.chain().focus().unsetHighlight().run(),
+  },
+} as const;
+
 export const ColorPickerPopover = ({
   editor,
   container,
+  property = "textColor",
 }: ColorPickerPopoverProps) => {
-  // 1. Trasforma currentColor in uno stato React
-  const [currentColor, setCurrentColor] = useState(
-    editor.getAttributes("textStyle").color,
-  );
+  const config = PROPERTY_CONFIG[property];
 
-  // 2. Ascolta i cambiamenti dell'editor di Tiptap
+  // Tiptap attributes are not React state: mirror the active colour so the
+  // panel can highlight the selected swatch.
+  const [currentColor, setCurrentColor] = useState(() => config.read(editor));
+
   useEffect(() => {
     const handleUpdate = () => {
-      setCurrentColor(editor.getAttributes("textStyle").color);
+      setCurrentColor(config.read(editor));
     };
 
-    // Tiptap emette 'transaction' per ogni modifica (testo, stile, formattazione)
-    // ed emette 'selectionUpdate' quando il cursore si sposta
+    // Tiptap emits 'transaction' for every change and 'selectionUpdate' when
+    // the cursor moves.
     editor.on("transaction", handleUpdate);
     editor.on("selectionUpdate", handleUpdate);
 
-    // Sincronizza al mount
     handleUpdate();
 
-    // Pulizia degli event listener
     return () => {
       editor.off("transaction", handleUpdate);
       editor.off("selectionUpdate", handleUpdate);
     };
-  }, [editor]);
+  }, [config, editor]);
 
   const handleSetColor = (color: string) => {
-    editor.chain().focus().setColor(color).run();
+    config.apply(editor, color);
   };
   const handleResetColor = () => {
-    editor.chain().focus().unsetColor().run();
+    config.reset(editor);
   };
+
+  const Icon = config.Icon;
 
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           type="button"
-          aria-label="Text color"
-          title="Text color"
+          aria-label={config.label}
+          title={config.label}
           className="flex items-center justify-center h-7 hover:bg-(--puck-color-grey-10) p-0 rounded transition-colors hover:text-(--puck-color-azure-04)"
           variant="ghost"
         >
-          <PaletteIcon className="size-4" />
+          <Icon className="size-4" />
         </Button>
       </PopoverTrigger>
 
@@ -79,8 +105,8 @@ export const ColorPickerPopover = ({
         onOpenAutoFocus={(event) => event.preventDefault()}
         className="w-56 p-3 space-y-4"
         container={container}
-        // Vedi LinkPickerPopover: il pannello è portato fuori dalla toolbar,
-        // quindi deve portare lui il marcatore che Puck usa per il blur.
+        // See LinkPickerPopover: the panel is portaled outside the toolbar, so
+        // it carries the marker Puck reads to keep it mounted on blur.
         data-puck-rte-menu
       >
         {/* RIGA 1: Colori del Tema */}
