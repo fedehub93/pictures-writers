@@ -13,6 +13,17 @@ type StyleBaseFieldRenderProps = Parameters<
 >[0];
 type GroupFieldRenderProps = Parameters<CustomFieldRender<unknown>>[0];
 
+/**
+ * Extra props the adapter hands each group render so a state-capable group can
+ * see the full style tree (base + sparse state overrides) and write it back in
+ * one change. Plain base-only groups simply ignore them.
+ */
+export type StyleGroupFieldContextProps = {
+  groupKey?: StyleBaseGroupKey;
+  styles?: PuckStyles;
+  onStylesChange?: (styles: PuckStyles) => void;
+};
+
 export type StyleBaseGroup = {
   key: StyleBaseGroupKey;
   /** The existing group field, owning its accordion and controls. */
@@ -53,7 +64,7 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
         {groups.map((group) => {
           const groupField = group.field as CustomField<unknown>;
           const GroupComponent = groupField.render as unknown as ComponentType<
-            GroupFieldRenderProps
+            GroupFieldRenderProps & StyleGroupFieldContextProps
           >;
           const groupValue = base[group.key];
 
@@ -68,6 +79,9 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
                   updateGroup(group.key, nextValue as unknown)
                 }
                 readOnly={readOnly}
+                groupKey={group.key}
+                styles={styles}
+                onStylesChange={(nextStyles) => onChange(nextStyles)}
               />
             </Fragment>
           );

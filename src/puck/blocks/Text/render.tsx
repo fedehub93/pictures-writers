@@ -10,6 +10,7 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 
 import type { TextBlockProps } from "./types";
 import { TextBlockUi } from "./ui/text";
@@ -27,7 +28,10 @@ export const renderTextBlock: PuckComponent<TextBlockProps> = ({
 }) => {
   const { layout, size, spacing, typography, decoration } =
     resolveStyleGroups(styles);
-  const decorationVars = getDecorationVars(decoration);
+  const decorationVars = {
+    ...getDecorationVars(decoration),
+    ...resolveDecorationStateStyle(styles).vars,
+  };
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

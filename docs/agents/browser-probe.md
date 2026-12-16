@@ -125,6 +125,7 @@ exits `1` with `step N (action): …`.
 | --- | --- | --- |
 | `click` | `target`, optional `text`, `button`, `modifiers` | the matched tag and text |
 | `doubleClick` | `target`, optional `text`, `button`, `modifiers` | the matched tag, the `dblclick` that fired, and where the caret landed |
+| `hover` | `target`, optional `text` | the matched tag after the pointer moves to its centre; read `getComputedStyle` in an `evaluate` step to verify the hover state |
 | `drag` | `target` (or `x`/`y` canvas coordinates), optional `text`, `dx`, `dy` | `from` (canvas point, screen point, element under it), `to` (canvas), `distance`, `scale` |
 | `focus` | optional `target` (default `.ProseMirror`), `attempts` | `{ attempts, focused, tag }` |
 | `type` | `text` | — (types at the caret, via `Input.insertText`) |

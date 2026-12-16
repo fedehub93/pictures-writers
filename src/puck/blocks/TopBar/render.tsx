@@ -14,6 +14,7 @@ import {
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -98,6 +99,7 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
     ...getSizeVars(size ?? TOP_BAR_DEFAULT_SIZE),
     ...getSpacingVars(spacing ?? TOP_BAR_DEFAULT_SPACING),
     ...getDecorationVars(decoration ?? TOP_BAR_DEFAULT_DECORATION),
+    ...resolveDecorationStateStyle(styles).vars,
   };
 
   return (

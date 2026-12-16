@@ -12,6 +12,7 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 import { normalizeLatestPostsLimit } from "@/modules/blog/posts/lib/latest-posts";
 
 import { LATEST_POSTS_DEFAULT_CONTENT } from "./defaults";
@@ -84,6 +85,7 @@ export const renderLatestPostsBlock = ({
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
     ...getDecorationVars(decoration),
+    ...resolveDecorationStateStyle(styles).vars,
   };
 
   return (

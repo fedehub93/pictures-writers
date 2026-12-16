@@ -17,6 +17,7 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 
 import { REVIEWS_DEFAULT_CONTENT } from "./defaults";
 import type { PublishedReview, ReviewsBlockProps, ReviewsContent } from "./types";
@@ -77,6 +78,7 @@ export const renderReviewsBlock = ({
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
     ...getDecorationVars(decoration),
+    ...resolveDecorationStateStyle(styles).vars,
   };
 
   return (

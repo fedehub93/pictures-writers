@@ -49,7 +49,24 @@ const PROBE_PUCK_DATA: PrismaJson.PuckData = {
     },
     {
       type: "Text",
-      props: { id: "probe-text", text: PROBE_PARAGRAPH_TEXT },
+      props: {
+        id: "probe-text",
+        text: PROBE_PARAGRAPH_TEXT,
+        styles: {
+          base: {
+            layout: { cssId: "probe-hover" },
+            decoration: { desktop: { backgroundColor: "#ff0000" } },
+          },
+          states: {
+            hover: {
+              decoration: {
+                values: { desktop: { backgroundColor: "#00ff00" } },
+                transitionDuration: 0.5,
+              },
+            },
+          },
+        },
+      },
     },
   ],
   zones: {},

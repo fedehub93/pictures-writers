@@ -604,11 +604,13 @@ describe("Button variant stylesheet", () => {
       "--bgc-d": "var(--primary)",
       "--bc-d": "var(--primary)",
       "--tc-d": "var(--primary-foreground)",
+      "--bgc-h-d": "color-mix(in srgb, var(--bgc-d) 85%, var(--foreground))",
     },
     secondary: {
       "--bgc-d": "var(--secondary)",
       "--bc-d": "var(--secondary)",
       "--tc-d": "var(--secondary-foreground)",
+      "--bgc-h-d": "color-mix(in srgb, var(--bgc-d) 85%, var(--foreground))",
     },
     outline: {
       "--bgc-d": "transparent",

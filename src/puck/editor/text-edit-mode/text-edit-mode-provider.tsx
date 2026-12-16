@@ -2,9 +2,11 @@
 
 import "client-only";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { createUsePuck, type Config } from "@puckeditor/core";
+
+import { useEditorStore } from "@/puck/editor/store/use-editor-store";
 
 import { TextEditSelectionContext } from "./selection-bridge";
 import { useTextEditLifecycle } from "./use-text-edit-lifecycle";
@@ -33,6 +35,13 @@ export function TextEditModeProvider({ children }: { children: ReactNode }) {
     data,
     dispatch,
   });
+
+  // A Hover preview belongs to the block that selected it. Moving the selection
+  // or entering the read-only preview clears it so no other block, and no
+  // preview surface, inherits a stale state marker.
+  useEffect(() => {
+    useEditorStore.getState().clearStyleStatePreview();
+  }, [selectedBlockId, previewMode]);
 
   return (
     <TextEditSelectionContext.Provider value={selection}>

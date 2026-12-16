@@ -52,6 +52,24 @@ The published page has no editor attributes and no wrapper. `data-text-editing` 
 attribute: it names the one block in text editing mode and is written only in the canvas, so at
 rest a text block's markup is the page's.
 
+## Style state preview
+
+Decoration Hover is authored under `styles.states.hover.decoration` and the
+saved state Style variables (`--bgc-h-d`, ...) are emitted on the block root in
+both the canvas and the public page. Only the selected block's root previews a
+state in the editor: the style-state preview gate (`src/puck/editor/style-state/`)
+subscribes to the editor store and writes `data-puck-state="hover"` on that root
+imperatively, from outside React, so selecting Hover never saves or re-renders a
+document change. The field only changes the session store's preview state.
+
+`puck-base.css` reads the published state from
+`.puck-deco:not([data-puck-component]):not(span.puck-button):hover` and the
+preview from `.puck-deco[data-puck-state="hover"]`. The attribute never exists on
+the published page, and the published selector does not match a canvas block or
+a target-less Button's text fallback. Blocks whose Decoration paints a child
+surface (Image) keep their base-only Decoration group instead of opting into
+root Hover.
+
 ## Inline text editing
 
 `Heading` and `Text` write their text on the block itself, not in the sidebar. Both mount the

@@ -17,6 +17,7 @@
  * Steps are an array of objects, run in order:
  *
  *   { "action": "click", "target": "h2", "text": "Probe heading" }
+ *   { "action": "hover", "target": "#probe-hover" }
  *   { "action": "doubleClick", "target": "h2", "text": "Probe heading" }
  *   { "action": "drag", "target": "h2", "dx": 0, "dy": 400 }
  *   { "action": "type", "text": "Hello" }
@@ -267,6 +268,22 @@ async function runSteps(session, steps, frame) {
             action: "click",
             target: { selector: step.target, text: step.text ?? null, tag: target.tag },
             clicked: true,
+          });
+          break;
+        }
+        case "hover": {
+          if (!step.target) throw new Error("hover needs a target");
+          const target = await session.hover({
+            selector: step.target,
+            text: step.text,
+            frame,
+          });
+          await session.wait(settle);
+          results.push({
+            index,
+            action: "hover",
+            target: { selector: step.target, text: step.text ?? null, tag: target.tag },
+            hovered: true,
           });
           break;
         }

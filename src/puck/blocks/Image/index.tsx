@@ -1,7 +1,7 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
 import { ImageField } from "@/puck/fields/image";
-import { decorationGroupField } from "@/puck/fields/decoration";
+import { decorationBaseGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -29,7 +29,9 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
       layout: displayOnlyLayoutGroupField,
       size: sizeGroupField,
       spacing: spacingGroupField,
-      decoration: decorationGroupField,
+      // Image paints Decoration on its <img> surface, not on the block root,
+      // so Hover stays out of its Decoration group until that surface is root.
+      decoration: decorationBaseGroupField,
     }),
   },
   render: renderImageBlock,

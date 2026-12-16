@@ -23,6 +23,20 @@ export type StyleBase = {
 export type StyleStateName = "hover";
 
 /**
+ * Typed registry of the supported CSS visual states. A new state starts here
+ * with its CSS selector, its Style-variable infix and its preview label; the
+ * panel never accepts a free-form selector.
+ */
+export const STYLE_STATES: Record<
+  StyleStateName,
+  { label: string; selector: string; infix: string }
+> = {
+  hover: { label: "Hover", selector: ":hover", infix: "h" },
+};
+
+export const STYLE_STATE_NAMES = Object.keys(STYLE_STATES) as StyleStateName[];
+
+/**
  * One state's override of an eligible group. Values are sparse: a missing
  * property or Breakpoint falls back to the base group. The transition
  * duration is group-local and not responsive.
@@ -37,6 +51,8 @@ export type StyleState = {
   decoration?: StyleStateGroup<DecorationProps>;
   typography?: StyleStateGroup<TypographyProps>;
 };
+
+export type StyleStateGroupKey = keyof StyleState;
 
 /**
  * Canonical Puck style tree stored on a block (and on a document root):
