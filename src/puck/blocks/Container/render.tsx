@@ -14,7 +14,10 @@ import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { SlotSurface } from "@/puck/components/slot-surface";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
-import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
+import {
+  resolveDecorationStateStyle,
+  resolveTypographyStateStyle,
+} from "@/puck/utils/style-state";
 
 import { CONTAINER_DEFAULT_LAYOUT } from "./defaults";
 import type { ContainerBlockProps } from "./types";
@@ -45,6 +48,7 @@ export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
     ...getTypographyVars(typography),
     ...getDecorationVars(decoration),
     ...resolveDecorationStateStyle(styles).vars,
+    ...resolveTypographyStateStyle(styles).vars,
   };
 
   return (

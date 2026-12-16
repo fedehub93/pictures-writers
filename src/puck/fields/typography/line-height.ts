@@ -38,17 +38,27 @@ export const getPairedLineHeight = (
   return PAIRED_LINE_HEIGHTS.get(value);
 };
 
-/**
- * What one breakpoint decides by itself: an explicit override wins over the
- * paired default of its font-size preset. Neither returns undefined, so the
- * wider breakpoint's resolution carries down the ladder.
- */
-export const getLocalLineHeightResolution = (
+const getExplicitLineHeightResolution = (
   props?: LineHeightProps,
 ): LineHeightResolution | undefined => {
   const override = props?.lineHeight?.trim();
 
   if (override) return { value: override, source: "override" };
+
+  return undefined;
+};
+
+/**
+ * What one breakpoint decides by itself: an explicit override wins over the
+ * paired default of its font-size preset. The wider breakpoint's resolution
+ * carries down the ladder when neither is present.
+ */
+export const getLocalLineHeightResolution = (
+  props?: LineHeightProps,
+): LineHeightResolution | undefined => {
+  const override = getExplicitLineHeightResolution(props);
+
+  if (override) return override;
 
   const paired = getPairedLineHeight(props?.fontSize);
 
@@ -61,16 +71,24 @@ export const getLocalLineHeightResolution = (
  * The resolution in effect at `viewport`, following the responsive ladder:
  * current override, current paired default, wider override, wider paired
  * default, then unset.
+ *
+ * A state resolves its own line height with `paired: false`: an unset Hover
+ * line height falls back to the base value, even when Hover changes the font
+ * size to a preset, rather than pairing a default the author did not author.
  */
 export const resolveLineHeightAt = (
   data: Partial<Record<Breakpoint, LineHeightProps>> | undefined,
   viewport: Breakpoint,
+  { paired = true }: { paired?: boolean } = {},
 ): LineHeightResolution | undefined => {
   let resolved: LineHeightResolution | undefined;
   const limit = BREAKPOINTS.indexOf(viewport);
 
   for (let index = 0; index <= limit; index += 1) {
-    const local = getLocalLineHeightResolution(data?.[BREAKPOINTS[index]]);
+    const props = data?.[BREAKPOINTS[index]];
+    const local = paired
+      ? getLocalLineHeightResolution(props)
+      : getExplicitLineHeightResolution(props);
 
     if (local) resolved = local;
   }

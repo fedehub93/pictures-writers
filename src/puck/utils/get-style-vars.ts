@@ -115,9 +115,15 @@ export const getSpacingVars = (data?: Responsive<SpacingProps>) => {
 
 /**
  * UTILITY: TYPOGRAPHY
+ *
+ * `infix` is empty for the base state and carries the State's own name for a
+ * stateful one: `h-` turns `--fs-d` into `--fs-h-d`.
  */
-
-export const getTypographyVars = (data?: Responsive<TypographyProps>) => {
+const collectTypographyVars = (
+  data: Responsive<TypographyProps> | undefined,
+  infix: string,
+  pairedLineHeight: boolean,
+) => {
   if (!data) return {};
   const vars: Record<string, string> = {};
 
@@ -127,26 +133,47 @@ export const getTypographyVars = (data?: Responsive<TypographyProps>) => {
     const s = getSuffix(bp);
 
     if (p.fontFamily && p.fontFamily !== "inherit")
-      vars[`--ff-${s}`] = p.fontFamily;
-    if (p.fontSize) vars[`--fs-${s}`] = p.fontSize;
+      vars[`--ff-${infix}${s}`] = p.fontFamily;
+    if (p.fontSize) vars[`--fs-${infix}${s}`] = p.fontSize;
 
     // Only a local decision is emitted. A breakpoint with neither an explicit
-    // override nor a font-size preset that pairs inherits the wider breakpoint
-    // through the stylesheet's line-height ladder.
-    const lineHeight = getLocalLineHeightResolution(p);
-    if (lineHeight) vars[`--lh-${s}`] = lineHeight.value;
+    // override nor (in the base state) a font-size preset that pairs inherits
+    // the wider breakpoint through the stylesheet's line-height ladder. A state
+    // never derives a paired default: an unset line height falls back to base.
+    const explicitLineHeight = p.lineHeight?.trim();
+    const lineHeight = pairedLineHeight
+      ? getLocalLineHeightResolution(p)
+      : explicitLineHeight
+        ? { value: explicitLineHeight }
+        : undefined;
+    if (lineHeight) vars[`--lh-${infix}${s}`] = lineHeight.value;
 
-    if (p.letterSpacing) vars[`--ls-${s}`] = p.letterSpacing;
-    if (p.textAlign) vars[`--ta-${s}`] = p.textAlign;
-    if (p.color) vars[`--tc-${s}`] = p.color;
+    if (p.letterSpacing) vars[`--ls-${infix}${s}`] = p.letterSpacing;
+    if (p.textAlign) vars[`--ta-${infix}${s}`] = p.textAlign;
+    if (p.color) vars[`--tc-${infix}${s}`] = p.color;
 
     if (p.fontWeight) {
-      vars[`--fw-${s}`] = p.fontWeight;
+      vars[`--fw-${infix}${s}`] = p.fontWeight;
     }
   }
 
   return vars;
 };
+
+export const getTypographyVars = (data?: Responsive<TypographyProps>) =>
+  collectTypographyVars(data, "", true);
+
+/**
+ * UTILITY: TYPOGRAPHY UNDER A STATE
+ *
+ * Same state-first naming contract as Decoration: `--fs-h-d` is the desktop
+ * font size under hover, and an unset state value emits no variable so the
+ * stylesheet falls back to the base Typography ladder.
+ */
+export const getTypographyStateVars = (
+  data: Responsive<TypographyProps> | undefined,
+  state: string,
+) => collectTypographyVars(data, `${state}-`, false);
 
 /**
  * The Decoration property list, emitted once for the base state and once per

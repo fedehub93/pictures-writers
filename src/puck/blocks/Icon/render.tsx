@@ -9,6 +9,7 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveTypographyStateStyle } from "@/puck/utils/style-state";
 
 import type { IconBlockProps } from "./types";
 import { IconBlockUi } from "./ui/icon";
@@ -31,6 +32,7 @@ export const renderIconBlock: PuckComponent<IconBlockProps> = ({
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
+    ...resolveTypographyStateStyle(styles).vars,
   };
 
   return (

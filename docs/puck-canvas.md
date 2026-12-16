@@ -54,19 +54,23 @@ rest a text block's markup is the page's.
 
 ## Style state preview
 
-Decoration Hover is authored under `styles.states.hover.decoration` and the
-saved state Style variables (`--bgc-h-d`, ...) are emitted on the block root in
-both the canvas and the public page. Only the selected block's root previews a
-state in the editor: the style-state preview gate (`src/puck/editor/style-state/`)
-subscribes to the editor store and writes `data-puck-state="hover"` on that root
-imperatively, from outside React, so selecting Hover never saves or re-renders a
-document change. The field only changes the session store's preview state.
+Decoration and Typography Hover are authored under
+`styles.states.hover.decoration` and `styles.states.hover.typography`, and the
+saved state Style variables (`--bgc-h-d`, `--fs-h-d`, ...) are emitted on the
+block root in both the canvas and the public page. Only the selected block's
+root previews a state in the editor: the style-state preview gate
+(`src/puck/editor/style-state/`) subscribes to the editor store and writes
+`data-puck-state="hover"` on that root imperatively, from outside React, so
+selecting Hover never saves or re-renders a document change. The field only
+changes the session store's preview state.
 
 `puck-base.css` reads the published state from
-`.puck-deco:not([data-puck-component]):not(span.puck-button):hover` and the
-preview from `.puck-deco[data-puck-state="hover"]`. The attribute never exists on
-the published page, and the published selector does not match a canvas block or
-a target-less Button's text fallback. Blocks whose Decoration paints a child
+`.puck-deco:not([data-puck-component]):not(span.puck-button):hover` and
+`.puck-typo:not([data-puck-component]):not(span.puck-button):hover`, and the
+preview from `.puck-deco[data-puck-state="hover"]` and
+`.puck-typo[data-puck-state="hover"]`. The attribute never exists on the
+published page, and the published selectors do not match a canvas block or a
+target-less Button's text fallback. Blocks whose Decoration paints a child
 surface (Image) keep their base-only Decoration group instead of opting into
 root Hover.
 

@@ -10,7 +10,10 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
-import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
+import {
+  resolveDecorationStateStyle,
+  resolveTypographyStateStyle,
+} from "@/puck/utils/style-state";
 
 import type { HeadingProps } from "./types";
 import { HeadingBlockUi } from "./ui/heading";
@@ -38,6 +41,7 @@ export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getTypographyVars(typography),
+    ...resolveTypographyStateStyle(styles).vars,
     ...decorationVars,
   };
 
