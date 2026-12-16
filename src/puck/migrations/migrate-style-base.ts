@@ -9,10 +9,9 @@
  * `decoration`). Known component types are never consulted, so an unknown block
  * with a stored style prop is migrated like any other.
  *
- * An existing `styles.base` group wins as a whole, matching the temporary
- * reader used before this migration: its legacy twin is removed because the
- * canonical value already supplied the visible style. Other keys under
- * `styles` — including state overrides — and every unrelated prop are
+ * An existing `styles.base` group wins as a whole: its legacy twin is removed
+ * because the canonical value already supplied the visible style. Other keys
+ * under `styles` — including state overrides — and every unrelated prop are
  * preserved.
  *
  * Running it twice is a no-op because a converted props object has no legacy

@@ -58,10 +58,10 @@ export const renderReviewsBlock = ({
   items,
   editing,
   puck,
-  ...styleProps
+  styles,
 }: ReviewsRenderProps): ReactNode => {
   const { layout, size, spacing, typography, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const reviews = selectReviews(items, content);
   const show = {
     stars: content?.showStars ?? REVIEWS_DEFAULT_CONTENT.showStars,

@@ -373,18 +373,22 @@ describe("NavbarBlock", () => {
     const html = renderToStaticMarkup(
       renderNavbarBlock({
         content: { items: ITEMS, layout: "compact" },
-        spacing: {
-          desktop: { marginTop: "12px", paddingRight: "16px" },
-          tablet: { paddingBottom: "8px" },
-        },
-        decoration: {
-          desktop: {
-            backgroundColor: "var(--accent)",
-            borderLeftWidth: "1px",
-            borderStyle: "solid",
-            borderColor: "var(--accent-foreground)",
-            borderTopRightRadius: "8px",
-            opacity: "0.9",
+        styles: {
+          base: {
+            spacing: {
+              desktop: { marginTop: "12px", paddingRight: "16px" },
+              tablet: { paddingBottom: "8px" },
+            },
+            decoration: {
+              desktop: {
+                backgroundColor: "var(--accent)",
+                borderLeftWidth: "1px",
+                borderStyle: "solid",
+                borderColor: "var(--accent-foreground)",
+                borderTopRightRadius: "8px",
+                opacity: "0.9",
+              },
+            },
           },
         },
       }),

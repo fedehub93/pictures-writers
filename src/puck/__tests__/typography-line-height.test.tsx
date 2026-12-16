@@ -29,7 +29,7 @@ function renderTypography(typography: Responsive<TypographyProps>) {
       id: "text",
       puck: PUCK,
       text: "Styled",
-      typography,
+      styles: { base: { typography } },
     }),
   );
 }

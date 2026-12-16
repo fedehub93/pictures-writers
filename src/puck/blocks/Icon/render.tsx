@@ -22,10 +22,10 @@ import { IconBlockUi } from "./ui/icon";
 export const renderIconBlock: PuckComponent<IconBlockProps> = ({
   icon,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, typography } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

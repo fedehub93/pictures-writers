@@ -197,7 +197,7 @@ describe("pagesRouter edit", () => {
           props: {
             id: "first",
             text: "A",
-            layout: { cssId: "#Testimonials" },
+            styles: { base: { layout: { cssId: "#Testimonials" } } },
           },
         },
         {
@@ -205,7 +205,7 @@ describe("pagesRouter edit", () => {
           props: {
             id: "second",
             text: "B",
-            layout: { cssId: "testimonials" },
+            styles: { base: { layout: { cssId: "testimonials" } } },
           },
         },
       ],
@@ -240,7 +240,7 @@ describe("pagesRouter edit", () => {
           props: {
             id: "first",
             text: "A",
-            layout: { cssId: "hero" },
+            styles: { base: { layout: { cssId: "hero" } } },
           },
         },
         {
@@ -248,7 +248,7 @@ describe("pagesRouter edit", () => {
           props: {
             id: "second",
             text: "B",
-            layout: { cssId: "testimonials" },
+            styles: { base: { layout: { cssId: "testimonials" } } },
           },
         },
       ],

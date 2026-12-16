@@ -1,8 +1,4 @@
-import type { DecorationProps } from "@/puck/fields/decoration";
-import type { SizeProps } from "@/puck/fields/size";
-import type { SpacingProps } from "@/puck/fields/spacing";
 import type { IconProps } from "@/puck/fields/icon";
-import type { LayoutValue } from "@/puck/fields/layout";
 import type {
   LegacyLinkProps,
   LinkProps,
@@ -190,10 +186,6 @@ export type NavbarBlockRenderContent = {
 export type NavbarBlockProps = {
   content?: NavbarBlockContent;
   appearance?: Responsive<NavbarAppearanceProps>;
-  layout?: LayoutValue;
-  size?: Responsive<SizeProps>;
-  spacing?: Responsive<SpacingProps>;
-  decoration?: Responsive<DecorationProps>;
   styles?: PuckStyles;
 };
 
@@ -201,10 +193,6 @@ export type NavbarBlockProps = {
 export type NavbarBlockRenderProps = {
   content?: NavbarBlockRenderContent;
   appearance?: Responsive<NavbarAppearanceProps>;
-  layout?: LayoutValue;
-  size?: Responsive<SizeProps>;
-  spacing?: Responsive<SpacingProps>;
-  decoration?: Responsive<DecorationProps>;
   styles?: PuckStyles;
   /** True inside the editor canvas, where hidden blocks stay selectable. */
   editing?: boolean;

@@ -34,10 +34,10 @@ export const renderCopyrightBlock = ({
   metadata,
   editing,
   dragRef,
-  ...styleProps
+  styles,
 }: CopyrightBlockRenderProps) => {
   const { layout, size, spacing, typography } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

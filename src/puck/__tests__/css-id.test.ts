@@ -63,7 +63,7 @@ describe("getLayoutCssId", () => {
 describe("findDuplicateCssId", () => {
   const block = (id: string, layout: Record<string, unknown>) => ({
     type: "Text",
-    props: { id, text: "Text", layout },
+    props: { id, text: "Text", styles: { base: { layout } } },
   });
 
   it("accepts unique IDs", () => {
@@ -107,7 +107,7 @@ describe("findDuplicateCssId", () => {
           type: "Container",
           props: {
             id: "outer",
-            layout: { cssId: "section" },
+            styles: { base: { layout: { cssId: "section" } } },
             items: [
               {
                 type: "TopBar",
@@ -151,23 +151,20 @@ describe("findDuplicateCssId", () => {
     expect(findDuplicateCssId(data)).toBeUndefined();
   });
 
-  it("reads the Layout value from the canonical style base", () => {
-    const styledBlock = (id: string, cssId: string) => ({
-      type: "Text",
-      props: {
-        id,
-        text: "Text",
-        styles: { base: { layout: { cssId } } },
-      },
-    });
+  it("ignores a legacy top-level Layout value", () => {
+    const data = {
+      content: [
+        {
+          type: "Text",
+          props: { id: "a", text: "Text", layout: { cssId: "legacy" } },
+        },
+        {
+          type: "Text",
+          props: { id: "b", text: "Text", layout: { cssId: "legacy" } },
+        },
+      ],
+    };
 
-    expect(
-      findDuplicateCssId({
-        content: [
-          styledBlock("a", "testimonials"),
-          styledBlock("b", "#Testimonials"),
-        ],
-      }),
-    ).toBe("testimonials");
+    expect(findDuplicateCssId(data)).toBeUndefined();
   });
 });

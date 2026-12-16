@@ -236,7 +236,7 @@ describe("text editing gate", () => {
   it("keeps the resting markup identical to the published block", () => {
     const props = {
       text: "Hello",
-      typography: { desktop: { fontSize: "18px" } },
+      styles: { base: { typography: { desktop: { fontSize: "18px" } } } },
     };
 
     const gatedText = gateTextBlocks(pageEditorConfig.components).Text;

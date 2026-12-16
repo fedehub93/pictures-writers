@@ -110,7 +110,9 @@ const INLINE_CASES: InlineCase[] = [
     name: "Text",
     props: {
       text: "Hello",
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: { decoration: { desktop: { backgroundColor: "var(--accent)" } } },
+      },
     },
     rootClasses: ["puck-dim", "puck-typo", "puck-deco"],
   },
@@ -118,7 +120,9 @@ const INLINE_CASES: InlineCase[] = [
     name: "Heading",
     props: {
       text: "Hello",
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: { decoration: { desktop: { backgroundColor: "var(--accent)" } } },
+      },
     },
     rootClasses: ["puck-dim", "puck-typo", "puck-deco"],
   },
@@ -152,7 +156,9 @@ const INLINE_CASES: InlineCase[] = [
   },
   {
     name: "Separator",
-    props: { size: { desktop: { width: "100%", height: "2px" } } },
+    props: {
+      styles: { base: { size: { desktop: { width: "100%", height: "2px" } } } },
+    },
     rootClasses: ["puck-dim"],
   },
   {

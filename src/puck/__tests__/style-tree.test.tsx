@@ -20,7 +20,7 @@ import { config as pageEditorConfig } from "../config";
 import { editorConfigForRegion } from "../region/editor-config";
 import { renderConfigForRegion } from "../region/render-config";
 import { mergePropsWithDefaults } from "../lib/merge-props";
-import { resolveStyleGroups } from "../utils/style-tree";
+import { resolveStyleGroups, type PuckStyles } from "../utils/style-tree";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -66,7 +66,7 @@ const STYLE_GROUPS = {
   },
 } as const;
 
-const canonicalStyles = { base: STYLE_GROUPS };
+const canonicalStyles: PuckStyles = { base: STYLE_GROUPS };
 
 function renderThrough(
   render: (props: Record<string, unknown>) => React.ReactNode,
@@ -135,132 +135,56 @@ function renderCase(
 }
 
 describe("resolveStyleGroups", () => {
-  it("reads the legacy top-level responsive style props", () => {
-    expect(resolveStyleGroups(STYLE_GROUPS)).toEqual(STYLE_GROUPS);
-  });
-
   it("reads the canonical styles.base groups", () => {
-    expect(resolveStyleGroups({ styles: canonicalStyles })).toEqual(
-      STYLE_GROUPS,
-    );
+    expect(resolveStyleGroups(canonicalStyles)).toEqual(STYLE_GROUPS);
   });
 
-  it("prefers each canonical base group over its legacy counterpart", () => {
-    const canonicalDecoration = {
-      desktop: { backgroundColor: "var(--primary)" },
-    };
+  it("ignores a legacy top-level style shape", () => {
+    const legacy = { ...STYLE_GROUPS } as unknown as PuckStyles;
 
-    expect(
-      resolveStyleGroups({
-        ...STYLE_GROUPS,
-        styles: { base: { decoration: canonicalDecoration } },
-      }),
-    ).toEqual({
-      ...STYLE_GROUPS,
-      decoration: canonicalDecoration,
-    });
-  });
-
-  it("keeps the legacy group when only another group is canonical", () => {
-    const canonicalSpacing = {
-      desktop: { marginTop: "4px" },
-    };
-
-    expect(
-      resolveStyleGroups({
-        ...STYLE_GROUPS,
-        styles: { base: { spacing: canonicalSpacing } },
-      }),
-    ).toEqual({
-      ...STYLE_GROUPS,
-      spacing: canonicalSpacing,
+    expect(resolveStyleGroups(legacy)).toEqual({
+      layout: undefined,
+      size: undefined,
+      spacing: undefined,
+      typography: undefined,
+      decoration: undefined,
     });
   });
 });
 
 type ParityCase = {
   name: string;
-  legacyProps: Record<string, unknown>;
+  props: Record<string, unknown>;
   region?: "HEADER" | "FOOTER";
-  canonicalProps?: Record<string, unknown>;
 };
 
 const STYLE_PARITY_CASES: ParityCase[] = [
   {
     name: "Container",
-    legacyProps: {
-      items: SlotStub,
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      typography: STYLE_GROUPS.typography,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: { items: SlotStub, styles: canonicalStyles },
+    props: { items: SlotStub, styles: canonicalStyles },
   },
   {
     name: "Form",
-    legacyProps: {
-      form: { id: "", content: null, gtmEventName: "" },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-    },
-    canonicalProps: {
+    props: {
       form: { id: "", content: null, gtmEventName: "" },
       styles: canonicalStyles,
     },
   },
   {
     name: "Separator",
-    legacyProps: {
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-    },
-    canonicalProps: { styles: canonicalStyles },
+    props: { styles: canonicalStyles },
   },
   {
     name: "Heading",
-    legacyProps: {
-      text: "Hello",
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      typography: STYLE_GROUPS.typography,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: { text: "Hello", styles: canonicalStyles },
+    props: { text: "Hello", styles: canonicalStyles },
   },
   {
     name: "Text",
-    legacyProps: {
-      text: "Hello",
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      typography: STYLE_GROUPS.typography,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: { text: "Hello", styles: canonicalStyles },
+    props: { text: "Hello", styles: canonicalStyles },
   },
   {
     name: "Button",
-    legacyProps: {
-      button: {
-        link: {
-          type: "external",
-          url: "https://example.com/",
-          label: "Example",
-        },
-      },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      typography: STYLE_GROUPS.typography,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: {
+    props: {
       button: {
         link: {
           type: "external",
@@ -273,14 +197,7 @@ const STYLE_PARITY_CASES: ParityCase[] = [
   },
   {
     name: "Image",
-    legacyProps: {
-      image: { src: "/cover.png", alt: "Cover" },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: {
+    props: {
       image: { src: "/cover.png", alt: "Cover" },
       styles: canonicalStyles,
     },
@@ -288,19 +205,7 @@ const STYLE_PARITY_CASES: ParityCase[] = [
   {
     name: "LinkList",
     region: "FOOTER",
-    legacyProps: {
-      content: {
-        title: "Resources",
-        links: [
-          { link: { type: "external", url: "/blog/", label: "Blog" } },
-        ],
-      },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      typography: STYLE_GROUPS.typography,
-    },
-    canonicalProps: {
+    props: {
       content: {
         title: "Resources",
         links: [
@@ -313,15 +218,7 @@ const STYLE_PARITY_CASES: ParityCase[] = [
   {
     name: "TopBar",
     region: "HEADER",
-    legacyProps: {
-      content: SlotStub,
-      settings: { dismissible: false },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: {
+    props: {
       content: SlotStub,
       settings: { dismissible: false },
       styles: canonicalStyles,
@@ -330,14 +227,7 @@ const STYLE_PARITY_CASES: ParityCase[] = [
   {
     name: "SearchBar",
     region: "HEADER",
-    legacyProps: {
-      content: { placeholder: "Search", variant: "inline" },
-      layout: STYLE_GROUPS.layout,
-      size: STYLE_GROUPS.size,
-      spacing: STYLE_GROUPS.spacing,
-      decoration: STYLE_GROUPS.decoration,
-    },
-    canonicalProps: {
+    props: {
       content: { placeholder: "Search", variant: "inline" },
       styles: canonicalStyles,
     },
@@ -346,54 +236,37 @@ const STYLE_PARITY_CASES: ParityCase[] = [
 
 describe("style tree render parity", () => {
   it.each(STYLE_PARITY_CASES)(
-    "$name renders the same styles from legacy props and styles.base in editor and public paths",
-    (testCase) => {
-      const { legacyProps, canonicalProps = {}, name, region } = testCase;
+    "$name renders saved styles.base identically in editor and public paths",
+    ({ name, props, region }) => {
+      const rendered = renderCase(name, props, region);
 
-      const legacy = renderCase(name, legacyProps, region);
-      const canonical = renderCase(name, canonicalProps, region);
-
-      expect(legacy.publicHtml).toBe(legacy.editorHtml);
-      expect(canonical.publicHtml).toBe(canonical.editorHtml);
-      expect(canonical.publicHtml).toBe(legacy.publicHtml);
+      expect(rendered.publicHtml).toBe(rendered.editorHtml);
+      expect(rendered.publicHtml).toContain("--disp-d:flex");
+      expect(rendered.publicHtml).toContain("--w-d:42rem");
+      expect(rendered.publicHtml).toContain("--pt-d:12px");
     },
   );
 });
 
 describe("style tree direct render paths", () => {
-  it("renders a Container from styles.base with the same markup as legacy props", () => {
-    const baseProps = {
+  it("renders a Container from styles.base", () => {
+    const rendered = renderCase("Container", {
       items: SlotStub,
-    };
-    const legacy = renderCase("Container", {
-      ...baseProps,
-      ...STYLE_GROUPS,
-    });
-    const canonical = renderCase("Container", {
-      ...baseProps,
       styles: canonicalStyles,
     });
 
-    expect(canonical.publicHtml).toContain("--bgc-d:var(--accent)");
-    expect(canonical.publicHtml).toContain("--fs-d:1.25rem");
-    expect(canonical.publicHtml).toContain("--pt-d:12px");
-    expect(canonical.publicHtml).toContain("--disp-d:flex");
-    expect(canonical.publicHtml).toContain('id="styled-node"');
-    expect(canonical.publicHtml).toBe(legacy.publicHtml);
+    expect(rendered.publicHtml).toContain("--bgc-d:var(--accent)");
+    expect(rendered.publicHtml).toContain("--fs-d:1.25rem");
+    expect(rendered.publicHtml).toContain("--pt-d:12px");
+    expect(rendered.publicHtml).toContain("--w-d:42rem");
+    expect(rendered.publicHtml).toContain("--disp-d:flex");
+    expect(rendered.publicHtml).toContain('id="styled-node"');
   });
 
   it.each([
     {
       name: "Brand",
-      legacy: {
-        content: { customText: "Acme" },
-        siteName: "Acme",
-        layout: STYLE_GROUPS.layout,
-        size: STYLE_GROUPS.size,
-        spacing: STYLE_GROUPS.spacing,
-        typography: STYLE_GROUPS.typography,
-      },
-      canonical: {
+      props: {
         content: { customText: "Acme" },
         siteName: "Acme",
         styles: canonicalStyles,
@@ -403,15 +276,7 @@ describe("style tree direct render paths", () => {
     },
     {
       name: "Copyright",
-      legacy: {
-        content: { showYear: false },
-        siteName: "Acme",
-        layout: STYLE_GROUPS.layout,
-        size: STYLE_GROUPS.size,
-        spacing: STYLE_GROUPS.spacing,
-        typography: STYLE_GROUPS.typography,
-      },
-      canonical: {
+      props: {
         content: { showYear: false },
         siteName: "Acme",
         styles: canonicalStyles,
@@ -421,22 +286,7 @@ describe("style tree direct render paths", () => {
     },
     {
       name: "NavbarBlock",
-      legacy: {
-        content: {
-          items: [
-            {
-              type: "link",
-              label: "Home",
-              link: { label: "Home", href: "/" },
-            },
-          ],
-        },
-        layout: STYLE_GROUPS.layout,
-        size: STYLE_GROUPS.size,
-        spacing: STYLE_GROUPS.spacing,
-        decoration: STYLE_GROUPS.decoration,
-      },
-      canonical: {
+      props: {
         content: {
           items: [
             {
@@ -453,48 +303,60 @@ describe("style tree direct render paths", () => {
     },
   ] as Array<{
     name: string;
-    legacy: Record<string, unknown>;
-    canonical: Record<string, unknown>;
+    props: Record<string, unknown>;
     render: (props: Record<string, unknown>) => React.ReactNode;
     expected: string[];
   }>)(
-    "$name renders the same styles from styles.base in its pure render",
-    ({ legacy, canonical, render, expected }) => {
-      const legacyHtml = renderToStaticMarkup(render(legacy));
-      const canonicalHtml = renderToStaticMarkup(render(canonical));
+    "$name renders styles.base in its pure render",
+    ({ props, render, expected }) => {
+      const html = renderToStaticMarkup(render(props));
 
       for (const value of expected) {
-        expect(canonicalHtml).toContain(value);
+        expect(html).toContain(value);
       }
 
-      expect(canonicalHtml).toContain('id="styled-node"');
-      expect(canonicalHtml).toBe(legacyHtml);
+      expect(html).toContain('id="styled-node"');
     },
   );
 
-  it("renders the document root from styles.base with the same styles as legacy props", () => {
-    const legacyHtml = renderToStaticMarkup(
-      renderRoot({
-        children: <span data-child="true" />,
-        size: STYLE_GROUPS.size,
-        spacing: STYLE_GROUPS.spacing,
-        layout: STYLE_GROUPS.layout,
-        decoration: STYLE_GROUPS.decoration,
-      }),
-    );
-    const canonicalHtml = renderToStaticMarkup(
+  it("renders the document root from styles.base", () => {
+    const html = renderToStaticMarkup(
       renderRoot({
         children: <span data-child="true" />,
         styles: canonicalStyles,
       }),
     );
 
-    expect(canonicalHtml).toContain("--bgc-d:var(--accent)");
-    expect(canonicalHtml).toContain("--pt-d:12px");
-    expect(canonicalHtml).toContain("--w-d:42rem");
-    expect(canonicalHtml).toContain("--disp-d:flex");
-    expect(canonicalHtml).toContain("puck-deco");
-    expect(canonicalHtml).toBe(legacyHtml);
+    expect(html).toContain("--bgc-d:var(--accent)");
+    expect(html).toContain("--pt-d:12px");
+    expect(html).toContain("--w-d:42rem");
+    expect(html).toContain("--disp-d:flex");
+    expect(html).toContain("puck-deco");
+  });
+
+  it("ignores legacy top-level style props on a block and the document root", () => {
+    const legacyStyles = { ...STYLE_GROUPS } as unknown as Record<
+      string,
+      unknown
+    >;
+    const { styles: _styles, ...withoutStyles } = legacyStyles;
+    const blockHtml = renderCase("Container", {
+      items: SlotStub,
+      ...withoutStyles,
+    }).publicHtml;
+    const rootHtml = renderToStaticMarkup(
+      renderRoot({
+        children: <span data-child="true" />,
+        ...withoutStyles,
+      } as unknown as Parameters<typeof renderRoot>[0]),
+    );
+
+    expect(blockHtml).not.toContain("--disp-d:flex");
+    expect(blockHtml).not.toContain("--w-d:42rem");
+    expect(blockHtml).not.toContain("--bgc-d:var(--accent)");
+    expect(rootHtml).not.toContain("puck-deco");
+    expect(rootHtml).not.toContain("--bgc-d:var(--accent)");
+    expect(rootHtml).not.toContain("--disp-d:flex");
   });
 
   it("keeps component defaults beneath authored styles.base groups", () => {

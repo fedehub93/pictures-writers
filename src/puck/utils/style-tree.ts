@@ -56,44 +56,23 @@ export type ResolvedStyleGroups = {
 };
 
 /**
- * TEMPORARY legacy read path.
+ * Resolve the authored style groups from a block's `styles` prop.
  *
- * The previous document shape stored each style group as a top-level prop.
- * Keep reading it only until the one-time document migration has converted
- * every stored Page and Site region version to `styles.base`; remove these
- * fields and the fallback in {@link resolveStyleGroups} in ticket 05.
+ * The editor canvas and the public render both call this function, so both
+ * paths read the canonical `styles.base` shape exclusively. Absence means
+ * inherit: a legacy top-level style prop is not consulted, because falling
+ * back to an older stored shape would resurrect a value the author deleted.
  */
-export type LegacyStyleProps = {
-  layout?: LayoutValue;
-  size?: Responsive<SizeProps>;
-  spacing?: Responsive<SpacingProps>;
-  typography?: Responsive<TypographyProps>;
-  decoration?: Responsive<DecorationProps>;
-};
-
-export type StyleSource = LegacyStyleProps & {
-  styles?: PuckStyles;
-};
-
-/**
- * Resolve the authored style groups from a block's props.
- *
- * The editor canvas and the public render both call this function, so the two
- * shapes resolve to the exact same Style variables and layout classes. A
- * canonical `styles.base` group wins as a whole; only a missing group falls
- * back to the legacy top-level prop while the document migration is pending.
- *
- * TEMPORARY: the legacy fallback is removed once stored documents are
- * migrated to `styles.base` (ticket 05).
- */
-export function resolveStyleGroups(source: StyleSource): ResolvedStyleGroups {
-  const base = source.styles?.base;
+export function resolveStyleGroups(
+  styles: PuckStyles | undefined,
+): ResolvedStyleGroups {
+  const base = styles?.base;
 
   return {
-    layout: base?.layout ?? source.layout,
-    size: base?.size ?? source.size,
-    spacing: base?.spacing ?? source.spacing,
-    typography: base?.typography ?? source.typography,
-    decoration: base?.decoration ?? source.decoration,
+    layout: base?.layout,
+    size: base?.size,
+    spacing: base?.spacing,
+    typography: base?.typography,
+    decoration: base?.decoration,
   };
 }

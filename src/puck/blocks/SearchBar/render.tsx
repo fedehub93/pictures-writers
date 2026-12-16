@@ -28,10 +28,10 @@ import type { SearchBarBlockProps } from "./types";
 export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
   content,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

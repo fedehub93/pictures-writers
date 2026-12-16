@@ -208,7 +208,7 @@ describe("hidden-block ghost classes", () => {
         renderTextBlock({
           id: "ghost-text",
           text: "Hidden label",
-          layout,
+          styles: { base: { layout } },
           puck: { ...EDITING_PUCK, dragRef },
         }),
       );
@@ -247,7 +247,7 @@ describe("hidden-block ghost classes", () => {
       renderContainerBlock({
         id: "ghost-container",
         items: SlotStub,
-        layout: { desktop: { display: "none" } },
+        styles: { base: { layout: { desktop: { display: "none" } } } },
         puck: { ...EDITING_PUCK, dragRef },
       }),
     );
@@ -268,7 +268,7 @@ describe("hidden-block ghost classes", () => {
       renderTextBlock({
         id: "ghost-visible",
         text: "Visible everywhere",
-        layout: { desktop: { display: "flex" } },
+        styles: { base: { layout: { desktop: { display: "flex" } } } },
         puck: { ...EDITING_PUCK, dragRef },
       }),
     );
@@ -286,7 +286,7 @@ describe("hidden-block ghost classes", () => {
       renderTextBlock({
         id: "ghost-public",
         text: "Hidden on phones",
-        layout,
+        styles: { base: { layout } },
         puck: { ...EDITING_PUCK, isEditing: false },
       }),
     );

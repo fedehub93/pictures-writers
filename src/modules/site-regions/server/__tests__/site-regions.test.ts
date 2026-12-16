@@ -270,13 +270,17 @@ describe("siteRegionsRouter update", () => {
       content: [
         {
           type: "Text",
-          props: { id: "first", text: "A", layout: { cssId: "footer" } },
+          props: {
+            id: "first",
+            text: "A",
+            styles: { base: { layout: { cssId: "footer" } } },
+          },
         },
         {
           type: "LinkList",
           props: {
             id: "second",
-            layout: { cssId: "#Footer" },
+            styles: { base: { layout: { cssId: "#Footer" } } },
             content: { links: [] },
           },
         },
@@ -309,13 +313,17 @@ describe("siteRegionsRouter update", () => {
       content: [
         {
           type: "Text",
-          props: { id: "first", text: "A", layout: { cssId: "left" } },
+          props: {
+            id: "first",
+            text: "A",
+            styles: { base: { layout: { cssId: "left" } } },
+          },
         },
         {
           type: "LinkList",
           props: {
             id: "second",
-            layout: { cssId: "right" },
+            styles: { base: { layout: { cssId: "right" } } },
             content: { links: [] },
           },
         },

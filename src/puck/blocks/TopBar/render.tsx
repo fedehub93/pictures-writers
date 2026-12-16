@@ -73,10 +73,10 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   content: Content,
   settings,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const effectiveLayout =
     layout && hasAuthoredLayout(layout) ? layout : TOP_BAR_DEFAULT_LAYOUT;
   const editing = puck?.isEditing ?? false;

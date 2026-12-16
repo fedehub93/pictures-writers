@@ -1,10 +1,5 @@
-import type { SizeProps } from "@/puck/fields/size";
-import type { SpacingProps } from "@/puck/fields/spacing";
-import type { LayoutValue } from "@/puck/fields/layout";
-import type { TypographyProps } from "@/puck/fields/typography";
 import type { SiteRegionMetadata } from "@/puck/metadata";
 import type { BlockDragRef } from "@/puck/types";
-import type { Responsive } from "@/puck/utils/responsive";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Brand block, grouped in one editor section. */
@@ -21,10 +16,6 @@ export type BrandBlockContent = {
 
 export type BrandBlockProps = {
   content?: BrandBlockContent;
-  layout?: LayoutValue;
-  size?: Responsive<SizeProps>;
-  spacing?: Responsive<SpacingProps>;
-  typography?: Responsive<TypographyProps>;
   styles?: PuckStyles;
 };
 

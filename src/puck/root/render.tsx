@@ -43,28 +43,14 @@ export const CANVAS_TOKENS: Record<string, string> = {
  */
 export const PageRootContent = ({
   children,
-  size,
-  spacing,
-  layout,
-  decoration,
   styles,
   isEditing,
 }: {
   children: ReactNode;
-  size?: RootProps["size"];
-  spacing?: RootProps["spacing"];
-  layout?: RootProps["layout"];
-  decoration?: RootProps["decoration"];
   styles?: PuckStyles;
   isEditing?: boolean;
 }) => {
-  const resolved = resolveStyleGroups({
-    size,
-    spacing,
-    layout,
-    decoration,
-    styles,
-  });
+  const resolved = resolveStyleGroups(styles);
   const decorationVars = getDecorationVars(resolved.decoration);
 
   const styleVars = {
@@ -95,21 +81,10 @@ export const PageRootContent = ({
  */
 export const renderRoot = ({
   children,
-  size,
-  spacing,
-  layout,
-  decoration,
   styles,
   puck,
 }: RootProps & { puck?: PuckContext }) => (
-  <PageRootContent
-    size={size}
-    spacing={spacing}
-    layout={layout}
-    decoration={decoration}
-    styles={styles}
-    isEditing={puck?.isEditing}
-  >
+  <PageRootContent styles={styles} isEditing={puck?.isEditing}>
     {children}
   </PageRootContent>
 );

@@ -53,7 +53,12 @@ function renderRoot(
 ) {
   return rootTag(
     renderToStaticMarkup(
-      renderButtonBlock({ id: "button", button, decoration, puck: PUCK }),
+      renderButtonBlock({
+        id: "button",
+        button,
+        styles: decoration ? { base: { decoration } } : undefined,
+        puck: PUCK,
+      }),
     ),
   );
 }

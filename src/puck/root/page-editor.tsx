@@ -41,10 +41,6 @@ export function createPageEditorRoot({
 }: PageEditorRootConfigs): RootConfig<RootProps> {
   const PageEditorRoot = ({
     children,
-    size,
-    spacing,
-    layout,
-    decoration,
     styles,
     puck,
   }: RootProps & { puck?: PuckContext }) => {
@@ -58,10 +54,6 @@ export function createPageEditorRoot({
         siteLayout={readSiteLayoutPreview(puck?.metadata)}
         metadata={puck?.metadata}
         isEditing={puck?.isEditing ?? true}
-        size={size}
-        spacing={spacing}
-        layout={layout}
-        decoration={decoration}
         styles={styles}
       >
         {children}
@@ -85,10 +77,6 @@ export function createPageEditorRoot({
  */
 export function PageEditorRootUi({
   children,
-  size,
-  spacing,
-  layout,
-  decoration,
   styles,
   headerConfig,
   footerConfig,
@@ -98,10 +86,6 @@ export function PageEditorRootUi({
   metadata,
 }: {
   children: ReactNode;
-  size?: RootProps["size"];
-  spacing?: RootProps["spacing"];
-  layout?: RootProps["layout"];
-  decoration?: RootProps["decoration"];
   styles?: PuckStyles;
   headerConfig: Config;
   footerConfig: Config;
@@ -133,14 +117,7 @@ export function PageEditorRootUi({
         </header>
       )}
 
-      <PageRootContent
-        size={size}
-        spacing={spacing}
-        layout={layout}
-        decoration={decoration}
-        styles={styles}
-        isEditing={isEditing}
-      >
+      <PageRootContent styles={styles} isEditing={isEditing}>
         {children}
       </PageRootContent>
 

@@ -30,10 +30,10 @@ export const renderNavbarBlock = ({
   appearance,
   editing,
   dragRef,
-  ...styleProps
+  styles,
 }: NavbarBlockRenderProps) => {
   const { layout, size, spacing, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const appearanceVars = getNavbarAppearanceVars(appearance);
   const styleVars = {
     ...getLayoutVars(layout),

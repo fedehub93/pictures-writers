@@ -418,39 +418,26 @@ describe("style base fields", () => {
     );
   });
 
-  it("reads legacy top-level props while documents await migration", () => {
+  it("ignores legacy top-level props while the canonical shape is stored", () => {
     const field = editorComponentConfigs.Text?.fields?.styles as Field;
-    const { onChange } = mountField(
-      field,
-      undefined,
-      vi.fn(),
-      {
-        selectedProps: {
-          layout: { desktop: { display: "flex" }, cssId: "legacy-id" },
-          size: { desktop: { width: "75%" } },
-          spacing: { desktop: { paddingTop: "12px" } },
-          typography: { desktop: { color: "#abcdef" } },
-          decoration: { desktop: { backgroundColor: "#ff0000" } },
-        },
-      },
-    );
-
-    expect(input("color").value).toBe("#abcdef");
-    expect(input("width").value).toBe("75");
-    expect(input("paddingTop").value).toBe("12");
-    expect(input("cssId").value).toBe("legacy-id");
-    expect(input("backgroundColor").value).toBe("#ff0000");
-
-    type(input("color"), "#654321");
-
-    expect(onChange).toHaveBeenLastCalledWith({
-      base: {
-        typography: { desktop: { color: "#654321" } },
+    mountField(field, undefined, vi.fn(), {
+      selectedProps: {
+        layout: { desktop: { display: "flex" }, cssId: "legacy-id" },
+        size: { desktop: { width: "75%" } },
+        spacing: { desktop: { paddingTop: "12px" } },
+        typography: { desktop: { color: "#abcdef" } },
+        decoration: { desktop: { backgroundColor: "#ff0000" } },
       },
     });
+
+    expect(input("color").value).toBe("");
+    expect(input("width").value).toBe("");
+    expect(input("paddingTop").value).toBe("");
+    expect(input("cssId").value).toBe("");
+    expect(input("backgroundColor").value).toBe("");
   });
 
-  it("reads the document root's legacy decoration when no block is selected", () => {
+  it("ignores the document root's legacy decoration when no block is selected", () => {
     mountField(DecorationField, undefined, vi.fn(), {
       selectedProps: null,
       rootProps: {
@@ -458,7 +445,7 @@ describe("style base fields", () => {
       },
     });
 
-    expect(input("backgroundColor").value).toBe("#101010");
+    expect(input("backgroundColor").value).toBe("");
   });
 });
 

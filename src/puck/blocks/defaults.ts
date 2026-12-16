@@ -29,6 +29,7 @@ import { LATEST_POSTS_DEFAULT_CONTENT } from "./LatestPosts/defaults";
 import { REVIEWS_DEFAULT_CONTENT } from "./Reviews/defaults";
 import { NAVBAR_BLOCK_DEFAULT_CONTENT } from "./NavbarBlock/defaults";
 import { SEARCH_BAR_DEFAULT_CONTENT } from "./SearchBar/defaults";
+import { SEPARATOR_DEFAULT_SIZE } from "./Separator/defaults";
 import {
   TOP_BAR_DEFAULT_DECORATION,
   TOP_BAR_DEFAULT_LAYOUT,
@@ -60,7 +61,11 @@ import {
 
 export const CONTAINER_DEFAULT_PROPS: ContainerBlockProps = {
   items: [],
-  layout: CONTAINER_DEFAULT_LAYOUT,
+  styles: {
+    base: {
+      layout: CONTAINER_DEFAULT_LAYOUT,
+    },
+  },
 };
 
 export const HEADING_DEFAULT_PROPS: HeadingProps = {
@@ -86,10 +91,9 @@ export const BUTTON_DEFAULT_PROPS: ButtonProps = {
 };
 
 export const SEPARATOR_DEFAULT_PROPS: SeparatorBlockProps = {
-  size: {
-    desktop: {
-      width: "100%",
-      height: "2px",
+  styles: {
+    base: {
+      size: SEPARATOR_DEFAULT_SIZE,
     },
   },
 };
@@ -109,10 +113,14 @@ export const FORM_DEFAULT_PROPS: FormBlockProps = {
 export const TOP_BAR_DEFAULT_PROPS: TopBarBlockProps = {
   content: [],
   settings: { dismissible: false },
-  layout: TOP_BAR_DEFAULT_LAYOUT,
-  size: TOP_BAR_DEFAULT_SIZE,
-  spacing: TOP_BAR_DEFAULT_SPACING,
-  decoration: TOP_BAR_DEFAULT_DECORATION,
+  styles: {
+    base: {
+      layout: TOP_BAR_DEFAULT_LAYOUT,
+      size: TOP_BAR_DEFAULT_SIZE,
+      spacing: TOP_BAR_DEFAULT_SPACING,
+      decoration: TOP_BAR_DEFAULT_DECORATION,
+    },
+  },
 };
 
 export const SEARCH_BAR_DEFAULT_PROPS: SearchBarBlockProps = {
@@ -125,12 +133,20 @@ export const LINK_LIST_DEFAULT_PROPS: LinkListBlockProps = {
 
 export const BRAND_DEFAULT_PROPS: BrandBlockProps = {
   content: BRAND_DEFAULT_CONTENT,
-  typography: BRAND_DEFAULT_TYPOGRAPHY,
+  styles: {
+    base: {
+      typography: BRAND_DEFAULT_TYPOGRAPHY,
+    },
+  },
 };
 
 export const COPYRIGHT_DEFAULT_PROPS: CopyrightBlockProps = {
   content: COPYRIGHT_DEFAULT_CONTENT,
-  typography: COPYRIGHT_DEFAULT_TYPOGRAPHY,
+  styles: {
+    base: {
+      typography: COPYRIGHT_DEFAULT_TYPOGRAPHY,
+    },
+  },
 };
 
 export const NAVBAR_BLOCK_DEFAULT_PROPS: NavbarBlockProps = {

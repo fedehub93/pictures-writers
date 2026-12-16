@@ -35,7 +35,7 @@ describe("the CSS ID on the Icon block", () => {
   it("lands on the icon root in the canvas and on the page", () => {
     const props = {
       icon: { name: "star" as const },
-      layout: { cssId: "star" },
+      styles: { base: { layout: { cssId: "star" } } },
     };
 
     const canvasHtml = renderToStaticMarkup(
