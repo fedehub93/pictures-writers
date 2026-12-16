@@ -1,9 +1,11 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
-import { createSizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { TypographyDecorationField } from "@/puck/fields/styles";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { createSizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
+import { typographyGroupField } from "@/puck/fields/typography";
 
 import { BUTTON_DEFAULT_PROPS } from "../defaults";
 import { ButtonContentField } from "./field";
@@ -20,10 +22,13 @@ export const ButtonBlock: ComponentConfig<ButtonProps> = {
   inline: true,
   fields: {
     button: ButtonContentField,
-    layout: DisplayOnlyLayoutField,
-    size: createSizeField({ baseWidth: BUTTON_BASE_WIDTH }),
-    spacing: SpacingField,
-    styles: TypographyDecorationField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: createSizeGroupField({ baseWidth: BUTTON_BASE_WIDTH }),
+      spacing: spacingGroupField,
+      typography: typographyGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   defaultProps: BUTTON_DEFAULT_PROPS,
   render: renderButtonBlock,

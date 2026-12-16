@@ -1,9 +1,10 @@
 import { ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
-import { DecorationField } from "@/puck/fields/decoration";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 
 import { NAVBAR_BLOCK_DEFAULT_PROPS } from "../defaults";
 
@@ -33,10 +34,12 @@ export const NavbarBlock: ComponentConfig<NavbarBlockProps> = {
   fields: {
     content: NavbarContentField,
     appearance: NavbarStyleField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: DecorationField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   defaultProps: NAVBAR_BLOCK_DEFAULT_PROPS,
   render: NavbarBlockEditorRender,

@@ -23,8 +23,10 @@ describe("Header sticky root field", () => {
     const fields = readRootFields(HeaderRootEditor);
 
     expect(fields).not.toHaveProperty("title");
-    expect(fields).toHaveProperty("size");
-    expect(fields).toHaveProperty("spacing");
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("layout");
+    expect(fields).not.toHaveProperty("size");
+    expect(fields).not.toHaveProperty("spacing");
   });
 
   it("does not expose the switch on the Footer root", () => {

@@ -1,9 +1,11 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
-import { LayoutField } from "@/puck/fields/layout";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { TypographyDecorationField } from "@/puck/fields/styles";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { layoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
+import { typographyGroupField } from "@/puck/fields/typography";
 
 import { CONTAINER_DEFAULT_PROPS } from "../defaults";
 
@@ -18,10 +20,13 @@ export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
   // `SlotSurface` for the contract.
   inline: true,
   fields: {
-    layout: LayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: TypographyDecorationField,
+    styles: createStylesField({
+      layout: layoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      typography: typographyGroupField,
+      decoration: decorationGroupField,
+    }),
     items: {
       type: "slot",
     },

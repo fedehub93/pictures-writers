@@ -139,44 +139,40 @@ describe("Layout on a leaf block", () => {
 });
 
 describe("Layout field availability", () => {
-  it("is exposed on every block that renders content", () => {
+  it("is exposed inside the shared styles field on every block that renders content", () => {
     for (const [name, component] of Object.entries(editorComponentConfigs)) {
       const fields = (component.fields ?? {}) as Record<string, unknown>;
 
-      expect(fields, `${name} should expose Layout`).toHaveProperty("layout");
-    }
-  });
-
-  it("declares Size before Spacing after Layout on every block", () => {
-    for (const [name, component] of Object.entries(editorComponentConfigs)) {
-      const keys = Object.keys(component.fields ?? {});
-
-      expect(keys, `${name} should expose Size`).toContain("size");
-      expect(keys, `${name} should expose Spacing`).toContain("spacing");
-      expect(keys.indexOf("layout"), name).toBeLessThan(keys.indexOf("size"));
-      expect(keys.indexOf("size"), name).toBeLessThan(
-        keys.indexOf("spacing"),
+      expect(fields, `${name} should expose the shared styles field`).toHaveProperty(
+        "styles",
       );
-
-      // The style sections that follow keep their own order after both.
-      for (const later of ["styles"]) {
-        if (keys.includes(later)) {
-          expect(keys.indexOf("spacing"), name).toBeLessThan(
-            keys.indexOf(later),
-          );
-        }
-      }
+      expect(fields, `${name} should not expose a separate Layout field`).not.toHaveProperty(
+        "layout",
+      );
     }
   });
 
-  it("exposes the surface fields on the Root", () => {
+  it("removes separate Size and Spacing fields from every block", () => {
+    for (const [name, component] of Object.entries(editorComponentConfigs)) {
+      const fields = (component.fields ?? {}) as Record<string, unknown>;
+
+      expect(fields, `${name} should not expose Size`).not.toHaveProperty(
+        "size",
+      );
+      expect(fields, `${name} should not expose Spacing`).not.toHaveProperty(
+        "spacing",
+      );
+    }
+  });
+
+  it("exposes the shared styles field on the Root", () => {
     const fields = (RootEditor.fields ?? {}) as Record<string, unknown>;
 
     expect(fields).not.toHaveProperty("title");
-    expect(fields).toHaveProperty("layout");
-    expect(fields).toHaveProperty("size");
-    expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("layout");
+    expect(fields).not.toHaveProperty("size");
+    expect(fields).not.toHaveProperty("spacing");
     expect(fields).not.toHaveProperty("decoration");
+    expect(fields).toHaveProperty("styles");
   });
 });

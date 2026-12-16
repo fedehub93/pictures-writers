@@ -1,8 +1,9 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 
 import { SEPARATOR_DEFAULT_PROPS } from "../defaults";
 
@@ -17,9 +18,11 @@ export const SeparatorBlock: ComponentConfig<SeparatorBlockProps> = {
   // skip its wrapper `div`.
   inline: true,
   fields: {
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+    }),
   },
   defaultProps: SEPARATOR_DEFAULT_PROPS,
   render: renderSeparatorBlock,

@@ -1,9 +1,10 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { TypographyField } from "@/puck/fields/typography";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
+import { typographyGroupField } from "@/puck/fields/typography";
 import { IconField } from "@/puck/fields/icon";
 
 import type { IconBlockProps } from "./types";
@@ -18,10 +19,12 @@ export const IconBlock: ComponentConfig<IconBlockProps> = {
   inline: true,
   fields: {
     icon: IconField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: TypographyField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      typography: typographyGroupField,
+    }),
   },
   render: renderIconBlock,
 };

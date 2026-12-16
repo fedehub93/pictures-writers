@@ -359,9 +359,6 @@ describe("Button state surface", () => {
   it("ships only the read: no state control joins the panel", () => {
     expect(Object.keys(ButtonBlock.fields ?? {})).toEqual([
       "button",
-      "layout",
-      "size",
-      "spacing",
       "styles",
     ]);
   });

@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { config as pageEditorConfig, editorComponentConfigs } from "../config";
 import { DecorationField } from "../fields/decoration";
-import { TypographyDecorationField } from "../fields/styles";
+import { LayoutField } from "../fields/layout";
+import { SizeField } from "../fields/size";
+import { SpacingField } from "../fields/spacing";
 import { TypographyField } from "../fields/typography";
 import { RootEditor } from "../root";
 import { HeaderRootEditor } from "../root/header";
@@ -76,9 +78,11 @@ function mountField(
   options: {
     selectedProps?: Record<string, unknown> | null;
     rootProps?: Record<string, unknown>;
+    viewportWidth?: number;
   } = {},
 ) {
   cleanup();
+  panelState.currentWidth = options.viewportWidth ?? 1280;
   panelState.selectedProps =
     "selectedProps" in options ? options.selectedProps ?? null : { id: "block" };
   panelState.rootProps = options.rootProps ?? {};
@@ -107,7 +111,7 @@ function mountField(
 
 function input(name: string) {
   const element = container!.querySelector<HTMLInputElement>(
-    `input[name="${name}"]`,
+    `input[name="${name}"], input#${name}`,
   );
 
   if (!element) throw new Error(`No input named "${name}"`);
@@ -127,9 +131,19 @@ function type(inputElement: HTMLInputElement, text: string) {
   });
 }
 
+function pressEnter(inputElement: HTMLInputElement) {
+  act(() => {
+    inputElement.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+}
+
 const EXISTING_STYLES: PuckStyles = {
   base: {
-    spacing: { desktop: { paddingTop: "12px" } },
+    layout: { desktop: { display: "flex" }, cssId: "hero" },
+    size: { desktop: { width: "50%" } },
+    spacing: { desktop: { marginTop: "12px" } },
     typography: {
       desktop: { fontSize: "1.25rem", color: "#123456" },
     },
@@ -148,6 +162,63 @@ const EXISTING_STYLES: PuckStyles = {
 };
 
 describe("style base fields", () => {
+  it("reads and writes Layout under styles.base", () => {
+    const { onChange } = mountField(LayoutField, EXISTING_STYLES);
+
+    expect(input("cssId").value).toBe("hero");
+
+    type(input("cssId"), "Hero Two");
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      base: {
+        ...EXISTING_STYLES.base,
+        layout: {
+          desktop: { display: "flex" },
+          cssId: "herotwo",
+        },
+      },
+      states: EXISTING_STYLES.states,
+    });
+  });
+
+  it("reads and writes Size under styles.base", () => {
+    const { onChange } = mountField(SizeField, EXISTING_STYLES);
+
+    expect(input("width").value).toBe("50");
+
+    type(input("width"), "24");
+    pressEnter(input("width"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      base: {
+        ...EXISTING_STYLES.base,
+        size: {
+          desktop: { width: "24%" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    });
+  });
+
+  it("reads and writes Spacing under styles.base", () => {
+    const { onChange } = mountField(SpacingField, EXISTING_STYLES);
+
+    expect(input("marginTop").value).toBe("12");
+
+    type(input("marginTop"), "20");
+    pressEnter(input("marginTop"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      base: {
+        ...EXISTING_STYLES.base,
+        spacing: {
+          desktop: { marginTop: "20px" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    });
+  });
+
   it("reads and writes Typography under styles.base", () => {
     const { onChange } = mountField(TypographyField, EXISTING_STYLES);
 
@@ -157,11 +228,10 @@ describe("style base fields", () => {
 
     expect(onChange).toHaveBeenLastCalledWith({
       base: {
-        spacing: EXISTING_STYLES.base?.spacing,
+        ...EXISTING_STYLES.base,
         typography: {
           desktop: { fontSize: "1.25rem", color: "#ff0000" },
         },
-        decoration: EXISTING_STYLES.base?.decoration,
       },
       states: EXISTING_STYLES.states,
     });
@@ -176,8 +246,7 @@ describe("style base fields", () => {
 
     expect(onChange).toHaveBeenLastCalledWith({
       base: {
-        spacing: EXISTING_STYLES.base?.spacing,
-        typography: EXISTING_STYLES.base?.typography,
+        ...EXISTING_STYLES.base,
         decoration: {
           desktop: { backgroundColor: "#00ff00" },
         },
@@ -186,44 +255,190 @@ describe("style base fields", () => {
     });
   });
 
-  it("keeps both existing group controls for blocks that expose both", () => {
-    const { onChange } = mountField(
-      TypographyDecorationField,
-      EXISTING_STYLES,
-    );
+  it("keeps every shared group control on a block that exposes them all", () => {
+    const field = editorComponentConfigs.Text?.fields?.styles as Field;
+    const { onChange } = mountField(field, EXISTING_STYLES);
 
-    const typographyColor = input("color");
-    const decorationColor = input("backgroundColor");
+    const controls = {
+      layout: input("cssId"),
+      size: input("width"),
+      spacing: input("marginTop"),
+      typography: input("color"),
+      decoration: input("backgroundColor"),
+    };
 
-    expect(typographyColor.value).toBe("#123456");
-    expect(decorationColor.value).toBe("#111111");
+    expect(controls.layout.value).toBe("hero");
+    expect(controls.size.value).toBe("50");
+    expect(controls.spacing.value).toBe("12");
+    expect(controls.typography.value).toBe("#123456");
+    expect(controls.decoration.value).toBe("#111111");
     expect(
-      typographyColor.compareDocumentPosition(decorationColor) &
+      controls.layout.compareDocumentPosition(controls.size) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      controls.size.compareDocumentPosition(controls.spacing) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      controls.spacing.compareDocumentPosition(controls.typography) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      controls.typography.compareDocumentPosition(controls.decoration) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
-    type(decorationColor, "#222222");
+    type(controls.spacing, "20");
+    pressEnter(controls.spacing);
 
     expect(onChange).toHaveBeenLastCalledWith({
       ...EXISTING_STYLES,
       base: {
         ...EXISTING_STYLES.base,
-        decoration: {
-          desktop: { backgroundColor: "#222222" },
+        spacing: {
+          desktop: { marginTop: "20px" },
         },
       },
     });
   });
 
-  it("reads legacy top-level props while documents await migration", () => {
-    const { onChange } = mountField(TypographyDecorationField, undefined, vi.fn(), {
-      selectedProps: {
-        typography: { desktop: { color: "#abcdef" } },
-        decoration: { desktop: { backgroundColor: "#ff0000" } },
-      },
+  it("keeps the document root layout controls in the root styles field", () => {
+    const field = RootEditor.fields?.styles as Field;
+
+    mountField(field, EXISTING_STYLES);
+
+    expect(container!.querySelector("#cssId")).toBeNull();
+    expect(container!.textContent).not.toContain("None");
+    expect(input("width").value).toBe("50");
+    expect(input("marginTop").value).toBe("12");
+    expect(input("backgroundColor").value).toBe("#111111");
+  });
+
+  it("writes Layout at the selected tablet breakpoint under styles.base", () => {
+    const field = editorComponentConfigs.Text?.fields?.styles as Field;
+    const { onChange } = mountField(field, EXISTING_STYLES, vi.fn(), {
+      viewportWidth: 768,
     });
 
+    const blockOption = container!.querySelector<HTMLElement>(
+      '[aria-label="Block"]',
+    );
+    expect(blockOption).not.toBeNull();
+
+    act(() => {
+      blockOption!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...EXISTING_STYLES,
+      base: {
+        ...EXISTING_STYLES.base,
+        layout: {
+          desktop: { display: "flex" },
+          tablet: { display: "block" },
+          cssId: "hero",
+        },
+      },
+    });
+  });
+
+  it("writes Size at the selected tablet breakpoint under styles.base", () => {
+    const field = editorComponentConfigs.Text?.fields?.styles as Field;
+    const { onChange } = mountField(field, EXISTING_STYLES, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    // The desktop value cascades down to tablet in the panel.
+    expect(input("width").value).toBe("50");
+
+    type(input("width"), "24");
+    pressEnter(input("width"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...EXISTING_STYLES,
+      base: {
+        ...EXISTING_STYLES.base,
+        size: {
+          desktop: { width: "50%" },
+          tablet: { width: "24%" },
+        },
+      },
+    });
+  });
+
+  it("writes Spacing at the selected mobile breakpoint under styles.base", () => {
+    const field = editorComponentConfigs.Text?.fields?.styles as Field;
+    const { onChange } = mountField(field, EXISTING_STYLES, vi.fn(), {
+      viewportWidth: 360,
+    });
+
+    // The desktop value cascades down to mobile in the panel.
+    expect(input("marginTop").value).toBe("12");
+
+    type(input("marginTop"), "20");
+    pressEnter(input("marginTop"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...EXISTING_STYLES,
+      base: {
+        ...EXISTING_STYLES.base,
+        spacing: {
+          desktop: { marginTop: "12px" },
+          mobile: { marginTop: "20px" },
+        },
+      },
+    });
+  });
+
+  it("keeps full Layout controls only on container blocks", () => {
+    const textField = editorComponentConfigs.Text?.fields?.styles as Field;
+
+    mountField(textField, EXISTING_STYLES);
+    expect(container!.querySelector('[aria-label="Row"]')).toBeNull();
+
+    const containerField = editorComponentConfigs.Container
+      ?.fields?.styles as Field;
+
+    mountField(containerField, EXISTING_STYLES);
+    expect(container!.querySelector('[aria-label="Row"]')).not.toBeNull();
+  });
+
+  it("keeps the Button size control's block base width in the shared styles field", () => {
+    const field = editorComponentConfigs.Button?.fields?.styles as Field;
+
+    mountField(field, undefined);
+
+    act(() => {
+      input("width").focus();
+    });
+
+    expect(document.body.textContent).toContain(
+      "block default (fit-content)",
+    );
+  });
+
+  it("reads legacy top-level props while documents await migration", () => {
+    const field = editorComponentConfigs.Text?.fields?.styles as Field;
+    const { onChange } = mountField(
+      field,
+      undefined,
+      vi.fn(),
+      {
+        selectedProps: {
+          layout: { desktop: { display: "flex" }, cssId: "legacy-id" },
+          size: { desktop: { width: "75%" } },
+          spacing: { desktop: { paddingTop: "12px" } },
+          typography: { desktop: { color: "#abcdef" } },
+          decoration: { desktop: { backgroundColor: "#ff0000" } },
+        },
+      },
+    );
+
     expect(input("color").value).toBe("#abcdef");
+    expect(input("width").value).toBe("75");
+    expect(input("paddingTop").value).toBe("12");
+    expect(input("cssId").value).toBe("legacy-id");
     expect(input("backgroundColor").value).toBe("#ff0000");
 
     type(input("color"), "#654321");
@@ -248,44 +463,48 @@ describe("style base fields", () => {
 });
 
 describe("style base field availability", () => {
-  const BOTH = [
+  const BLOCKS = [
+    "Brand",
     "Button",
     "Container",
+    "Copyright",
+    "Form",
     "Heading",
+    "Icon",
+    "Image",
     "LatestPosts",
+    "LinkList",
+    "NavbarBlock",
     "Reviews",
+    "SearchBar",
+    "Separator",
     "Text",
+    "TopBar",
   ];
-  const TYPOGRAPHY_ONLY = ["Brand", "Copyright", "Icon", "LinkList"];
-  const DECORATION_ONLY = ["Image", "NavbarBlock", "SearchBar", "TopBar"];
+  const LEGACY_GROUPS = [
+    "layout",
+    "size",
+    "spacing",
+    "typography",
+    "decoration",
+  ];
 
-  it("exposes one styles field on every block and root that had these groups", () => {
-    for (const name of BOTH) {
+  it("exposes one styles field on every block and root", () => {
+    for (const name of BLOCKS) {
       const fields = editorComponentConfigs[name]?.fields ?? {};
 
       expect(fields, name).toHaveProperty("styles");
-      expect(fields.styles).toBe(TypographyDecorationField);
-    }
-
-    for (const name of TYPOGRAPHY_ONLY) {
-      const fields = editorComponentConfigs[name]?.fields ?? {};
-
-      expect(fields, name).toHaveProperty("styles");
-      expect(fields.styles).toBe(TypographyField);
-    }
-
-    for (const name of DECORATION_ONLY) {
-      const fields = editorComponentConfigs[name]?.fields ?? {};
-
-      expect(fields, name).toHaveProperty("styles");
-      expect(fields.styles).toBe(DecorationField);
     }
 
     expect(RootEditor.fields).toHaveProperty("styles");
-    expect(RootEditor.fields?.styles).toBe(DecorationField);
+    expect(Object.keys(RootEditor.fields ?? {})).toEqual(["styles"]);
+    expect(Object.keys(HeaderRootEditor.fields ?? {})).toEqual([
+      "styles",
+      "sticky",
+    ]);
   });
 
-  it("removes the legacy top-level typography and decoration field names", () => {
+  it("removes the legacy top-level style field names", () => {
     const configs = [
       ...Object.values(editorComponentConfigs),
       RootEditor,
@@ -296,27 +515,19 @@ describe("style base field availability", () => {
     for (const component of configs) {
       const fields = (component?.fields ?? {}) as Record<string, unknown>;
 
-      expect(fields).not.toHaveProperty("typography");
-      expect(fields).not.toHaveProperty("decoration");
+      for (const legacyGroup of LEGACY_GROUPS) {
+        expect(fields).not.toHaveProperty(legacyGroup);
+      }
     }
   });
 
-  it("keeps the styles field after Spacing and before later region fields", () => {
-    for (const [name, component] of Object.entries(editorComponentConfigs)) {
-      const keys = Object.keys(component.fields ?? {});
+  it("keeps the styles field before later region fields", () => {
+    const containerKeys = Object.keys(
+      editorComponentConfigs.Container?.fields ?? {},
+    );
 
-      if (!keys.includes("styles")) continue;
-
-      expect(keys.indexOf("spacing"), name).toBeLessThan(
-        keys.indexOf("styles"),
-      );
-    }
-
-    expect(Object.keys(RootEditor.fields ?? {})).toEqual([
-      "layout",
-      "size",
-      "spacing",
-      "styles",
-    ]);
+    expect(containerKeys.indexOf("styles")).toBeLessThan(
+      containerKeys.indexOf("items"),
+    );
   });
 });

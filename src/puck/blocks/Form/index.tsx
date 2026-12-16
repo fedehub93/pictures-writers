@@ -1,8 +1,9 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 import { FormField } from "@/puck/fields/form";
 
 import { FORM_DEFAULT_PROPS } from "../defaults";
@@ -19,9 +20,11 @@ export const FormBlock: ComponentConfig<FormBlockProps> = {
   inline: true,
   fields: {
     form: FormField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+    }),
   },
   defaultProps: FORM_DEFAULT_PROPS,
   render: renderFormBlock,

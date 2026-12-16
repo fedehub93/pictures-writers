@@ -254,17 +254,16 @@ describe("Text block", () => {
     );
   });
 
-  it("exposes the shared rich text field, size, spacing, typography and decoration", () => {
+  it("exposes the shared rich text field and one styles field with the shared style groups", () => {
     const fields = config.components.Text.fields ?? {};
-    const keys = Object.keys(fields);
 
     expect(fields).toHaveProperty("text");
-    expect(fields).toHaveProperty("size");
-    expect(fields).toHaveProperty("spacing");
     expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("layout");
+    expect(fields).not.toHaveProperty("size");
+    expect(fields).not.toHaveProperty("spacing");
     expect(fields).not.toHaveProperty("typography");
     expect(fields).not.toHaveProperty("decoration");
-    expect(keys.indexOf("spacing")).toBeLessThan(keys.indexOf("styles"));
     expect(fields).not.toHaveProperty("align");
     expect(fields).not.toHaveProperty("color");
     expect(fields.text).toBe(richTextFields.text);

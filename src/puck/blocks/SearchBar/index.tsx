@@ -1,9 +1,10 @@
 import { ComponentConfig } from "@puckeditor/core";
 
-import { DecorationField } from "@/puck/fields/decoration";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 
 import { SEARCH_BAR_DEFAULT_PROPS } from "../defaults";
 
@@ -26,10 +27,12 @@ export const SearchBar: ComponentConfig<SearchBarBlockProps> = {
   inline: true,
   fields: {
     content: SearchBarContentField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: DecorationField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   defaultProps: SEARCH_BAR_DEFAULT_PROPS,
   render: renderSearchBarBlock,
