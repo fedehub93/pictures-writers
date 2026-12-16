@@ -7,6 +7,7 @@ import { Responsive } from "@/puck/utils/responsive";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
+import { createStyleBaseField } from "@/puck/utils/style-base-field";
 
 import { TypographyView } from "./ui/view/typography-view";
 import { resolveLineHeightAt } from "./line-height";
@@ -30,7 +31,7 @@ const defaultTypography: Record<Breakpoint, TypographyProps> = {
 
 const usePuck = createUsePuck();
 
-export const TypographyField = withAccordionField(
+export const typographyGroupField = withAccordionField(
   "Typography",
   <TypeIcon className="size-4 text-muted-foreground" />,
   ({
@@ -83,3 +84,8 @@ export const TypographyField = withAccordionField(
     );
   },
 );
+
+/** Shared Typography field, stored under `styles.base.typography`. */
+export const TypographyField = createStyleBaseField([
+  { key: "typography", field: typographyGroupField },
+]);

@@ -7,6 +7,7 @@ import { Responsive } from "@/puck/utils/responsive";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
+import { createStyleBaseField } from "@/puck/utils/style-base-field";
 
 import { DecorationView } from "./ui/view/decoration-view";
 
@@ -33,7 +34,7 @@ const defaultDecoration: Record<Breakpoint, DecorationProps> = {
 
 const usePuck = createUsePuck();
 
-export const DecorationField = withAccordionField(
+export const decorationGroupField = withAccordionField(
   "Decoration",
   <PaletteIcon className="size-4 text-muted-foreground" />,
   ({
@@ -85,3 +86,8 @@ export const DecorationField = withAccordionField(
     );
   },
 );
+
+/** Shared Decoration field, stored under `styles.base.decoration`. */
+export const DecorationField = createStyleBaseField([
+  { key: "decoration", field: decorationGroupField },
+]);

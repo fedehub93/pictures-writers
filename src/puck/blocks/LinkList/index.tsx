@@ -44,7 +44,7 @@ export const LinkList: ComponentConfig<LinkListBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
+    styles: TypographyField,
   },
   defaultProps: LINK_LIST_DEFAULT_PROPS,
   render: LinkListEditorRender,

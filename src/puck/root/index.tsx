@@ -2,8 +2,8 @@ import { RootConfig } from "@puckeditor/core";
 
 import { SizeField } from "@/puck/fields/size";
 import { SpacingField } from "@/puck/fields/spacing";
-import { RootLayoutField } from "@/puck/fields/layout";
 import { DecorationField } from "@/puck/fields/decoration";
+import { RootLayoutField } from "@/puck/fields/layout";
 
 import type { RootProps } from "./types";
 import { renderRoot } from "./render";
@@ -15,7 +15,7 @@ export const RootEditor: RootConfig<RootProps> = {
     layout: RootLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    decoration: DecorationField,
+    styles: DecorationField,
   },
   render: renderRoot,
 };

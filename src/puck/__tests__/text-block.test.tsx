@@ -261,11 +261,10 @@ describe("Text block", () => {
     expect(fields).toHaveProperty("text");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("typography");
-    expect(fields).toHaveProperty("decoration");
-    expect(keys.indexOf("typography")).toBeLessThan(
-      keys.indexOf("decoration"),
-    );
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("typography");
+    expect(fields).not.toHaveProperty("decoration");
+    expect(keys.indexOf("spacing")).toBeLessThan(keys.indexOf("styles"));
     expect(fields).not.toHaveProperty("align");
     expect(fields).not.toHaveProperty("color");
     expect(fields.text).toBe(richTextFields.text);

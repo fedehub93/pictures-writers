@@ -172,7 +172,9 @@ describe("Copyright block", () => {
     expect(fields.content).toMatchObject({ type: "custom" });
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("typography");
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("typography");
+    expect(fields).not.toHaveProperty("decoration");
     expect(fields).not.toHaveProperty("showYear");
     expect(fields).not.toHaveProperty("extraText");
     expect(fields).not.toHaveProperty("links");

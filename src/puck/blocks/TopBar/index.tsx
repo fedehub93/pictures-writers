@@ -33,7 +33,7 @@ export const TopBar: ComponentConfig<TopBarBlockProps> = {
     layout: LayoutField,
     size: SizeField,
     spacing: SpacingField,
-    decoration: DecorationField,
+    styles: DecorationField,
   },
   defaultProps: TOP_BAR_DEFAULT_PROPS,
   render: renderTopBarBlock,

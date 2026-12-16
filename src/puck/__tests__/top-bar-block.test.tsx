@@ -530,10 +530,11 @@ describe("TopBar block", () => {
     expect(fields.settings).toMatchObject({ type: "custom" });
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("decoration");
+    expect(fields).toHaveProperty("styles");
     expect(fields).not.toHaveProperty("text");
     expect(fields).not.toHaveProperty("link");
     expect(fields).not.toHaveProperty("dismissible");
     expect(fields).not.toHaveProperty("typography");
+    expect(fields).not.toHaveProperty("decoration");
   });
 });

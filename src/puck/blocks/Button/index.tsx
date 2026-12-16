@@ -2,8 +2,7 @@ import { type ComponentConfig } from "@puckeditor/core";
 
 import { createSizeField } from "@/puck/fields/size";
 import { SpacingField } from "@/puck/fields/spacing";
-import { DecorationField } from "@/puck/fields/decoration";
-import { TypographyField } from "@/puck/fields/typography";
+import { TypographyDecorationField } from "@/puck/fields/styles";
 import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
 
 import { BUTTON_DEFAULT_PROPS } from "../defaults";
@@ -24,8 +23,7 @@ export const ButtonBlock: ComponentConfig<ButtonProps> = {
     layout: DisplayOnlyLayoutField,
     size: createSizeField({ baseWidth: BUTTON_BASE_WIDTH }),
     spacing: SpacingField,
-    typography: TypographyField,
-    decoration: DecorationField,
+    styles: TypographyDecorationField,
   },
   defaultProps: BUTTON_DEFAULT_PROPS,
   render: renderButtonBlock,

@@ -3,8 +3,7 @@ import { type ComponentConfig } from "@puckeditor/core";
 import { LayoutField } from "@/puck/fields/layout";
 import { SizeField } from "@/puck/fields/size";
 import { SpacingField } from "@/puck/fields/spacing";
-import { TypographyField } from "@/puck/fields/typography";
-import { DecorationField } from "@/puck/fields/decoration";
+import { TypographyDecorationField } from "@/puck/fields/styles";
 
 import { CONTAINER_DEFAULT_PROPS } from "../defaults";
 
@@ -22,8 +21,7 @@ export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
     layout: LayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
-    decoration: DecorationField,
+    styles: TypographyDecorationField,
     items: {
       type: "slot",
     },

@@ -1,10 +1,9 @@
 import type { ComponentConfig, PuckComponent } from "@puckeditor/core";
 
-import { DecorationField } from "@/puck/fields/decoration";
+import { TypographyDecorationField } from "@/puck/fields/styles";
 import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
 import { SizeField } from "@/puck/fields/size";
 import { SpacingField } from "@/puck/fields/spacing";
-import { TypographyField } from "@/puck/fields/typography";
 import { readCollectionPreview } from "@/puck/collection-preview";
 
 import { REVIEWS_DEFAULT_PROPS } from "../defaults";
@@ -62,8 +61,7 @@ export const Reviews: ComponentConfig<ReviewsBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
-    decoration: DecorationField,
+    styles: TypographyDecorationField,
   },
   defaultProps: REVIEWS_DEFAULT_PROPS,
   render: ReviewsEditorRender,
