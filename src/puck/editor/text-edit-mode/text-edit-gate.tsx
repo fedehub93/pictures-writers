@@ -12,6 +12,7 @@ import type {
 } from "@puckeditor/core";
 
 import { useEditorStore } from "@/puck/editor/store/use-editor-store";
+import { withStyleStatePreviews } from "@/puck/editor/style-state/style-state-preview-gate";
 
 import { contentFieldPath } from "./content-field";
 import { useTextEditSelection } from "./selection-bridge";
@@ -323,5 +324,8 @@ export function gateTextBlocks(
  * published bundle.
  */
 export function gateEditorConfig(config: Config): Config {
-  return { ...config, components: gateTextBlocks(config.components) };
+  const gatedText = gateTextBlocks(config.components);
+  const components = withStyleStatePreviews(gatedText);
+
+  return { ...config, components };
 }

@@ -3,30 +3,24 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import type { LinkProps } from "../fields/link/types";
-import type { DecorationProps } from "../fields/decoration";
-import type { Responsive } from "../utils/responsive";
 import type { ButtonContentProps, ButtonVariant } from "../blocks/Button/types";
+import type { PuckStyles } from "../utils/style-tree";
 
 import { ButtonBlock } from "../blocks/Button";
 import { renderButtonBlock } from "../blocks/Button/render";
 import { ButtonBlockUi } from "../blocks/Button/ui/button";
-import { BREAKPOINTS } from "../utils/breakpoints";
 import {
   HOVER_STATE,
   getDecorationStateVars,
 } from "../utils/get-style-vars";
 
-import { declarations, readPuckBaseRules, type Rule } from "./helpers/css-rules";
+import { declarations, readPuckBaseRules } from "./helpers/css-rules";
 
 /**
- * Hover is read, not authored.
- *
- * Two seams carry it: the variant's class declares the state's own Style
- * variables (`--bgc-h-d`) where the variant dictates a hover, and one
- * stylesheet rule reads them with a colour derived from the base background
- * where no variant value exists. Neither the render nor the state writes a
- * base variable, because an authored value is inline and no stylesheet rule
- * could outrank it (ADR-0043, ADR-0045).
+ * A Button's default Hover is supplied by its Variant's Style variables
+ * (`--bgc-h-d`) through the shared state pipeline. Authored Hover overrides are
+ * inline Style variables (`--bgc-h-d`) and therefore win over the variant class;
+ * the generic decoration hover rule consumes both.
  */
 
 const PUCK: PuckContext = {
@@ -49,14 +43,14 @@ function rootTag(html: string) {
 
 function renderRoot(
   button: ButtonContentProps,
-  decoration?: Responsive<DecorationProps>,
+  styles?: PuckStyles,
 ) {
   return rootTag(
     renderToStaticMarkup(
       renderButtonBlock({
         id: "button",
         button,
-        styles: decoration ? { base: { decoration } } : undefined,
+        styles,
         puck: PUCK,
       }),
     ),
@@ -71,252 +65,53 @@ function renderUi(button?: ButtonContentProps) {
 
 const rules = readPuckBaseRules();
 
-const HOVER_SELECTOR = ".puck-button:hover";
-/** On the page the state belongs to a control, so an anchor carries it. */
-const PAGE_SELECTOR = `a${HOVER_SELECTOR}`;
-/** In the canvas the same Button may be text, so Puck's marker previews it. */
-const CANVAS_SELECTOR = `[data-puck-component]${HOVER_SELECTOR}`;
-
-// The media queries come from the one breakpoint table, not a third copy of
-// its numbers.
-const TABLET_MEDIA = `@media (max-width: ${BREAKPOINTS.tablet.maxWidth}px)`;
-const MOBILE_MEDIA = `@media (max-width: ${BREAKPOINTS.mobile.maxWidth}px)`;
-
-function selectorsOf(rule: Rule) {
-  return rule.selector.split(",").map((part) => part.trim());
-}
-
-/** Splits a CSS value at the commas that are not inside a function. */
-function splitTopLevel(value: string) {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-
-  for (let index = 0; index < value.length; index += 1) {
-    if (value[index] === "(") depth += 1;
-    else if (value[index] === ")") depth -= 1;
-    else if (value[index] === "," && depth === 0) {
-      parts.push(value.slice(start, index));
-      start = index + 1;
-    }
-  }
-
-  parts.push(value.slice(start));
-  return parts;
-}
-
-function matchingParen(value: string, openIndex: number) {
-  let depth = 0;
-
-  for (let index = openIndex; index < value.length; index += 1) {
-    if (value[index] === "(") depth += 1;
-    if (value[index] === ")" && --depth === 0) return index;
-  }
-
-  throw new Error(`Unbalanced parentheses in "${value}"`);
-}
-
-/** A `var()` chain's rungs, outermost first, and the value at the bottom. */
-type VarChain = { names: string[]; tail: string };
-
-/**
- * Reads a `var()` fallback chain, outermost first.
- *
- * A `var()` takes one fallback, so a state ladder is nested:
- * `var(--a, var(--b, value))`. The shape that shipped — `var(--a, var(--b),
- * value)` — is a different value: the fallback is the comma-separated list
- * `var(--b), value`, two values for one property, invalid at computed-value
- * time. A substring assertion cannot tell the two apart; this can.
- */
-function varChain(value: string): VarChain {
-  const declaration = value.replace(/!important\s*$/, "").trim();
-
-  const read = (node: string): VarChain => {
-    if (!node.startsWith("var(")) {
-      if (splitTopLevel(node).length > 1) {
-        throw new Error(
-          `"${declaration}" puts a comma-separated list where one value belongs`,
-        );
-      }
-
-      return { names: [], tail: node };
-    }
-
-    const close = matchingParen(node, 3);
-    if (close !== node.length - 1) {
-      throw new Error(`"${declaration}" has tokens after its var() chain`);
-    }
-
-    const args = splitTopLevel(node.slice(4, close));
-    if (args.length !== 2) {
-      throw new Error(
-        `"${declaration}" passes ${args.length - 1} values to one var(); each fallback must nest in its own var()`,
-      );
-    }
-
-    const inner = read(args[1].trim());
-    return { names: [args[0].trim(), ...inner.names], tail: inner.tail };
-  };
-
-  return read(declaration);
-}
-
-function rulesFor(selector: string, media: string | null) {
-  return rules.filter(
+function variantRule(variant: ButtonVariant) {
+  const selector = `.puck-button-${variant}`;
+  const rule = rules.find(
     (candidate) =>
-      candidate.media === media && selectorsOf(candidate).includes(selector),
-  );
-}
-
-function hoverRule(media: string | null): Rule {
-  const [rule] = rules.filter(
-    (candidate) =>
-      candidate.media === media &&
-      candidate.selector.includes(HOVER_SELECTOR),
+      candidate.media === null &&
+      candidate.selector.split(",").map((part) => part.trim()).includes(selector),
   );
 
   if (!rule) {
-    throw new Error(
-      `${HOVER_SELECTOR} has no rule in puck-base.css (media: ${media ?? "none"})`,
-    );
+    throw new Error(`${selector} has no rule in puck-base.css`);
   }
 
   return rule;
 }
 
-describe("Button hover stylesheet", () => {
-  it("puts every hover rule on the block's own selector", () => {
-    const hoverRules = rules.filter((rule) =>
-      rule.selector.includes(HOVER_SELECTOR),
-    );
-
-    // One rule per rung: the desktop one plus the tablet and mobile overrides.
-    expect(hoverRules).toHaveLength(3);
-
-    for (const rule of hoverRules) {
-      // The page state is a control's, the canvas one is a preview.
-      expect(selectorsOf(rule)).toEqual([PAGE_SELECTOR, CANVAS_SELECTOR]);
-    }
-  });
-
-  it("derives the desktop hover from the base background", () => {
-    const value = declarations(hoverRule(null)).get("background-color");
-
-    expect(value).toBeDefined();
-    expect(value).toContain("--bgc-h-d");
-    expect(value).toContain("color-mix(");
-    expect(value).toContain("var(--bgc-d)");
-    expect(value).toContain("var(--foreground)");
-    // `.puck-deco` declares the base background with `!important`.
-    expect(value).toContain("!important");
-  });
-
-  it("reads the state's variable ahead of the derived colour as a nested chain at every rung", () => {
-    const chainAt = (media: string | null) =>
-      varChain(declarations(hoverRule(media)).get("background-color")!);
-
-    const desktop = chainAt(null);
-    expect(desktop.names).toEqual(["--bgc-h-d"]);
-    expect(desktop.tail).toContain("color-mix(");
-
-    const tablet = chainAt(TABLET_MEDIA);
-    expect(tablet.names).toEqual(["--bgc-h-t", "--bgc-h-d"]);
-    expect(tablet.tail).toContain("var(--bgc-t, var(--bgc-d))");
-
-    const mobile = chainAt(MOBILE_MEDIA);
-    expect(mobile.names).toEqual(["--bgc-h-m", "--bgc-h-t", "--bgc-h-d"]);
-    expect(mobile.tail).toContain("var(--bgc-m, var(--bgc-t, var(--bgc-d)))");
-  });
-
-  it("never redefines a base variable under the state", () => {
-    for (const rule of rules.filter((candidate) =>
-      candidate.selector.includes(":hover"),
-    )) {
-      for (const property of declarations(rule).keys()) {
-        expect(
-          property.startsWith("--"),
-          `${rule.selector} redefines ${property}; an authored value is inline`,
-        ).toBe(false);
-      }
-    }
-  });
-
-  it("changes only colour, so no hover can move its neighbours", () => {
-    for (const rule of rules.filter((candidate) =>
-      candidate.selector.includes(":hover"),
-    )) {
-      expect([...declarations(rule).keys()]).toEqual(["background-color"]);
-    }
-  });
-
-  it("transitions the background instead of laying the button out again", () => {
-    const [rule] = rulesFor(".puck-button", null);
-
-    expect(rule, "puck-base.css has no .puck-button rule").toBeDefined();
-    expect(declarations(rule).get("transition")).toContain("background-color");
-  });
-});
-
-describe("Button hover variables", () => {
-  function variantRule(selector: string): Rule {
-    const [rule] = rulesFor(selector, null);
-
-    if (!rule) {
-      throw new Error(`${selector} has no rule in puck-base.css`);
-    }
-
-    return rule;
-  }
-
+describe("Button variant hover defaults", () => {
   it.each(["outline", "ghost"] as const)(
-    "dictates the %s hover in the variant's class, not on the instance",
+    "dictates the %s hover in the variant's class",
     (variant) => {
-      const rule = variantRule(`.puck-button-${variant}`);
+      const rule = variantRule(variant);
 
-      // The base value the hover rules out is the transparent one, and the
-      // dictated surface is the theme's accent.
       expect(declarations(rule).get("--bgc-d")).toBe("transparent");
       expect(declarations(rule).get("--bgc-h-d")).toBe("var(--accent)");
-
-      const root = renderRoot({ variant, link: LINK });
-      expect(root).toContain(`puck-button-${variant}`);
-      expect(root).not.toContain("--bgc-h-");
+      expect(renderRoot({ variant, link: LINK })).not.toContain("--bgc-h-");
     },
   );
 
   it.each(["primary", "secondary"] as const)(
-    "leaves the derived hover to the stylesheet for %s",
+    "derives the %s hover from its base background in the variant's class",
     (variant) => {
-      // No state variable: the rule mixes the hover from the base background.
-      expect(declarations(variantRule(`.puck-button-${variant}`)).has("--bgc-h-d")).toBe(
-        false,
+      const declarationsOfVariant = declarations(variantRule(variant));
+
+      expect(declarationsOfVariant.get("--bgc-h-d")).toBe(
+        "color-mix(in srgb, var(--bgc-d) 85%, var(--foreground))",
       );
       expect(renderRoot({ variant, link: LINK })).not.toContain("--bgc-h-");
     },
   );
 
-  it("keeps the variant's dictated hover when the author paints a background", () => {
+  it("keeps the variant's dictated hover when the author paints a base background", () => {
     const root = renderRoot(
       { variant: "ghost", link: LINK },
-      { desktop: { backgroundColor: "#ff0000" } },
+      { base: { decoration: { desktop: { backgroundColor: "#ff0000" } } } },
     );
 
-    // The base value is the authored one and stays inline; the variant's class
-    // still dictates the state, because the derived colour cannot read a
-    // transparent surface.
     expect(root).toContain("--bgc-d:#ff0000");
     expect(root).toContain("puck-button-ghost");
-    expect(root).not.toContain("--bgc-h-");
-  });
-
-  it("leaves an overridden primary's hover to derive from the authored colour", () => {
-    const root = renderRoot(
-      { variant: "primary", link: LINK },
-      { desktop: { backgroundColor: "#ff0000" } },
-    );
-
-    // No state variable: the rule mixes the hover from this very background.
-    expect(root).toContain("--bgc-d:#ff0000");
     expect(root).not.toContain("--bgc-h-");
   });
 
@@ -327,6 +122,52 @@ describe("Button hover variables", () => {
     });
 
     expect(root).toContain("puck-button-primary");
+    expect(root).not.toContain("--bgc-h-");
+  });
+});
+
+describe("Button authored hover override", () => {
+  it("emits the authored hover Style variables inline above the variant class", () => {
+    const root = renderRoot(
+      { variant: "outline", link: LINK },
+      {
+        base: { decoration: { desktop: { backgroundColor: "#111111" } } },
+        states: {
+          hover: {
+            decoration: {
+              values: {
+                desktop: { backgroundColor: "#00ff00" },
+                tablet: { borderColor: "#ff0000" },
+              },
+              transitionDuration: 0.4,
+            },
+          },
+        },
+      },
+    );
+
+    expect(root).toContain("puck-button-outline");
+    expect(root).toContain("--bgc-d:#111111");
+    expect(root).toContain("--bgc-h-d:#00ff00");
+    expect(root).toContain("--bc-h-t:#ff0000");
+    expect(root).toContain("--deco-transition-duration:0.4s");
+  });
+
+  it("stores sparse state overrides and does not emit unset hover variables", () => {
+    const root = renderRoot(
+      { variant: "primary", link: LINK },
+      {
+        states: {
+          hover: {
+            decoration: {
+              values: { desktop: { opacity: "0.5" } },
+            },
+          },
+        },
+      },
+    );
+
+    expect(root).toContain("--op-h-d:0.5");
     expect(root).not.toContain("--bgc-h-");
   });
 
@@ -341,7 +182,7 @@ describe("Button hover variables", () => {
 });
 
 describe("Button hover target", () => {
-  it("marks the anchor that carries the hover", () => {
+  it("marks the anchor that carries the root", () => {
     const root = renderUi({ link: LINK });
 
     expect(root.startsWith("<a ")).toBe(true);
@@ -351,17 +192,13 @@ describe("Button hover target", () => {
   it("marks the text fallback too, so the canvas can preview the state", () => {
     const root = renderUi({ link: { label: "Removed page" } as LinkProps });
 
-    // The canvas holds an unresolved Smart link and draws it as text, while the
-    // published page resolves the same document to an anchor. The class is on
-    // both; the stylesheet's `a`-scoped page selector keeps the state off the
-    // text fallback on the page.
     expect(root.startsWith("<span ")).toBe(true);
     expect(root).toContain("puck-button");
   });
 });
 
 describe("Button state surface", () => {
-  it("ships only the read: no state control joins the panel", () => {
+  it("keeps the styles field and its hover authoring in the shared pipeline", () => {
     expect(Object.keys(ButtonBlock.fields ?? {})).toEqual([
       "button",
       "styles",

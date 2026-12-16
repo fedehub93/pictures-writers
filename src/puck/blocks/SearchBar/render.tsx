@@ -9,6 +9,7 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
+import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 import { SearchBox } from "@/shared/components/search/search-box";
 import { cn } from "@/shared/lib/utils";
 
@@ -37,6 +38,7 @@ export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
     ...getSizeVars(size),
     ...getSpacingVars(spacing),
     ...getDecorationVars(decoration),
+    ...resolveDecorationStateStyle(styles).vars,
   };
 
   return (

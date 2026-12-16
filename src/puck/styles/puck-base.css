@@ -388,6 +388,46 @@
   --rbl-d: initial;
   --rbr-d: initial;
 
+  /* State variables are local to the element too: a hover value authored on
+     an ancestor must not inherit into a child block that never authored it. */
+  --op-h-d: initial;
+  --op-h-t: initial;
+  --op-h-m: initial;
+  --bgc-h-d: initial;
+  --bgc-h-t: initial;
+  --bgc-h-m: initial;
+  --btw-h-d: initial;
+  --btw-h-t: initial;
+  --btw-h-m: initial;
+  --brw-h-d: initial;
+  --brw-h-t: initial;
+  --brw-h-m: initial;
+  --bbw-h-d: initial;
+  --bbw-h-t: initial;
+  --bbw-h-m: initial;
+  --blw-h-d: initial;
+  --blw-h-t: initial;
+  --blw-h-m: initial;
+  --bs-h-d: initial;
+  --bs-h-t: initial;
+  --bs-h-m: initial;
+  --bc-h-d: initial;
+  --bc-h-t: initial;
+  --bc-h-m: initial;
+  --rtl-h-d: initial;
+  --rtl-h-t: initial;
+  --rtl-h-m: initial;
+  --rtr-h-d: initial;
+  --rtr-h-t: initial;
+  --rtr-h-m: initial;
+  --rbl-h-d: initial;
+  --rbl-h-t: initial;
+  --rbl-h-m: initial;
+  --rbr-h-d: initial;
+  --rbr-h-t: initial;
+  --rbr-h-m: initial;
+  --deco-transition-duration: initial;
+
   opacity: var(--op-d);
   background-color: var(--bgc-d) !important;
   border-top-width: var(--btw-d, 0);
@@ -400,6 +440,13 @@
   border-top-right-radius: var(--rtr-d);
   border-bottom-left-radius: var(--rbl-d);
   border-bottom-right-radius: var(--rbr-d);
+
+  transition-property: opacity, background-color, border-top-width,
+    border-right-width, border-bottom-width, border-left-width, border-color,
+    border-top-left-radius, border-top-right-radius, border-bottom-left-radius,
+    border-bottom-right-radius;
+  transition-duration: var(--deco-transition-duration, 0.2s);
+  transition-timing-function: ease;
 }
 
 /* --- 4a. BUTTON STARTING LOOK (Variant and base box) ---
@@ -424,10 +471,12 @@
    `.puck-deco` and `.puck-typo`, the base box after `.puck-dim`. At equal
    specificity, a later reset would erase the value.
 
-   Primary and secondary dictate no state variables, so the hover rule in §9
-   derives one from their base colour. Outline and ghost name the theme's hover
-   surface, because a transparent background only yields a faint foreground
-   wash. */
+   Every variant dictates its default Hover through the shared state variables
+   (`--bgc-h-d`). Primary and secondary derive the hover from their base colour,
+   whose custom-property reference follows an authored base override too.
+   Outline and ghost name the theme's hover surface, because a transparent
+   background only yields a faint foreground wash. An authored Hover value is
+   inline and outranks the variant's class variable. */
 
 /* The base box: every Button is a target-sized control, authored or not. An
    empty Spacing field means "nothing authored here", so a cleared value falls
@@ -454,6 +503,7 @@
   --rbr-d: var(--radius);
   --tc-d: var(--primary-foreground);
   --fw-d: 500;
+  --bgc-h-d: color-mix(in srgb, var(--bgc-d) 85%, var(--foreground));
 }
 
 .puck-button-secondary {
@@ -470,6 +520,7 @@
   --rbr-d: var(--radius);
   --tc-d: var(--secondary-foreground);
   --fw-d: 500;
+  --bgc-h-d: color-mix(in srgb, var(--bgc-d) 85%, var(--foreground));
 }
 
 .puck-button-outline {
@@ -958,90 +1009,176 @@
   display: none;
 }
 
-/* --- 9. BUTTON HOVER (the block system's only stateful rule) ---
-   A Button answers the pointer with nothing authored: the state is read, not
-   configured. This is deliberately the only stateful rule in the stylesheet,
-   and it exists to prove the naming contract rather than to introduce a
-   mechanism; adding focus or active later is a selector, a media query and a
-   variable, not a redesign.
+/* --- 9. DECORATION HOVER STATE ---
+   The shared state pipeline reads the hover state's own Style variables
+   (--bgc-h-d, --op-h-t, ...) instead of redefining the base ones: an authored
+   value reaches the block root as an inline custom property, and no stylesheet
+   rule outranks an inline declaration, so :hover { --bgc-d: ... } would be dead
+   against an authored base value.
 
-   The rule reads the hover state's own variables (`--bgc-h-d`, `--bgc-h-t`,
-   `--bgc-h-m`) and never redefines a base one. That is not a style preference:
-   an authored value reaches the block root as an inline custom property, and no
-   stylesheet rule outranks an inline declaration, so `:hover { --bgc-d: ... }`
-   would be dead against an author who painted the button.
+   The state is the outer axis and the Breakpoint the inner one. Each property
+   nests its fallback chain state-first: hover tablet -> hover desktop -> base
+   tablet -> base desktop. A var() takes one fallback, so the rungs nest
+   var(--a, var(--b, value)); a comma-separated list in one var() would be two
+   values for one property and invalid at computed-value time.
 
-   Where no state variable is emitted — primary and secondary, whose background
-   is a colour of its own — the fallback is a mix of the base background with
-   the theme's foreground. Deriving from the background is what makes an
-   overridden primary hover from the author's colour instead of the theme's, and
-   mixing with the foreground (rather than black) keeps the wash visible on a
-   transparent background too, in either theme.
-
-   The state has two selectors on purpose. On the page it belongs to a control,
-   so `a` scopes it: a Button whose target resolves to nothing renders as text
-   and must not answer the pointer as if it were clickable. In the canvas the
-   stored Smart link is unresolved, so the same Button is drawn as text while it
-   is authored; `[data-puck-component]` is written by Puck's canvas only and lets
-   the canvas preview the state there. The published bundle carries the second
-   selector as inert bytes, like §7 and §8.
-
-   The state is the outer axis and the Breakpoint the inner one: the same
-   desktop → tablet → mobile fallback chain the base variables use, expressed
-   here with the state's values ahead of the derived colour. A `var()` takes
-   one fallback, so the rungs nest: `var(--a, var(--b, value))`. Listing them
-   in a single `var()` — `var(--a, var(--b), value)` — makes everything after
-   the first comma one fallback, a comma-separated list that is two values for
-   one property and therefore invalid at computed-value time; the box then
-   falls back to the initial `background-color` and turns transparent.
-   `background-color` carries `!important` because `.puck-deco` declares it
-   that way; the state rule outranks it by specificity, so the order of the
-   two is not load-bearing.
-
-   Only colour changes, and it is transitioned rather than laid out: a hover
-   that moved the box would resize the page around it. The duration is a design
-   choice, short enough to read as feedback on a heavy page. */
-.puck-button {
-  transition: background-color 160ms ease;
-}
-
-a.puck-button:hover,
-[data-puck-component].puck-button:hover {
-  background-color: var(
-    --bgc-h-d,
-    color-mix(in srgb, var(--bgc-d) 85%, var(--foreground))
-  ) !important;
+   The pseudo-class is the published path: it excludes the canvas's
+   data-puck-component roots (which preview only through the selected marker)
+   and a target-less Button's span fallback. The attribute selector is the
+   editor-only preview marker written imperatively on the selected block root
+   by the canvas gate; it is absent from the published document. The transition
+   is declared on .puck-deco above, lists only animatable Decoration properties,
+   and is switched off for prefers-reduced-motion below. */
+.puck-deco:not([data-puck-component]):not(span.puck-button):hover,
+.puck-deco[data-puck-state="hover"] {
+  opacity: var(--op-h-d, var(--op-d));
+  background-color: var(--bgc-h-d, var(--bgc-d)) !important;
+  border-top-width: var(--btw-h-d, var(--btw-d, 0));
+  border-right-width: var(--brw-h-d, var(--brw-d, 0));
+  border-bottom-width: var(--bbw-h-d, var(--bbw-d, 0));
+  border-left-width: var(--blw-h-d, var(--blw-d, 0));
+  border-style: var(--bs-h-d, var(--bs-d));
+  border-color: var(--bc-h-d, var(--bc-d));
+  border-top-left-radius: var(--rtl-h-d, var(--rtl-d));
+  border-top-right-radius: var(--rtr-h-d, var(--rtr-d));
+  border-bottom-left-radius: var(--rbl-h-d, var(--rbl-d));
+  border-bottom-right-radius: var(--rbr-h-d, var(--rbr-d));
 }
 
 @media (max-width: 1023px) {
-  a.puck-button:hover,
-  [data-puck-component].puck-button:hover {
+  .puck-deco:not([data-puck-component]):not(span.puck-button):hover,
+  .puck-deco[data-puck-state="hover"] {
+    opacity: var(--op-h-t, var(--op-h-d, var(--op-t, var(--op-d))));
     background-color: var(
       --bgc-h-t,
-      var(
-        --bgc-h-d,
-        color-mix(in srgb, var(--bgc-t, var(--bgc-d)) 85%, var(--foreground))
-      )
+      var(--bgc-h-d, var(--bgc-t, var(--bgc-d)))
     ) !important;
+    border-top-width: var(
+      --btw-h-t,
+      var(--btw-h-d, var(--btw-t, var(--btw-d, 0)))
+    );
+    border-right-width: var(
+      --brw-h-t,
+      var(--brw-h-d, var(--brw-t, var(--brw-d, 0)))
+    );
+    border-bottom-width: var(
+      --bbw-h-t,
+      var(--bbw-h-d, var(--bbw-t, var(--bbw-d, 0)))
+    );
+    border-left-width: var(
+      --blw-h-t,
+      var(--blw-h-d, var(--blw-t, var(--blw-d, 0)))
+    );
+    border-style: var(--bs-h-t, var(--bs-h-d, var(--bs-t, var(--bs-d))));
+    border-color: var(--bc-h-t, var(--bc-h-d, var(--bc-t, var(--bc-d))));
+    border-top-left-radius: var(
+      --rtl-h-t,
+      var(--rtl-h-d, var(--rtl-t, var(--rtl-d)))
+    );
+    border-top-right-radius: var(
+      --rtr-h-t,
+      var(--rtr-h-d, var(--rtr-t, var(--rtr-d)))
+    );
+    border-bottom-left-radius: var(
+      --rbl-h-t,
+      var(--rbl-h-d, var(--rbl-t, var(--rbl-d)))
+    );
+    border-bottom-right-radius: var(
+      --rbr-h-t,
+      var(--rbr-h-d, var(--rbr-t, var(--rbr-d)))
+    );
   }
 }
 
 @media (max-width: 767px) {
-  a.puck-button:hover,
-  [data-puck-component].puck-button:hover {
+  .puck-deco:not([data-puck-component]):not(span.puck-button):hover,
+  .puck-deco[data-puck-state="hover"] {
+    opacity: var(
+      --op-h-m,
+      var(--op-h-t, var(--op-h-d, var(--op-m, var(--op-t, var(--op-d)))))
+    );
     background-color: var(
       --bgc-h-m,
       var(
         --bgc-h-t,
-        var(
-          --bgc-h-d,
-          color-mix(
-            in srgb,
-            var(--bgc-m, var(--bgc-t, var(--bgc-d))) 85%,
-            var(--foreground)
-          )
-        )
+        var(--bgc-h-d, var(--bgc-m, var(--bgc-t, var(--bgc-d))))
       )
     ) !important;
+    border-top-width: var(
+      --btw-h-m,
+      var(
+        --btw-h-t,
+        var(--btw-h-d, var(--btw-m, var(--btw-t, var(--btw-d, 0))))
+      )
+    );
+    border-right-width: var(
+      --brw-h-m,
+      var(
+        --brw-h-t,
+        var(--brw-h-d, var(--brw-m, var(--brw-t, var(--brw-d, 0))))
+      )
+    );
+    border-bottom-width: var(
+      --bbw-h-m,
+      var(
+        --bbw-h-t,
+        var(--bbw-h-d, var(--bbw-m, var(--bbw-t, var(--bbw-d, 0))))
+      )
+    );
+    border-left-width: var(
+      --blw-h-m,
+      var(
+        --blw-h-t,
+        var(--blw-h-d, var(--blw-m, var(--blw-t, var(--blw-d, 0))))
+      )
+    );
+    border-style: var(
+      --bs-h-m,
+      var(
+        --bs-h-t,
+        var(--bs-h-d, var(--bs-m, var(--bs-t, var(--bs-d))))
+      )
+    );
+    border-color: var(
+      --bc-h-m,
+      var(
+        --bc-h-t,
+        var(--bc-h-d, var(--bc-m, var(--bc-t, var(--bc-d))))
+      )
+    );
+    border-top-left-radius: var(
+      --rtl-h-m,
+      var(
+        --rtl-h-t,
+        var(--rtl-h-d, var(--rtl-m, var(--rtl-t, var(--rtl-d))))
+      )
+    );
+    border-top-right-radius: var(
+      --rtr-h-m,
+      var(
+        --rtr-h-t,
+        var(--rtr-h-d, var(--rtr-m, var(--rtr-t, var(--rtr-d))))
+      )
+    );
+    border-bottom-left-radius: var(
+      --rbl-h-m,
+      var(
+        --rbl-h-t,
+        var(--rbl-h-d, var(--rbl-m, var(--rbl-t, var(--rbl-d))))
+      )
+    );
+    border-bottom-right-radius: var(
+      --rbr-h-m,
+      var(
+        --rbr-h-t,
+        var(--rbr-h-d, var(--rbr-m, var(--rbr-t, var(--rbr-d))))
+      )
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .puck-deco {
+    transition: none;
   }
 }

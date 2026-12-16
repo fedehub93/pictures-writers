@@ -615,6 +615,11 @@ export async function withSession(
       instrument: (options) => instrument(send, options),
       clickAt: (options) => clickAt(send, options),
       doubleClickAt: (options) => doubleClickAt(send, options),
+      hover: async (options) => {
+        const target = await waitFor(options);
+        await moveMouse(send, { x: target.x, y: target.y });
+        return target;
+      },
       canvasPoint: (options) => canvasPoint(send, options, waitFor),
       dragBy: (options) => dragInCanvas(send, options, waitFor),
       pressKey: (key) => pressKey(send, key),

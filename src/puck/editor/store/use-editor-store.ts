@@ -1,5 +1,37 @@
 import { create } from "zustand";
 
+import type {
+  StyleStateGroupKey,
+  StyleStateName,
+} from "@/puck/utils/style-tree";
+
+/**
+ * The temporary authoring-state preview of the selected block.
+ *
+ * It is session state only: it never enters the Puck document and is cleared
+ * when the selection moves or the field unmounts. Each eligible style group
+ * keeps its own selection, and the block root previews Hover while at least one
+ * of its groups is in Hover.
+ */
+export interface StyleStatePreview {
+  blockId: string | null;
+  groups: Partial<Record<StyleStateGroupKey, StyleStateName>>;
+}
+
+export const EMPTY_STYLE_STATE_PREVIEW: StyleStatePreview = {
+  blockId: null,
+  groups: {},
+};
+
+export function isHoverPreviewActive(
+  preview: StyleStatePreview,
+  blockId: string | null | undefined,
+): boolean {
+  if (!blockId || preview.blockId !== blockId) return false;
+
+  return Object.values(preview.groups).some((state) => state === "hover");
+}
+
 interface EditorState {
   scale: number;
   isAutoZoom: boolean;
@@ -19,6 +51,12 @@ interface EditorState {
    * block closes the first. `null` means every text block is locked.
    */
   editingTextBlockId: string | null;
+  /**
+   * The temporary Hover preview for the selected block's style groups.
+   * Session state, not document state: selecting Hover only marks the block
+   * root through the editor gate and never writes the Puck data.
+   */
+  styleStatePreview: StyleStatePreview;
   setScale: (scale: number) => void;
   setIsAutoZoom: (status: boolean) => void;
   setShowSiteLayout: (show: boolean) => void;
@@ -26,6 +64,19 @@ interface EditorState {
   enterTextEditMode: (blockId: string) => void;
   /** Leave text editing mode, if any block is armed. */
   exitTextEditMode: () => void;
+  /** Mark one style group of a block as previewing a state, or back to Normal. */
+  setStyleStatePreviewGroup: (
+    blockId: string,
+    group: StyleStateGroupKey,
+    state: StyleStateName | null,
+  ) => void;
+  /** Forget one group's preview only when it still belongs to the block. */
+  clearStyleStatePreviewGroup: (
+    blockId: string,
+    group: StyleStateGroupKey,
+  ) => void;
+  /** Clear every temporary Hover preview, e.g. when the selection moves. */
+  clearStyleStatePreview: () => void;
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -33,9 +84,43 @@ export const useEditorStore = create<EditorState>()((set) => ({
   isAutoZoom: true,
   showSiteLayout: true,
   editingTextBlockId: null,
+  styleStatePreview: EMPTY_STYLE_STATE_PREVIEW,
   setScale: (scale) => set({ scale }),
   setIsAutoZoom: (status) => set({ isAutoZoom: status }),
   setShowSiteLayout: (showSiteLayout) => set({ showSiteLayout }),
   enterTextEditMode: (editingTextBlockId) => set({ editingTextBlockId }),
   exitTextEditMode: () => set({ editingTextBlockId: null }),
+  setStyleStatePreviewGroup: (blockId, group, state) =>
+    set((current) => {
+      const groups =
+        current.styleStatePreview.blockId === blockId
+          ? { ...current.styleStatePreview.groups }
+          : {};
+
+      if (state === null) delete groups[group];
+      else groups[group] = state;
+
+      return {
+        styleStatePreview:
+          Object.keys(groups).length > 0
+            ? { blockId, groups }
+            : { blockId: null, groups: {} },
+      };
+    }),
+  clearStyleStatePreviewGroup: (blockId, group) =>
+    set((current) => {
+      if (current.styleStatePreview.blockId !== blockId) return current;
+
+      const groups = { ...current.styleStatePreview.groups };
+      delete groups[group];
+
+      return {
+        styleStatePreview:
+          Object.keys(groups).length > 0
+            ? { blockId, groups }
+            : { blockId: null, groups: {} },
+      };
+    }),
+  clearStyleStatePreview: () =>
+    set({ styleStatePreview: { blockId: null, groups: {} } }),
 }));

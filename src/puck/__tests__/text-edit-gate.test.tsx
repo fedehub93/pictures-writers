@@ -209,12 +209,14 @@ describe("text editing gate", () => {
     expect(gated.Text.fields).toBe(text.config.fields);
   });
 
-  it("is applied to the editor Heading and Text only", () => {
+  it("gates the text blocks and applies the style preview gate to every block", () => {
     const editorConfig = gateEditorConfig(pageEditorConfig);
 
     expect(editorConfig.components.Heading.render).not.toBe(renderHeadingBlock);
     expect(editorConfig.components.Text.render).not.toBe(renderTextBlock);
-    expect(editorConfig.components.Image.render).toBe(ImageBlock.render);
+    // Every editor block is wrapped by the style-state preview gate; the text
+    // fields still carry the inline-editing behaviour under that wrapper.
+    expect(editorConfig.components.Image.render).not.toBe(ImageBlock.render);
     expect(editorConfig.root).toBe(pageEditorConfig.root);
     expect(editorConfig.categories).toBe(pageEditorConfig.categories);
   });
