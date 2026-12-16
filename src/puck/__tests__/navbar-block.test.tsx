@@ -484,7 +484,8 @@ describe("NavbarBlock", () => {
     expect(fields).toHaveProperty("layout");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("decoration");
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("decoration");
     expect(fields).not.toHaveProperty("items");
     expect(fields).not.toHaveProperty("typography");
   });

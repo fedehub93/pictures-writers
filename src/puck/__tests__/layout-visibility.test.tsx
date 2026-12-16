@@ -159,7 +159,7 @@ describe("Layout field availability", () => {
       );
 
       // The style sections that follow keep their own order after both.
-      for (const later of ["typography", "decoration"]) {
+      for (const later of ["styles"]) {
         if (keys.includes(later)) {
           expect(keys.indexOf("spacing"), name).toBeLessThan(
             keys.indexOf(later),
@@ -176,6 +176,7 @@ describe("Layout field availability", () => {
     expect(fields).toHaveProperty("layout");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("decoration");
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("decoration");
   });
 });

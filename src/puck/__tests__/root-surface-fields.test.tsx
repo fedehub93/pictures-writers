@@ -112,17 +112,18 @@ describe("root surface render", () => {
 });
 
 describe("root surface fields", () => {
-  it("exposes Layout, Size, Spacing and Decoration on the page root in that order", () => {
+  it("exposes Layout, Size, Spacing and Styles on the page root in that order", () => {
     const fields = rootFields(pageEditorConfig.root);
     const keys = Object.keys(fields);
 
     expect(fields).toHaveProperty("layout");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("decoration");
+    expect(fields).toHaveProperty("styles");
+    expect(fields).not.toHaveProperty("decoration");
     expect(keys.indexOf("layout")).toBeLessThan(keys.indexOf("size"));
     expect(keys.indexOf("size")).toBeLessThan(keys.indexOf("spacing"));
-    expect(keys.indexOf("spacing")).toBeLessThan(keys.indexOf("decoration"));
+    expect(keys.indexOf("spacing")).toBeLessThan(keys.indexOf("styles"));
   });
 
   it("keeps the surface fields on the Header and Footer roots", () => {
@@ -132,7 +133,8 @@ describe("root surface fields", () => {
       expect(fields, key).toHaveProperty("layout");
       expect(fields, key).toHaveProperty("size");
       expect(fields, key).toHaveProperty("spacing");
-      expect(fields, key).toHaveProperty("decoration");
+      expect(fields, key).toHaveProperty("styles");
+      expect(fields, key).not.toHaveProperty("decoration");
     }
   });
 
@@ -144,8 +146,8 @@ describe("root surface fields", () => {
     expect(fields).toHaveProperty("layout");
     expect(fields).toHaveProperty("size");
     expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("decoration");
-    expect(keys.indexOf("decoration")).toBeLessThan(keys.indexOf("sticky"));
+    expect(fields).toHaveProperty("styles");
+    expect(keys.indexOf("styles")).toBeLessThan(keys.indexOf("sticky"));
   });
 
   it("does not expose the inert title on any root", () => {
@@ -171,7 +173,7 @@ describe("root surface fields", () => {
       layout: rootFields(RootEditor).layout,
       size: rootFields(RootEditor).size,
       spacing: rootFields(RootEditor).spacing,
-      decoration: rootFields(RootEditor).decoration,
+      styles: rootFields(RootEditor).styles,
     });
   });
 });

@@ -362,8 +362,7 @@ describe("Button state surface", () => {
       "layout",
       "size",
       "spacing",
-      "typography",
-      "decoration",
+      "styles",
     ]);
   });
 });

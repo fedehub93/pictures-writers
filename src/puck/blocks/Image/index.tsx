@@ -27,7 +27,7 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    decoration: DecorationField,
+    styles: DecorationField,
   },
   render: renderImageBlock,
 };

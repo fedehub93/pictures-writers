@@ -44,7 +44,7 @@ export const Brand: ComponentConfig<BrandBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
+    styles: TypographyField,
   },
   defaultProps: BRAND_DEFAULT_PROPS,
   render: BrandEditorRender,

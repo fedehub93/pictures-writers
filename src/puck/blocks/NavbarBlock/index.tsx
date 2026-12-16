@@ -36,7 +36,7 @@ export const NavbarBlock: ComponentConfig<NavbarBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    decoration: DecorationField,
+    styles: DecorationField,
   },
   defaultProps: NAVBAR_BLOCK_DEFAULT_PROPS,
   render: NavbarBlockEditorRender,

@@ -49,7 +49,7 @@ export const Copyright: ComponentConfig<CopyrightBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
+    styles: TypographyField,
   },
   defaultProps: COPYRIGHT_DEFAULT_PROPS,
   render: CopyrightEditorRender,

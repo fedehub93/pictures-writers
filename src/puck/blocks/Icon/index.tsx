@@ -21,7 +21,7 @@ export const IconBlock: ComponentConfig<IconBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    typography: TypographyField,
+    styles: TypographyField,
   },
   render: renderIconBlock,
 };

@@ -306,8 +306,7 @@ describe("Heading block", () => {
       "layout",
       "size",
       "spacing",
-      "typography",
-      "decoration",
+      "styles",
     ]);
   });
 });

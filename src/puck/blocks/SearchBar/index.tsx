@@ -29,7 +29,7 @@ export const SearchBar: ComponentConfig<SearchBarBlockProps> = {
     layout: DisplayOnlyLayoutField,
     size: SizeField,
     spacing: SpacingField,
-    decoration: DecorationField,
+    styles: DecorationField,
   },
   defaultProps: SEARCH_BAR_DEFAULT_PROPS,
   render: renderSearchBarBlock,

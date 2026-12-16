@@ -3,10 +3,17 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
+import {
+  BLOCK_DEFAULT_PROPS,
+  BRAND_DEFAULT_PROPS,
+  COPYRIGHT_DEFAULT_PROPS,
+  TOP_BAR_DEFAULT_PROPS,
+} from "../blocks/defaults";
 import { renderBrandBlock } from "../blocks/Brand/render";
+import { renderButtonBlock } from "../blocks/Button/render";
 import { renderCopyrightBlock } from "../blocks/Copyright/render";
 import { renderNavbarBlock } from "../blocks/NavbarBlock/render";
+import { renderTopBarBlock } from "../blocks/TopBar/render";
 import { renderRoot } from "../root/render";
 import { pageRenderConfig } from "../render-config";
 import { config as pageEditorConfig } from "../config";
@@ -488,5 +495,108 @@ describe("style tree direct render paths", () => {
     expect(canonicalHtml).toContain("--disp-d:flex");
     expect(canonicalHtml).toContain("puck-deco");
     expect(canonicalHtml).toBe(legacyHtml);
+  });
+
+  it("keeps component defaults beneath authored styles.base groups", () => {
+    const brandDefault = renderToStaticMarkup(
+      renderBrandBlock({
+        ...BRAND_DEFAULT_PROPS,
+        siteName: "Acme",
+      }),
+    );
+    const brandAuthored = renderToStaticMarkup(
+      renderBrandBlock({
+        ...BRAND_DEFAULT_PROPS,
+        siteName: "Acme",
+        styles: {
+          base: {
+            typography: { desktop: { fontSize: "2rem" } },
+          },
+        },
+      }),
+    );
+
+    expect(brandDefault).toContain("--fs-d:1.125rem");
+    expect(brandAuthored).toContain("--fs-d:2rem");
+    expect(brandAuthored).not.toContain("--fs-d:1.125rem");
+
+    const copyrightDefault = renderToStaticMarkup(
+      renderCopyrightBlock({
+        ...COPYRIGHT_DEFAULT_PROPS,
+        siteName: "Acme",
+      }),
+    );
+    const copyrightAuthored = renderToStaticMarkup(
+      renderCopyrightBlock({
+        ...COPYRIGHT_DEFAULT_PROPS,
+        siteName: "Acme",
+        styles: {
+          base: {
+            typography: { desktop: { fontSize: "1.5rem" } },
+          },
+        },
+      }),
+    );
+
+    expect(copyrightDefault).toContain("--fs-d:0.875rem");
+    expect(copyrightAuthored).toContain("--fs-d:1.5rem");
+    expect(copyrightAuthored).not.toContain("--fs-d:0.875rem");
+
+    const topBarAuthored = renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        {renderTopBarBlock({
+          ...TOP_BAR_DEFAULT_PROPS,
+          id: "top-bar",
+          content: SlotStub,
+          styles: {
+            base: {
+              ...STYLE_GROUPS,
+              decoration: {
+                desktop: { backgroundColor: "#ff0000" },
+              },
+            },
+          },
+          puck: PUCK,
+        })}
+      </QueryClientProvider>,
+    );
+
+    expect(topBarAuthored).toContain("--bgc-d:#ff0000");
+  });
+
+  it("keeps Button Variant defaults beneath authored styles.base groups", () => {
+    const html = renderToStaticMarkup(
+      renderButtonBlock({
+        id: "button",
+        button: {
+          variant: "ghost",
+          link: {
+            type: "external",
+            url: "https://example.com/",
+            label: "Example",
+          },
+        },
+        styles: {
+          base: {
+            decoration: {
+              desktop: { backgroundColor: "#ff0000" },
+              mobile: { borderColor: "#00ff00" },
+            },
+            typography: {
+              tablet: { fontSize: "2rem", color: "#0000ff" },
+            },
+          },
+        },
+        puck: PUCK,
+      }),
+    );
+    const root = html.slice(0, html.indexOf(">") + 1);
+
+    expect(root).toContain("puck-button-ghost");
+    expect(root).toContain("--bgc-d:#ff0000");
+    expect(root).toContain("--bc-m:#00ff00");
+    expect(root).toContain("--fs-t:2rem");
+    expect(root).toContain("--tc-t:#0000ff");
+    expect(root).not.toContain("--bgc-h-");
   });
 });
