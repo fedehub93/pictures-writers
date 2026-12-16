@@ -45,8 +45,22 @@ export const MessageItem = ({
             </span>
           )}
         </span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-x-2 text-xs text-muted-foreground">
-          <span className="truncate">to {message.toAddresses.join(", ")}</span>
+        <span className="mt-0.5 flex min-w-0 items-start gap-x-2 text-xs text-muted-foreground">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="max-w-full truncate">
+              {`to ${message.toAddresses.join(", ")}`}
+            </span>
+            {message.ccAddresses.length > 0 && (
+              <span className="max-w-full truncate">
+                {`cc ${message.ccAddresses.join(", ")}`}
+              </span>
+            )}
+            {message.bccAddresses.length > 0 && (
+              <span className="max-w-full truncate">
+                {`bcc ${message.bccAddresses.join(", ")}`}
+              </span>
+            )}
+          </span>
           <span aria-hidden="true" className="shrink-0">
             ·
           </span>

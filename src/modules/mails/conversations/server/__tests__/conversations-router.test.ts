@@ -129,6 +129,8 @@ async function createMessage(
     bodyHtml: string | null;
     fromAddress: string;
     toAddresses: string[];
+    ccAddresses: string[];
+    bccAddresses: string[];
     sentAt: Date;
     createdAt: Date;
   }> = {},
@@ -168,8 +170,8 @@ async function createMessage(
       bodyHtml: overrides.bodyHtml ?? null,
       fromAddress: overrides.fromAddress ?? "contact@example.com",
       toAddresses: overrides.toAddresses ?? ["support@example.com"],
-      ccAddresses: [],
-      bccAddresses: [],
+      ccAddresses: overrides.ccAddresses ?? [],
+      bccAddresses: overrides.bccAddresses ?? [],
       sentAt,
       createdAt: overrides.createdAt ?? sentAt,
       attachments: attachmentRows.length
@@ -590,6 +592,8 @@ describe("conversationsRouter", () => {
           subject: "Newer outbound",
           bodyText: "Newer body",
           toAddresses: ["second@example.com"],
+          ccAddresses: ["copy@example.com"],
+          bccAddresses: ["hidden@example.com"],
           sentAt: new Date("2026-10-17T11:00:00.000Z"),
           createdAt: new Date("2026-10-17T11:00:00.000Z"),
         },
