@@ -8,6 +8,7 @@ import {
   getSpacingVars,
 } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
+import { resolveStyleGroups, type PuckStyles } from "@/puck/utils/style-tree";
 
 import type { RootProps } from "./types";
 import { RootBlockUi } from "./ui/root";
@@ -46,6 +47,7 @@ export const PageRootContent = ({
   spacing,
   layout,
   decoration,
+  styles,
   isEditing,
 }: {
   children: ReactNode;
@@ -53,16 +55,24 @@ export const PageRootContent = ({
   spacing?: RootProps["spacing"];
   layout?: RootProps["layout"];
   decoration?: RootProps["decoration"];
+  styles?: PuckStyles;
   isEditing?: boolean;
 }) => {
-  const decorationVars = getDecorationVars(decoration);
+  const resolved = resolveStyleGroups({
+    size,
+    spacing,
+    layout,
+    decoration,
+    styles,
+  });
+  const decorationVars = getDecorationVars(resolved.decoration);
 
   const styleVars = {
     "--disp-d": "block",
     "--w-d": "100%",
-    ...getLayoutVars(layout),
-    ...getSizeVars(size),
-    ...getSpacingVars(spacing),
+    ...getLayoutVars(resolved.layout),
+    ...getSizeVars(resolved.size),
+    ...getSpacingVars(resolved.spacing),
     ...decorationVars,
     ...(isEditing ? CANVAS_TOKENS : {}),
   };
@@ -89,6 +99,7 @@ export const renderRoot = ({
   spacing,
   layout,
   decoration,
+  styles,
   puck,
 }: RootProps & { puck?: PuckContext }) => (
   <PageRootContent
@@ -96,6 +107,7 @@ export const renderRoot = ({
     spacing={spacing}
     layout={layout}
     decoration={decoration}
+    styles={styles}
     isEditing={puck?.isEditing}
   >
     {children}

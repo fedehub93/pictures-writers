@@ -50,6 +50,23 @@ describe("Copyright server render", () => {
     expect(html).toContain("--mt-d:8px");
   });
 
+  it("forwards canonical styles.base typography and spacing to the public markup", async () => {
+    const element = await CopyrightServer({
+      content: { showYear: true },
+      styles: {
+        base: {
+          typography: { desktop: { fontSize: "1rem" } },
+          spacing: { desktop: { marginTop: "8px" } },
+        },
+      },
+    });
+
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("--fs-d:1rem");
+    expect(html).toContain("--mt-d:8px");
+  });
+
   it("renders the authored extra text and links", async () => {
     const element = await CopyrightServer({
       content: {

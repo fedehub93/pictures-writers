@@ -9,6 +9,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { ButtonProps } from "./types";
 import { ButtonBlockUi } from "./ui/button";
@@ -27,13 +28,11 @@ import { BUTTON_BASE_WIDTH } from "./constants";
  */
 export const renderButtonBlock: PuckComponent<ButtonProps> = ({
   button,
-  layout,
-  size,
-  spacing,
-  typography,
-  decoration,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, typography, decoration } =
+    resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size, { baseWidth: BUTTON_BASE_WIDTH }),

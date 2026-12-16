@@ -19,6 +19,7 @@ export const BrandServer = async ({
   size,
   spacing,
   typography,
+  styles,
 }: BrandBlockProps) => {
   const settings = await getSettings();
 
@@ -28,6 +29,7 @@ export const BrandServer = async ({
     size,
     spacing,
     typography,
+    styles,
     siteName: settings.siteName ?? undefined,
     logoUrl: settings.logoUrl ?? undefined,
   });

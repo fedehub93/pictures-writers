@@ -1,4 +1,5 @@
 import type { Responsive } from "@/puck/utils/responsive";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
 import type { TypographyProps } from "@/puck/fields/typography";
@@ -44,4 +45,5 @@ export type ButtonProps = {
   spacing?: Responsive<SpacingProps>;
   typography?: Responsive<TypographyProps>;
   decoration?: Responsive<DecorationProps>;
+  styles?: PuckStyles;
 };

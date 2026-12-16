@@ -1,6 +1,6 @@
 # A block's starting look is a class of Style variables, not an inline copy per instance
 
-**Status**: accepted. Partially supersedes [ADR-0043](./0043-button-variant-is-data-not-a-class.md) on how a Variant is expressed: the variant remains one prop in the document, but its look stops being written into the inline `style` attribute. Applies [ADR-0044](./0044-size-and-spacing-style-fields.md)'s class-and-variables pipeline to the look a block starts from.
+**Status**: accepted. Partially supersedes [ADR-0043](./0043-button-variant-is-data-not-a-class.md) on how a Variant is expressed: the variant remains one prop in the document, but its look stops being written into the inline `style` attribute. Applies [ADR-0044](./0044-size-and-spacing-style-fields.md)'s class-and-variables pipeline to the look a block starts from. [ADR-0054](./0054-puck-visual-states-in-a-state-first-style-tree.md) refines how the Variant's Hover defaults participate in the authorable state model.
 
 Every Button now carries its starting look as inline declarations. A freshly dropped primary emits about 44 Style variables, and 39 of them are the variant alone — 11 Decoration properties and 2 Typography properties, materialized at all three Breakpoints — identical on every Button of that variant anywhere on the site. The rest is the Button's own box: four paddings that arrive from the block's default props and are written onto the instance as if the author had painted them.
 

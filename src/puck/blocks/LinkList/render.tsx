@@ -6,6 +6,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { LinkListBlockRenderProps } from "./types";
 import { LinkListBlockUi } from "./ui/link-list";
@@ -21,13 +22,12 @@ import { LinkListBlockUi } from "./ui/link-list";
  */
 export const renderLinkListBlock = ({
   content,
-  layout,
-  size,
-  spacing,
-  typography,
   editing,
   dragRef,
+  ...styleProps
 }: LinkListBlockRenderProps) => {
+  const { layout, size, spacing, typography } =
+    resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

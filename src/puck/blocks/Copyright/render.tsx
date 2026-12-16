@@ -6,6 +6,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import { COPYRIGHT_DEFAULT_TYPOGRAPHY } from "./defaults";
 import type { CopyrightBlockRenderProps } from "./types";
@@ -28,16 +29,15 @@ import { CopyrightBlockUi } from "./ui/copyright";
  */
 export const renderCopyrightBlock = ({
   content,
-  layout,
-  size,
-  spacing,
-  typography,
   siteName,
   year,
   metadata,
   editing,
   dragRef,
+  ...styleProps
 }: CopyrightBlockRenderProps) => {
+  const { layout, size, spacing, typography } =
+    resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

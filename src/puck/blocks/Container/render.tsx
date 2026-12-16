@@ -13,6 +13,7 @@ import {
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { SlotSurface } from "@/puck/components/slot-surface";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import { CONTAINER_DEFAULT_LAYOUT } from "./defaults";
 import type { ContainerBlockProps } from "./types";
@@ -24,14 +25,12 @@ import type { ContainerBlockProps } from "./types";
  * utilities so the public render path never pulls in editor field modules.
  */
 export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
-  layout,
-  size,
-  spacing,
-  typography,
-  decoration,
   items: Items,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, typography, decoration } =
+    resolveStyleGroups(styleProps);
   // A Layout value that carries only the CSS ID authors no layout; keep the
   // block box instead of replacing the default with an empty one.
   const effectiveLayout = hasAuthoredLayout(layout)

@@ -13,6 +13,7 @@ import {
 } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import { cn } from "@/shared/lib/utils";
 
 import {
@@ -71,12 +72,11 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   id,
   content: Content,
   settings,
-  layout,
-  size,
-  spacing,
-  decoration,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, decoration } =
+    resolveStyleGroups(styleProps);
   const effectiveLayout =
     layout && hasAuthoredLayout(layout) ? layout : TOP_BAR_DEFAULT_LAYOUT;
   const editing = puck?.isEditing ?? false;

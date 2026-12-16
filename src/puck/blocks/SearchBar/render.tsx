@@ -8,6 +8,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import { SearchBox } from "@/shared/components/search/search-box";
 import { cn } from "@/shared/lib/utils";
 
@@ -26,12 +27,11 @@ import type { SearchBarBlockProps } from "./types";
  */
 export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
   content,
-  layout,
-  size,
-  spacing,
-  decoration,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, decoration } =
+    resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

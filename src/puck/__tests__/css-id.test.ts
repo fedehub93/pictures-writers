@@ -150,4 +150,24 @@ describe("findDuplicateCssId", () => {
 
     expect(findDuplicateCssId(data)).toBeUndefined();
   });
+
+  it("reads the Layout value from the canonical style base", () => {
+    const styledBlock = (id: string, cssId: string) => ({
+      type: "Text",
+      props: {
+        id,
+        text: "Text",
+        styles: { base: { layout: { cssId } } },
+      },
+    });
+
+    expect(
+      findDuplicateCssId({
+        content: [
+          styledBlock("a", "testimonials"),
+          styledBlock("b", "#Testimonials"),
+        ],
+      }),
+    ).toBe("testimonials");
+  });
 });

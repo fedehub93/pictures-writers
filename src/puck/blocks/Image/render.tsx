@@ -8,6 +8,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { ImageBlockProps } from "./types";
 import { ImageBlockUi } from "./ui/image";
@@ -24,12 +25,12 @@ import { ImageBlockUi } from "./ui/image";
  */
 export const renderImageBlock: PuckComponent<ImageBlockProps> = ({
   image,
-  layout,
-  size,
-  spacing,
-  decoration,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, decoration } =
+    resolveStyleGroups(styleProps);
+
   return (
     <ImageBlockUi
       image={image}

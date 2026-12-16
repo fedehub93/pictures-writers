@@ -19,6 +19,7 @@ export const CopyrightServer = async ({
   size,
   spacing,
   typography,
+  styles,
 }: CopyrightBlockProps) => {
   const settings = await getSettings();
 
@@ -28,6 +29,7 @@ export const CopyrightServer = async ({
     size,
     spacing,
     typography,
+    styles,
     siteName: settings.siteName ?? undefined,
   });
 };

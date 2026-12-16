@@ -11,6 +11,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import { normalizeLatestPostsLimit } from "@/modules/blog/posts/lib/latest-posts";
 
 import { LATEST_POSTS_DEFAULT_CONTENT } from "./defaults";
@@ -61,15 +62,13 @@ export function selectLatestPosts(
  */
 export const renderLatestPostsBlock = ({
   content,
-  layout,
-  size,
-  spacing,
-  typography,
-  decoration,
   items,
   editing,
   puck,
+  ...styleProps
 }: LatestPostsRenderProps): ReactNode => {
+  const { layout, size, spacing, typography, decoration } =
+    resolveStyleGroups(styleProps);
   const posts = selectLatestPosts(items, content);
   const show = {
     image: content?.showImage ?? LATEST_POSTS_DEFAULT_CONTENT.showImage,

@@ -6,6 +6,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import { getNavbarAppearanceVars } from "./lib/appearance";
 import type { NavbarBlockRenderProps } from "./types";
@@ -27,13 +28,12 @@ import { NavbarBlockUi } from "./ui/navbar-block";
 export const renderNavbarBlock = ({
   content,
   appearance,
-  layout,
-  size,
-  spacing,
-  decoration,
   editing,
   dragRef,
+  ...styleProps
 }: NavbarBlockRenderProps) => {
+  const { layout, size, spacing, decoration } =
+    resolveStyleGroups(styleProps);
   const appearanceVars = getNavbarAppearanceVars(appearance);
   const styleVars = {
     ...getLayoutVars(layout),
