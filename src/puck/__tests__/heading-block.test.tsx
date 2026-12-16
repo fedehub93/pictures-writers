@@ -303,9 +303,6 @@ describe("Heading block", () => {
     expect(Object.keys(config.components.Heading.fields ?? {})).toEqual([
       "text",
       "level",
-      "layout",
-      "size",
-      "spacing",
       "styles",
     ]);
   });

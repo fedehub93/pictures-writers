@@ -8,6 +8,7 @@ import { Responsive } from "@/puck/utils/responsive";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
+import { createStyleBaseField } from "@/puck/utils/style-base-field";
 
 import { SpacingView } from "./ui/view/spacing-view";
 
@@ -38,7 +39,7 @@ const usePuck = createUsePuck();
  * state per Breakpoint, a reset per property, and values cascading from the
  * wider Breakpoint.
  */
-export const SpacingField: Field = withAccordionField(
+export const spacingGroupField: Field = withAccordionField(
   "Spacing",
   <SquareDashedIcon className="size-4 text-muted-foreground" />,
   ({
@@ -89,3 +90,8 @@ export const SpacingField: Field = withAccordionField(
     );
   },
 );
+
+/** Shared Spacing field, stored under `styles.base.spacing`. */
+export const SpacingField: Field = createStyleBaseField([
+  { key: "spacing", field: spacingGroupField },
+]);

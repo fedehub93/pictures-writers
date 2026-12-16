@@ -1,10 +1,11 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
 import { ImageField } from "@/puck/fields/image";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DecorationField } from "@/puck/fields/decoration";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 
 import type { ImageBlockProps } from "./types";
 import { renderImageBlock } from "./render";
@@ -24,10 +25,12 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
   inline: true,
   fields: {
     image: ImageField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: DecorationField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   render: renderImageBlock,
 };

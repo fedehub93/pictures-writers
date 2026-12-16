@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { LayoutValue } from "../fields/layout";
+import type { PuckStyles } from "../utils/style-tree";
 
 /**
  * The field's accordion is presentation; these tests drive the panel content
@@ -71,16 +72,18 @@ function mountField(
   document.body.appendChild(container);
   root = createRoot(container);
 
-  const render = (field as CustomField<LayoutValue>).render;
+  const layoutField = field as CustomField<PuckStyles>;
+  const render = layoutField.render;
+  const styles: PuckStyles = { base: { layout: value } };
 
   act(() => {
     root!.render(
       <>
         {render({
-          field: field as CustomField<LayoutValue>,
-          name: "layout",
-          id: "layout",
-          value,
+          field: layoutField,
+          name: "styles",
+          id: "styles",
+          value: styles,
           onChange,
         })}
       </>,
@@ -88,6 +91,11 @@ function mountField(
   });
 
   return { container: container!, onChange };
+}
+
+function storedLayout(onChange: ReturnType<typeof vi.fn>): LayoutValue {
+  const styles = onChange.mock.calls.at(-1)?.[0] as PuckStyles;
+  return styles.base?.layout ?? {};
 }
 
 function cssIdInput() {
@@ -176,7 +184,7 @@ describe("the CSS ID control", () => {
 
     dispatchInput(cssIdInput()!, "#Hero Section 2");
 
-    const stored = onChange.mock.calls.at(-1)?.[0] as LayoutValue;
+    const stored = storedLayout(onChange);
     expect(stored.cssId).toBe("herosection2");
     // The value is the block's, not the breakpoint's.
     expect(stored.desktop).toBeUndefined();
@@ -208,7 +216,7 @@ describe("the CSS ID control", () => {
       resetButton()!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    const stored = onChange.mock.calls.at(-1)?.[0] as LayoutValue;
+    const stored = storedLayout(onChange);
     expect(stored.cssId).toBeUndefined();
     expect(stored.desktop).toEqual({ display: "flex" });
   });

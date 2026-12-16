@@ -1,9 +1,10 @@
 import { ComponentConfig } from "@puckeditor/core";
 
-import { DecorationField } from "@/puck/fields/decoration";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { LayoutField } from "@/puck/fields/layout";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { layoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
 
 import { TOP_BAR_DEFAULT_PROPS } from "../defaults";
 
@@ -30,10 +31,12 @@ export const TopBar: ComponentConfig<TopBarBlockProps> = {
       type: "slot",
     },
     settings: TopBarSettingsField,
-    layout: LayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: DecorationField,
+    styles: createStylesField({
+      layout: layoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   defaultProps: TOP_BAR_DEFAULT_PROPS,
   render: renderTopBarBlock,

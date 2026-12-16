@@ -6,6 +6,7 @@ import { withAccordionField } from "@/puck/utils/with-accordion-field";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
+import { createStyleBaseField } from "@/puck/utils/style-base-field";
 
 import { LayoutView } from "./ui/view/layout";
 import type {
@@ -57,7 +58,7 @@ interface LayoutFieldOptions {
   showCssId?: boolean;
 }
 
-const createLayoutField = ({
+const createLayoutGroupField = ({
   showContainerControls = true,
   allowHidden = true,
   showCssId = true,
@@ -132,26 +133,41 @@ const createLayoutField = ({
   );
 
 /**
- * Layout field for blocks that contain other blocks (the Container and the Top
- * bar slot): display, flex and grid controls.
+ * Layout accordion for blocks that contain other blocks (the Container and the
+ * Top bar slot): display, flex and grid controls.
  */
-export const LayoutField = createLayoutField();
+export const layoutGroupField = createLayoutGroupField();
 
 /**
- * Layout field for leaf blocks: the display control only, so responsive
+ * Layout accordion for leaf blocks: the display control only, so responsive
  * visibility is available everywhere without exposing controls that could not
  * have an effect.
  */
-export const DisplayOnlyLayoutField = createLayoutField({
+export const displayOnlyLayoutGroupField = createLayoutGroupField({
   showContainerControls: false,
 });
 
 /**
- * Layout field for the document root (Page, Header and Footer): flex and grid
- * controls like a Container, but no `None` option because the root is never
- * hidden.
+ * Layout accordion for the document root (Page, Header and Footer): flex and
+ * grid controls like a Container, but no `None` option because the root is
+ * never hidden.
  */
-export const RootLayoutField = createLayoutField({
+export const rootLayoutGroupField = createLayoutGroupField({
   allowHidden: false,
   showCssId: false,
 });
+
+/** Shared Layout field, stored under `styles.base.layout`. */
+export const LayoutField = createStyleBaseField([
+  { key: "layout", field: layoutGroupField },
+]);
+
+/** Shared display-only Layout field, stored under `styles.base.layout`. */
+export const DisplayOnlyLayoutField = createStyleBaseField([
+  { key: "layout", field: displayOnlyLayoutGroupField },
+]);
+
+/** Shared root Layout field, stored under `styles.base.layout`. */
+export const RootLayoutField = createStyleBaseField([
+  { key: "layout", field: rootLayoutGroupField },
+]);

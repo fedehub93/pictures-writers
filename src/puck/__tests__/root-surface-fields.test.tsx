@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { config as pageEditorConfig } from "../config";
-import { RootLayoutField } from "../fields/layout";
 import { LayoutView } from "../fields/layout/ui/view/layout";
 import { editorConfigForRegion } from "../region/editor-config";
 import { RootEditor } from "../root";
@@ -112,28 +111,20 @@ describe("root surface render", () => {
 });
 
 describe("root surface fields", () => {
-  it("exposes Layout, Size, Spacing and Styles on the page root in that order", () => {
+  it("exposes the single shared styles field on the page root", () => {
     const fields = rootFields(pageEditorConfig.root);
-    const keys = Object.keys(fields);
 
-    expect(fields).toHaveProperty("layout");
-    expect(fields).toHaveProperty("size");
-    expect(fields).toHaveProperty("spacing");
-    expect(fields).toHaveProperty("styles");
-    expect(fields).not.toHaveProperty("decoration");
-    expect(keys.indexOf("layout")).toBeLessThan(keys.indexOf("size"));
-    expect(keys.indexOf("size")).toBeLessThan(keys.indexOf("spacing"));
-    expect(keys.indexOf("spacing")).toBeLessThan(keys.indexOf("styles"));
+    expect(Object.keys(fields)).toEqual(["styles"]);
   });
 
-  it("keeps the surface fields on the Header and Footer roots", () => {
+  it("keeps the shared styles field on the Header and Footer roots", () => {
     for (const key of ["HEADER", "FOOTER"] as const) {
       const fields = rootFields(editorConfigForRegion(key).root);
 
-      expect(fields, key).toHaveProperty("layout");
-      expect(fields, key).toHaveProperty("size");
-      expect(fields, key).toHaveProperty("spacing");
       expect(fields, key).toHaveProperty("styles");
+      expect(fields, key).not.toHaveProperty("layout");
+      expect(fields, key).not.toHaveProperty("size");
+      expect(fields, key).not.toHaveProperty("spacing");
       expect(fields, key).not.toHaveProperty("decoration");
     }
   });
@@ -143,9 +134,6 @@ describe("root surface fields", () => {
     const keys = Object.keys(fields);
 
     expect(fields).toHaveProperty("sticky");
-    expect(fields).toHaveProperty("layout");
-    expect(fields).toHaveProperty("size");
-    expect(fields).toHaveProperty("spacing");
     expect(fields).toHaveProperty("styles");
     expect(keys.indexOf("styles")).toBeLessThan(keys.indexOf("sticky"));
   });
@@ -159,20 +147,14 @@ describe("root surface fields", () => {
     );
   });
 
-  it("wires the no-hidden variant on every root", () => {
-    expect(rootFields(RootEditor).layout).toBe(RootLayoutField);
-    expect(rootFields(HeaderRootEditor).layout).toBe(RootLayoutField);
-    expect(rootFields(pageEditorConfig.root).layout).toBe(RootLayoutField);
-    expect(rootFields(editorConfigForRegion("FOOTER").root).layout).toBe(
-      RootLayoutField,
-    );
-  });
-
-  it("shares the root fields through the RootEditor", () => {
+  it("shares the root styles field through the RootEditor", () => {
     expect(rootFields(HeaderRootEditor)).toMatchObject({
-      layout: rootFields(RootEditor).layout,
-      size: rootFields(RootEditor).size,
-      spacing: rootFields(RootEditor).spacing,
+      styles: rootFields(RootEditor).styles,
+    });
+    expect(rootFields(pageEditorConfig.root)).toMatchObject({
+      styles: rootFields(RootEditor).styles,
+    });
+    expect(rootFields(editorConfigForRegion("FOOTER").root)).toMatchObject({
       styles: rootFields(RootEditor).styles,
     });
   });

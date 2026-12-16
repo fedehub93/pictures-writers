@@ -1,9 +1,11 @@
 import { type ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
-import { TypographyDecorationField } from "@/puck/fields/styles";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
+import { decorationGroupField } from "@/puck/fields/decoration";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
+import { typographyGroupField } from "@/puck/fields/typography";
 import { readCollectionPreview } from "@/puck/collection-preview";
 
 import { LATEST_POSTS_DEFAULT_PROPS } from "../defaults";
@@ -60,10 +62,13 @@ export const LatestPosts: ComponentConfig<LatestPostsBlockProps> = {
   inline: true,
   fields: {
     content: LatestPostsContentField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: TypographyDecorationField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      typography: typographyGroupField,
+      decoration: decorationGroupField,
+    }),
   },
   defaultProps: LATEST_POSTS_DEFAULT_PROPS,
   render: LatestPostsEditorRender,

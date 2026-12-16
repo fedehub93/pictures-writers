@@ -8,6 +8,7 @@ import { Responsive } from "@/puck/utils/responsive";
 import { getViewportKey } from "@/puck/utils/viewports";
 import { Breakpoint } from "@/puck/utils/breakpoints";
 import { cascadeViewportValues } from "@/puck/utils/cascade-viewport-valuets";
+import { createStyleBaseField } from "@/puck/utils/style-base-field";
 
 import { SizeView } from "./ui/view/size-view";
 
@@ -37,7 +38,10 @@ interface SizeFieldOptions {
   baseWidth?: string;
 }
 
-export const createSizeField = ({ baseWidth }: SizeFieldOptions = {}): Field =>
+/** Size accordion, with the block's natural width when it has one. */
+export const createSizeGroupField = ({
+  baseWidth,
+}: SizeFieldOptions = {}): Field =>
   withAccordionField(
     "Size",
     <RulerDimensionLineIcon className="size-4 text-muted-foreground" />,
@@ -87,8 +91,19 @@ export const createSizeField = ({ baseWidth }: SizeFieldOptions = {}): Field =>
     },
   );
 
+export const sizeGroupField: Field = createSizeGroupField();
+
+/** Shared Size field, stored under `styles.base.size`. */
+export const SizeField: Field = createStyleBaseField([
+  { key: "size", field: sizeGroupField },
+]);
+
 /**
- * Default size editor: width, height, max width, min height and aspect ratio.
- * Blocks with a natural width use `createSizeField({ baseWidth })`.
+ * Shared Size field with a block base width, stored under `styles.base.size`.
+ * Blocks with a natural width use `createSizeGroupField({ baseWidth })` inside
+ * their shared styles field.
  */
-export const SizeField: Field = createSizeField();
+export const createSizeField = ({ baseWidth }: SizeFieldOptions = {}): Field =>
+  createStyleBaseField([
+    { key: "size", field: createSizeGroupField({ baseWidth }) },
+  ]);

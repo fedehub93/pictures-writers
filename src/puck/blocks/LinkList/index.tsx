@@ -1,9 +1,10 @@
 import { ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
-import { SizeField } from "@/puck/fields/size";
-import { SpacingField } from "@/puck/fields/spacing";
-import { DisplayOnlyLayoutField } from "@/puck/fields/layout";
-import { TypographyField } from "@/puck/fields/typography";
+import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
+import { sizeGroupField } from "@/puck/fields/size";
+import { spacingGroupField } from "@/puck/fields/spacing";
+import { createStylesField } from "@/puck/fields/styles";
+import { typographyGroupField } from "@/puck/fields/typography";
 
 import { LINK_LIST_DEFAULT_PROPS } from "../defaults";
 
@@ -41,10 +42,12 @@ export const LinkList: ComponentConfig<LinkListBlockProps> = {
   inline: true,
   fields: {
     content: LinkListContentField,
-    layout: DisplayOnlyLayoutField,
-    size: SizeField,
-    spacing: SpacingField,
-    styles: TypographyField,
+    styles: createStylesField({
+      layout: displayOnlyLayoutGroupField,
+      size: sizeGroupField,
+      spacing: spacingGroupField,
+      typography: typographyGroupField,
+    }),
   },
   defaultProps: LINK_LIST_DEFAULT_PROPS,
   render: LinkListEditorRender,
