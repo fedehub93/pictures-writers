@@ -1180,6 +1180,15 @@ describe("conversationsRouter", () => {
           bodyHtml: "<p>Hello</p>",
         }),
       ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["newcomer@example.com"],
+          bcc: emailList(51, "bcc"),
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
 
       expect(sendNewMessageMock).not.toHaveBeenCalled();
     });
@@ -1217,6 +1226,16 @@ describe("conversationsRouter", () => {
           emailAccountId: account.id,
           to: ["first@example.com"],
           cc: ["FIRST@example.com"],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["first@example.com"],
+          cc: ["copy@example.com"],
+          bcc: ["COPY@example.com"],
           subject: "Hello",
           bodyHtml: "<p>Hello</p>",
         }),

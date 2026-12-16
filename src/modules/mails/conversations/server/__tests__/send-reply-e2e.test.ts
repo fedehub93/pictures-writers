@@ -163,7 +163,12 @@ describe("conversations.sendReply end-to-end", () => {
       direction: "OUTBOUND",
       status: "SENT",
       externalId: "provider-1",
+      toAddresses: ["jessica@example.com"],
+      ccAddresses: [],
+      bccAddresses: [],
     });
+    expect(sendOneToOneMock.mock.calls[0][0].cc).toBeUndefined();
+    expect(sendOneToOneMock.mock.calls[0][0].bcc).toBeUndefined();
     expect(message.attachments).toHaveLength(1);
     expect(message.attachments[0]).toMatchObject({
       filename: "quote.pdf",

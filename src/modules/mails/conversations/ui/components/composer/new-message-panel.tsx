@@ -18,8 +18,10 @@ import {
 import { type EmailAccountAllowed } from "@/modules/mails/accounts/types";
 
 import {
-  addRecipientTokens,
-  type RecipientFieldValue,
+  commitRecipientFields,
+  emptyRecipientFields,
+  RECIPIENT_FIELD_LABELS,
+  type RecipientFieldsValue,
 } from "@/modules/mails/conversations/lib/recipient-address";
 
 import { useSendNewMessage } from "../../../hooks/use-send-new-message";
@@ -51,10 +53,8 @@ export const NewMessagePanel = ({
   const [accountId, setAccountId] = useState(
     () => defaultAccountId ?? accounts[0]?.id ?? "",
   );
-  const [toField, setToField] = useState<RecipientFieldValue>({
-    addresses: [],
-    input: "",
-  });
+  const [recipientFields, setRecipientFields] =
+    useState<RecipientFieldsValue>(emptyRecipientFields);
   const [subject, setSubject] = useState("");
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
 
@@ -91,17 +91,24 @@ export const NewMessagePanel = ({
       return;
     }
 
-    const committed = addRecipientTokens(toField, [toField.input]);
+    const committed = commitRecipientFields(recipientFields);
+    if (committed.invalidField) {
+      setRecipientFields(committed.value);
+      toast.error(
+        `Fix or remove the invalid email address in ${RECIPIENT_FIELD_LABELS[committed.invalidField]}`,
+      );
+      return;
+    }
     if (committed.notices.length > 0) {
+      setRecipientFields(committed.value);
       toast.error(committed.notices[0]);
       return;
     }
-    if (committed.value.input.trim() !== "") {
-      toast.error("Fix or remove the invalid email address in To");
-      return;
-    }
-    const to = committed.value.addresses;
-    if (to.length === 0) {
+    // Keep the composer showing the committed chips, including after a
+    // provider failure.
+    setRecipientFields(committed.value);
+    const { to, cc, bcc } = committed.value;
+    if (to.addresses.length === 0) {
       toast.error("Enter a recipient");
       return;
     }
@@ -119,9 +126,9 @@ export const NewMessagePanel = ({
     sendNew.mutate(
       {
         emailAccountId: accountId,
-        to,
-        cc: [],
-        bcc: [],
+        to: to.addresses,
+        cc: cc.addresses,
+        bcc: bcc.addresses,
         subject: subject.trim(),
         bodyHtml: editor.getHTML(),
         attachments,
@@ -186,8 +193,8 @@ export const NewMessagePanel = ({
           </div>
 
           <RecipientFields
-            value={toField}
-            onChange={setToField}
+            value={recipientFields}
+            onChange={setRecipientFields}
             disabled={sendNew.isPending}
           />
 
