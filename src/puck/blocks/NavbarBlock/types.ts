@@ -9,6 +9,7 @@ import type {
 } from "@/puck/fields/link/types";
 import type { BlockDragRef } from "@/puck/types";
 import type { Responsive } from "@/puck/utils/responsive";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 
 export type NavbarLayout = "mega" | "compact";
 
@@ -193,6 +194,7 @@ export type NavbarBlockProps = {
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
+  styles?: PuckStyles;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
@@ -203,6 +205,7 @@ export type NavbarBlockRenderProps = {
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
+  styles?: PuckStyles;
   /** True inside the editor canvas, where hidden blocks stay selectable. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */

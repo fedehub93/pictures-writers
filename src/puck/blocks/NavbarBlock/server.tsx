@@ -20,6 +20,7 @@ export const NavbarBlockServer = async ({
   size,
   spacing,
   decoration,
+  styles,
 }: NavbarBlockProps) => {
   const resolvedItems = await resolveMenuLinks(content?.items);
 
@@ -30,5 +31,6 @@ export const NavbarBlockServer = async ({
     size,
     spacing,
     decoration,
+    styles,
   });
 };

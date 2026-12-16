@@ -6,6 +6,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import { BRAND_DEFAULT_TYPOGRAPHY } from "./defaults";
 import type { BrandBlockRenderProps } from "./types";
@@ -28,16 +29,15 @@ import { BrandBlockUi } from "./ui/brand";
  */
 export const renderBrandBlock = ({
   content,
-  layout,
-  size,
-  spacing,
-  typography,
   siteName,
   logoUrl,
   metadata,
   editing,
   dragRef,
+  ...styleProps
 }: BrandBlockRenderProps) => {
+  const { layout, size, spacing, typography } =
+    resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

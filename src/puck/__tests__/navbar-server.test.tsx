@@ -35,4 +35,30 @@ describe("NavbarBlock server render", () => {
     expect(html).toContain("--nav-fs-d:1.25rem");
     expect(html).toContain("--nav-fs-m:1.25rem");
   });
+
+  it("forwards canonical styles.base spacing and decoration", async () => {
+    const element = await NavbarBlockServer({
+      content: {
+        items: [
+          {
+            type: "link",
+            label: "Blog",
+            link: { type: "external", url: "/blog/" },
+          },
+        ],
+        layout: "compact",
+      },
+      styles: {
+        base: {
+          spacing: { desktop: { marginTop: "12px" } },
+          decoration: { desktop: { backgroundColor: "var(--accent)" } },
+        },
+      },
+    });
+
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("--mt-d:12px");
+    expect(html).toContain("--bgc-d:var(--accent)");
+  });
 });

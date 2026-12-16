@@ -3,6 +3,7 @@ import type { SizeProps } from "@/puck/fields/size";
 import type { SpacingProps } from "@/puck/fields/spacing";
 import type { LayoutValue } from "@/puck/fields/layout";
 import type { Responsive } from "@/puck/utils/responsive";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { SearchBoxVariant } from "@/shared/components/search/types";
 
 /** Authored content of the Search bar block, grouped in one editor section. */
@@ -19,4 +20,5 @@ export type SearchBarBlockProps = {
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
+  styles?: PuckStyles;
 };

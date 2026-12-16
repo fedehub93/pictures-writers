@@ -7,6 +7,7 @@ import type { SpacingProps } from "@/puck/fields/spacing";
 import type { LayoutValue } from "@/puck/fields/layout";
 import type { BlockDragRef } from "@/puck/types";
 import type { Responsive } from "@/puck/utils/responsive";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 
 export type TopBarSettings = {
   /** Show a close button that remembers the dismissal in localStorage. */
@@ -21,6 +22,7 @@ export type TopBarBlockProps = {
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   decoration?: Responsive<DecorationProps>;
+  styles?: PuckStyles;
 };
 
 export type TopBarBlockUiProps = {

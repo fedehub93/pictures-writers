@@ -9,6 +9,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { HeadingProps } from "./types";
 import { HeadingBlockUi } from "./ui/heading";
@@ -22,13 +23,11 @@ import { HeadingBlockUi } from "./ui/heading";
 export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
   text,
   level,
-  layout,
-  size,
-  spacing,
-  typography,
-  decoration,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing, typography, decoration } =
+    resolveStyleGroups(styleProps);
   const decorationVars = getDecorationVars(decoration);
   const styleVars = {
     ...getLayoutVars(layout),

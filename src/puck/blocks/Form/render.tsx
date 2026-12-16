@@ -4,6 +4,7 @@ import { getSizeVars, getSpacingVars } from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { FormBlockProps } from "./types";
 import { FormBlockUi } from "./ui/form";
@@ -16,11 +17,10 @@ import { FormBlockUi } from "./ui/form";
  */
 export const renderFormBlock: PuckComponent<FormBlockProps> = ({
   form,
-  layout,
-  size,
-  spacing,
   puck,
+  ...styleProps
 }) => {
+  const { layout, size, spacing } = resolveStyleGroups(styleProps);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

@@ -18,6 +18,7 @@ import { readSiteLayoutPreview } from "@/puck/metadata";
 
 import { RootEditor } from "./index";
 import { CANVAS_TOKENS, PageRootContent } from "./render";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { RootProps } from "./types";
 
 export interface PageEditorRootConfigs {
@@ -44,6 +45,7 @@ export function createPageEditorRoot({
     spacing,
     layout,
     decoration,
+    styles,
     puck,
   }: RootProps & { puck?: PuckContext }) => {
     const showSiteLayout = useEditorStore((state) => state.showSiteLayout);
@@ -60,6 +62,7 @@ export function createPageEditorRoot({
         spacing={spacing}
         layout={layout}
         decoration={decoration}
+        styles={styles}
       >
         {children}
       </PageEditorRootUi>
@@ -86,6 +89,7 @@ export function PageEditorRootUi({
   spacing,
   layout,
   decoration,
+  styles,
   headerConfig,
   footerConfig,
   siteLayout,
@@ -98,6 +102,7 @@ export function PageEditorRootUi({
   spacing?: RootProps["spacing"];
   layout?: RootProps["layout"];
   decoration?: RootProps["decoration"];
+  styles?: PuckStyles;
   headerConfig: Config;
   footerConfig: Config;
   siteLayout?: SiteLayoutPreview;
@@ -133,6 +138,7 @@ export function PageEditorRootUi({
         spacing={spacing}
         layout={layout}
         decoration={decoration}
+        styles={styles}
         isEditing={isEditing}
       >
         {children}

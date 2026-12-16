@@ -6,6 +6,7 @@ import type { TypographyProps } from "@/puck/fields/typography";
 import type { SiteRegionMetadata } from "@/puck/metadata";
 import type { BlockDragRef } from "@/puck/types";
 import type { Responsive } from "@/puck/utils/responsive";
+import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Copyright block, grouped in one editor section. */
 export type CopyrightBlockContent = {
@@ -23,6 +24,7 @@ export type CopyrightBlockProps = {
   size?: Responsive<SizeProps>;
   spacing?: Responsive<SpacingProps>;
   typography?: Responsive<TypographyProps>;
+  styles?: PuckStyles;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
