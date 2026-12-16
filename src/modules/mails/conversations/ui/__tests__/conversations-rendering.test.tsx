@@ -5,6 +5,7 @@ import { ConversationDetail } from "../components/conversation-detail";
 import { ConversationList } from "../components/conversation-list";
 import { deleteForeverTitle } from "../components/conversation-trash-menu";
 import { MailboxNav } from "../components/mailbox-nav";
+import { MessageItem } from "../components/message-item";
 import { SentMessageList } from "../components/sent-message-list";
 import {
   type ConversationGetOne,
@@ -462,5 +463,118 @@ describe("conversation detail rendering", () => {
     expect(html).toContain("Second body");
     expect(html).not.toContain('aria-expanded="false"');
     expect(html.match(/<iframe/g)).toHaveLength(2);
+  });
+});
+
+describe("message header recipients", () => {
+  const inboundToOnly = {
+    ...baseMessage,
+    toAddresses: ["support@mail.pictureswriters.com"],
+    ccAddresses: [],
+    bccAddresses: [],
+  };
+
+  const inboundToCc = {
+    ...inboundToOnly,
+    ccAddresses: ["copy@example.com"],
+  };
+
+  const inboundToCcBcc = {
+    ...inboundToCc,
+    bccAddresses: ["hidden@example.com"],
+  };
+
+  const outboundToOnly = {
+    ...outboundConversation.messages[0]!,
+    toAddresses: ["jessica.ball@example.com"],
+    ccAddresses: [],
+    bccAddresses: [],
+  };
+
+  const outboundToCc = {
+    ...outboundToOnly,
+    ccAddresses: ["copy@example.com"],
+  };
+
+  const outboundToCcBcc = {
+    ...outboundToCc,
+    bccAddresses: ["hidden@example.com"],
+  };
+
+  it("renders an inbound message with only To recipients and omits Cc and Bcc", () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={inboundToOnly} />,
+    );
+
+    expect(html).toContain(">to support@mail.pictureswriters.com<");
+    expect(html).not.toContain(">cc ");
+    expect(html).not.toContain(">bcc ");
+    expect(html).toContain("Received");
+  });
+
+  it("renders Cc for an inbound message without Bcc", () => {
+    const html = renderToStaticMarkup(<MessageItem message={inboundToCc} />);
+
+    expect(html).toContain(">to support@mail.pictureswriters.com<");
+    expect(html).toContain(">cc copy@example.com<");
+    expect(html).not.toContain(">bcc ");
+  });
+
+  it("renders Cc and Bcc for an inbound message", () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={inboundToCcBcc} />,
+    );
+
+    expect(html).toContain(">to support@mail.pictureswriters.com<");
+    expect(html).toContain(">cc copy@example.com<");
+    expect(html).toContain(">bcc hidden@example.com<");
+  });
+
+  it("renders an outbound message with only To recipients and omits Cc and Bcc", () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={outboundToOnly} />,
+    );
+
+    expect(html).toContain(">to jessica.ball@example.com<");
+    expect(html).not.toContain(">cc ");
+    expect(html).not.toContain(">bcc ");
+    expect(html).toContain("Sent");
+  });
+
+  it("renders Cc for an outbound message without Bcc", () => {
+    const html = renderToStaticMarkup(<MessageItem message={outboundToCc} />);
+
+    expect(html).toContain(">to jessica.ball@example.com<");
+    expect(html).toContain(">cc copy@example.com<");
+    expect(html).not.toContain(">bcc ");
+  });
+
+  it("renders Cc and Bcc for an outbound message", () => {
+    const html = renderToStaticMarkup(
+      <MessageItem message={outboundToCcBcc} />,
+    );
+
+    expect(html).toContain(">to jessica.ball@example.com<");
+    expect(html).toContain(">cc copy@example.com<");
+    expect(html).toContain(">bcc hidden@example.com<");
+    expect(html).toContain("Sent");
+  });
+
+  it("keeps recipient segments truncatable and wrapping in the header", () => {
+    const html = renderToStaticMarkup(
+      <MessageItem
+        message={{
+          ...inboundToCcBcc,
+          toAddresses: Array.from(
+            { length: 12 },
+            (_, index) => `recipient-${index}@example.com`,
+          ),
+        }}
+      />,
+    );
+
+    expect(html).toContain("recipient-11@example.com");
+    expect(html).toContain("flex-wrap");
+    expect(html).toContain("max-w-full truncate");
   });
 });

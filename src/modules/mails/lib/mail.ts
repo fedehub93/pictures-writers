@@ -119,7 +119,7 @@ export const sendResendEmail = async (
   const adapter = await resolveAdapter();
 
   const result = await adapter.sendOneToOne({
-    to,
+    to: [to],
     from,
     subject,
     html,
@@ -363,13 +363,25 @@ export const getEmailsSentToday = async () => {
   // `maxEmailsPerDay` is the provider's transactional quota. It counts:
   //  - `EmailSendLog` rows: system/transactional sends (orders, ebooks, and
   //    automation steps), which record themselves there for auditability;
-  //  - OUTBOUND `EmailMessage` rows: one-to-one conversation replies.
+  //  - OUTBOUND `EmailMessage` rows: one-to-one sends, by total recipients
+  //    across To, Cc and Bcc because the provider counts each one separately.
   // Marketing broadcasts (SingleSends) are intentionally excluded — they go
   // through the provider's broadcast pipeline and write to neither table.
-  const [systemSends, oneToOneSends] = await Promise.all([
+  const [systemSends, oneToOneMessages] = await Promise.all([
     db.emailSendLog.count({ where: { createdAt } }),
-    db.emailMessage.count({ where: { direction: "OUTBOUND", createdAt } }),
+    db.emailMessage.findMany({
+      where: { direction: "OUTBOUND", createdAt },
+      select: { toAddresses: true, ccAddresses: true, bccAddresses: true },
+    }),
   ]);
+  const oneToOneSends = oneToOneMessages.reduce(
+    (total, message) =>
+      total +
+      message.toAddresses.length +
+      message.ccAddresses.length +
+      message.bccAddresses.length,
+    0,
+  );
 
   return systemSends + oneToOneSends;
 };

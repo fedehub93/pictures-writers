@@ -677,6 +677,8 @@ export class ResendAdapter implements EmailProviderAdapter {
    */
   async sendOneToOne({
     to,
+    cc,
+    bcc,
     from,
     subject,
     html,
@@ -689,7 +691,9 @@ export class ResendAdapter implements EmailProviderAdapter {
     try {
       const { data, error } = await this.resendClient.emails.send(
         {
-          to: [to],
+          to,
+          ...(cc?.length ? { cc } : {}),
+          ...(bcc?.length ? { bcc } : {}),
           from,
           subject,
           html,

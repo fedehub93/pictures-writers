@@ -91,7 +91,7 @@ describe("sendNewMessage", () => {
 
     const result = await sendNewMessage({
       emailAccountId: account.id,
-      to: "newcomer@example.com",
+      to: ["newcomer@example.com"],
       subject: "Hello there",
       bodyHtml,
       attachments: [
@@ -106,7 +106,7 @@ describe("sendNewMessage", () => {
     expect(result.providerId).toBe("provider-1");
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
-      to: "newcomer@example.com",
+      to: ["newcomer@example.com"],
       from: `Support Team <${account.email}>`,
       subject: "Hello there",
       html: bodyHtml,
@@ -156,7 +156,7 @@ describe("sendNewMessage", () => {
 
     await sendNewMessage({
       emailAccountId: account.id,
-      to: "stranger@example.com",
+      to: ["stranger@example.com"],
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
       adapter,
@@ -178,7 +178,7 @@ describe("sendNewMessage", () => {
 
     const result = await sendNewMessage({
       emailAccountId: account.id,
-      to: "jessica@example.com",
+      to: ["jessica@example.com"],
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
       adapter,
@@ -190,6 +190,51 @@ describe("sendNewMessage", () => {
 
     expect(conversation.contactId).toBe(contact.id);
     expect(conversation.contactName).toBe("Jessica Ball");
+  });
+
+  it("sends to every To, Cc and Bcc recipient and anchors the conversation to the first To", async () => {
+    const account = await createAccount();
+    const primary = await db.emailContact.create({
+      data: {
+        email: "first@example.com",
+        firstName: "First",
+        lastName: "Recipient",
+      },
+    });
+    const { adapter, sent } = recordingAdapter();
+
+    const result = await sendNewMessage({
+      emailAccountId: account.id,
+      to: [" First@Example.com ", "second@example.com"],
+      cc: ["Copy@Example.com"],
+      bcc: ["hidden@example.com"],
+      subject: "Team update",
+      bodyHtml: "<p>Hello everyone</p>",
+      adapter,
+    });
+
+    expect(sent[0]).toMatchObject({
+      to: ["first@example.com", "second@example.com"],
+      cc: ["copy@example.com"],
+      bcc: ["hidden@example.com"],
+    });
+
+    const message = await db.emailMessage.findUniqueOrThrow({
+      where: { id: result.messageId },
+      include: { conversation: true },
+    });
+    expect(message).toMatchObject({
+      toAddresses: ["first@example.com", "second@example.com"],
+      ccAddresses: ["copy@example.com"],
+      bccAddresses: ["hidden@example.com"],
+    });
+    expect(message.conversation).toMatchObject({
+      contactEmail: "first@example.com",
+      contactId: primary.id,
+      contactName: "First Recipient",
+    });
+    expect(await db.conversation.count()).toBe(1);
+    expect(await db.emailContact.count()).toBe(1);
   });
 
   it("reuses an existing conversation for the same address", async () => {
@@ -218,7 +263,7 @@ describe("sendNewMessage", () => {
 
     const result = await sendNewMessage({
       emailAccountId: account.id,
-      to: "reuse@example.com",
+      to: ["reuse@example.com"],
       subject: "Again",
       bodyHtml: "<p>Again</p>",
       adapter,
@@ -246,7 +291,7 @@ describe("sendNewMessage", () => {
 
     await sendNewMessage({
       emailAccountId: account.id,
-      to: "archived@example.com",
+      to: ["archived@example.com"],
       subject: "Hello again",
       bodyHtml: "<p>Hello again</p>",
       adapter,
@@ -276,7 +321,40 @@ describe("sendNewMessage", () => {
     await expect(
       sendNewMessage({
         emailAccountId: account.id,
-        to: "newcomer@example.com",
+        to: ["newcomer@example.com"],
+        subject: "Hi",
+        bodyHtml: "<p>Hi</p>",
+        adapter,
+      }),
+    ).rejects.toSatisfy(
+      (error: NewMessageError) => error.code === "QUOTA_EXCEEDED",
+    );
+
+    expect(sent).toHaveLength(0);
+    expect(await db.emailMessage.count()).toBe(0);
+    expect(await db.conversation.count()).toBe(0);
+  });
+
+  it("rejects a send whose recipients exceed the available quota slots", async () => {
+    const account = await createAccount();
+    await db.emailSetting.create({
+      data: { emailProvider: EmailProvider.RESEND, maxEmailsPerDay: 3 },
+    });
+    await db.emailSendLog.create({
+      data: {
+        to: "reader@example.com",
+        from: "sender@example.com",
+        subject: "Order confirmed",
+        type: "order_confirmation",
+      },
+    });
+    const { adapter, sent } = recordingAdapter();
+
+    await expect(
+      sendNewMessage({
+        emailAccountId: account.id,
+        to: ["first@example.com", "second@example.com"],
+        cc: ["copy@example.com"],
         subject: "Hi",
         bodyHtml: "<p>Hi</p>",
         adapter,
@@ -296,7 +374,7 @@ describe("sendNewMessage", () => {
     await expect(
       sendNewMessage({
         emailAccountId: randomUUID(),
-        to: "newcomer@example.com",
+        to: ["newcomer@example.com"],
         subject: "Hi",
         bodyHtml: "<p>Hi</p>",
         adapter,
@@ -316,7 +394,7 @@ describe("sendNewMessage", () => {
     await expect(
       sendNewMessage({
         emailAccountId: account.id,
-        to: "newcomer@example.com",
+        to: ["newcomer@example.com"],
         subject: "Hi",
         bodyHtml: "<p>Hi</p>",
         adapter,

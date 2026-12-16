@@ -35,7 +35,9 @@ export class NewMessageError extends Error {
 
 export interface SendNewMessageInput {
   emailAccountId: string;
-  to: string;
+  to: string[];
+  cc?: string[];
+  bcc?: string[];
   subject: string;
   bodyHtml: string;
   attachments?: AttachmentInput[];
@@ -49,12 +51,19 @@ export interface SendNewMessageResult {
   providerId?: string;
 }
 
+function canonicalAddresses(addresses: string[]): string[] {
+  return addresses.map(
+    (address) => normalizeEmail(address) ?? address.trim().toLowerCase(),
+  );
+}
+
 /**
- * Send a brand-new one-to-one message to an arbitrary address: enforce the
- * transactional quota, hand the message to the provider, then record (or reuse)
- * the `Conversation` for that account + address and persist the OUTBOUND
- * `EmailMessage`. A matching `EmailContact` is linked when it exists, but one is
- * never auto-created.
+ * Send a brand-new one-to-one message to one or more addresses: enforce the
+ * transactional quota for every recipient, hand the message to the provider,
+ * then record (or reuse) the `Conversation` for that account + Primary
+ * recipient (the first To address) and persist the OUTBOUND `EmailMessage`.
+ * A matching `EmailContact` is linked for the Primary recipient when it
+ * exists, but one is never auto-created.
  */
 export async function sendNewMessage(
   input: SendNewMessageInput,
@@ -67,8 +76,14 @@ export async function sendNewMessage(
     throw new NewMessageError("Email account not found", "ACCOUNT_NOT_FOUND");
   }
 
+  const to = canonicalAddresses(input.to);
+  const cc = canonicalAddresses(input.cc ?? []);
+  const bcc = canonicalAddresses(input.bcc ?? []);
+  const totalRecipients = to.length + cc.length + bcc.length;
+
   await assertTransactionalQuota(
     (message) => new NewMessageError(message, "QUOTA_EXCEEDED"),
+    totalRecipients,
   );
 
   const adapter =
@@ -78,7 +93,7 @@ export async function sendNewMessage(
     ));
 
   const from = resolveFrom(account);
-  const recipient = normalizeEmail(input.to) ?? input.to.trim().toLowerCase();
+  const recipient = to[0]!;
   const bodyText = htmlToPlainText(input.bodyHtml);
 
   let resolvedAttachments;
@@ -92,7 +107,9 @@ export async function sendNewMessage(
   }
 
   const result = await adapter.sendOneToOne({
-    to: recipient,
+    to,
+    cc,
+    bcc,
     from,
     subject: input.subject,
     html: input.bodyHtml,
@@ -152,7 +169,9 @@ export async function sendNewMessage(
           bodyHtml: input.bodyHtml,
           bodyText,
           fromAddress: from,
-          toAddresses: [recipient],
+          toAddresses: to,
+          ccAddresses: cc,
+          bccAddresses: bcc,
           externalId: result.externalId,
           attachments: resolvedAttachments.create,
           sentAt: new Date(),

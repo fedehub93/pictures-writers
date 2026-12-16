@@ -129,6 +129,8 @@ async function createMessage(
     bodyHtml: string | null;
     fromAddress: string;
     toAddresses: string[];
+    ccAddresses: string[];
+    bccAddresses: string[];
     sentAt: Date;
     createdAt: Date;
   }> = {},
@@ -168,8 +170,8 @@ async function createMessage(
       bodyHtml: overrides.bodyHtml ?? null,
       fromAddress: overrides.fromAddress ?? "contact@example.com",
       toAddresses: overrides.toAddresses ?? ["support@example.com"],
-      ccAddresses: [],
-      bccAddresses: [],
+      ccAddresses: overrides.ccAddresses ?? [],
+      bccAddresses: overrides.bccAddresses ?? [],
       sentAt,
       createdAt: overrides.createdAt ?? sentAt,
       attachments: attachmentRows.length
@@ -590,6 +592,8 @@ describe("conversationsRouter", () => {
           subject: "Newer outbound",
           bodyText: "Newer body",
           toAddresses: ["second@example.com"],
+          ccAddresses: ["copy@example.com"],
+          bccAddresses: ["hidden@example.com"],
           sentAt: new Date("2026-10-17T11:00:00.000Z"),
           createdAt: new Date("2026-10-17T11:00:00.000Z"),
         },
@@ -1037,6 +1041,13 @@ describe("conversationsRouter", () => {
   });
 
   describe("sendNew", () => {
+    function emailList(count: number, prefix: string, start = 0) {
+      return Array.from(
+        { length: count },
+        (_, index) => `${prefix}-${start + index}@example.com`,
+      );
+    }
+
     it("sends through the use-case for an accessible account", async () => {
       const account = await createAccount([userId]);
 
@@ -1048,7 +1059,7 @@ describe("conversationsRouter", () => {
 
       const result = await caller.sendNew({
         emailAccountId: account.id,
-        to: "newcomer@example.com",
+        to: ["newcomer@example.com"],
         subject: "Hello",
         bodyHtml: "<p>Hello</p>",
       });
@@ -1060,11 +1071,38 @@ describe("conversationsRouter", () => {
       });
       expect(sendNewMessageMock).toHaveBeenCalledWith({
         emailAccountId: account.id,
-        to: "newcomer@example.com",
+        to: ["newcomer@example.com"],
+        cc: undefined,
+        bcc: undefined,
         subject: "Hello",
         bodyHtml: "<p>Hello</p>",
         attachments: undefined,
       });
+    });
+
+    it("accepts arrays for To, Cc and Bcc and trims/lowercases them", async () => {
+      const account = await createAccount([userId]);
+      sendNewMessageMock.mockResolvedValue({
+        conversationId: "conversation-1",
+        messageId: "message-1",
+      });
+
+      await caller.sendNew({
+        emailAccountId: account.id,
+        to: [" First@Example.com ", "SECOND@example.com"],
+        cc: ["Copy@Example.com"],
+        bcc: [" Hidden@Example.com "],
+        subject: "Hello",
+        bodyHtml: "<p>Hello</p>",
+      });
+
+      expect(sendNewMessageMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: ["first@example.com", "second@example.com"],
+          cc: ["copy@example.com"],
+          bcc: ["hidden@example.com"],
+        }),
+      );
     });
 
     it("rejects an account the user is not assigned to without sending", async () => {
@@ -1073,7 +1111,7 @@ describe("conversationsRouter", () => {
       await expect(
         caller.sendNew({
           emailAccountId: account.id,
-          to: "newcomer@example.com",
+          to: ["newcomer@example.com"],
           subject: "Hello",
           bodyHtml: "<p>Hello</p>",
         }),
@@ -1082,13 +1120,126 @@ describe("conversationsRouter", () => {
       expect(sendNewMessageMock).not.toHaveBeenCalled();
     });
 
-    it("requires a valid recipient address", async () => {
+    it("requires at least one valid recipient address", async () => {
       const account = await createAccount([userId]);
 
       await expect(
         caller.sendNew({
           emailAccountId: account.id,
-          to: "not-an-email",
+          to: [],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["not-an-email"],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+
+      expect(sendNewMessageMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects invalid addresses in Cc or Bcc", async () => {
+      const account = await createAccount([userId]);
+
+      for (const overrides of [
+        { cc: ["not-an-email"] },
+        { bcc: ["not-an-email"] },
+      ]) {
+        await expect(
+          caller.sendNew({
+            emailAccountId: account.id,
+            to: ["newcomer@example.com"],
+            subject: "Hello",
+            bodyHtml: "<p>Hello</p>",
+            ...overrides,
+          }),
+        ).rejects.toThrow();
+      }
+
+      expect(sendNewMessageMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects more than 50 recipients in a single field", async () => {
+      const account = await createAccount([userId]);
+
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: emailList(51, "to"),
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["newcomer@example.com"],
+          cc: emailList(51, "cc"),
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["newcomer@example.com"],
+          bcc: emailList(51, "bcc"),
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+
+      expect(sendNewMessageMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects more than 100 recipients in total", async () => {
+      const account = await createAccount([userId]);
+
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: emailList(50, "to"),
+          cc: emailList(50, "cc"),
+          bcc: ["one-more@example.com"],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+
+      expect(sendNewMessageMock).not.toHaveBeenCalled();
+    });
+
+    it("rejects duplicate addresses within and across fields", async () => {
+      const account = await createAccount([userId]);
+
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["first@example.com", "First@Example.com"],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["first@example.com"],
+          cc: ["FIRST@example.com"],
+          subject: "Hello",
+          bodyHtml: "<p>Hello</p>",
+        }),
+      ).rejects.toThrow();
+      await expect(
+        caller.sendNew({
+          emailAccountId: account.id,
+          to: ["first@example.com"],
+          cc: ["copy@example.com"],
+          bcc: ["COPY@example.com"],
           subject: "Hello",
           bodyHtml: "<p>Hello</p>",
         }),
@@ -1107,7 +1258,7 @@ describe("conversationsRouter", () => {
       await expect(
         caller.sendNew({
           emailAccountId: account.id,
-          to: "newcomer@example.com",
+          to: ["newcomer@example.com"],
           subject: "Hello",
           bodyHtml: "<p>Hello</p>",
         }),

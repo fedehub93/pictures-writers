@@ -314,16 +314,28 @@ The association between a backoffice user and the `EmailAccount` records they ma
 _Avoid_: Account assignment.
 
 **Conversation**:
-A sequence of inbound and outbound emails between an external contact and an `EmailAccount`, grouped by the contact's email address and belonging to one `EmailAccount`.
+A sequence of inbound and outbound emails between an external contact and an `EmailAccount`, grouped by the contact's email address and belonging to one `EmailAccount`. For a new outbound message, the contact is the Primary recipient.
 _Avoid_: Thread, ticket when referring to the CMS entity.
+
+**Primary recipient**:
+The first address in the To field of a new outbound one-to-one email; it anchors the Conversation and its linked Contact. Additional To, Cc and Bcc recipients receive the message without anchoring a conversation.
+_Avoid_: Main contact, owner, sender.
 
 **Inbound email**:
 A message received through a provider webhook and associated with an `EmailAccount` based on the `to` address.
 _Avoid_: Received message when the direction matters.
 
 **Outbound one-to-one email**:
-A message sent manually by an admin to an email address through an `EmailAccount`. Distinct from marketing sends.
+A message sent manually by an admin through an `EmailAccount` to one or more recipients in the To field, optionally with Cc and Bcc recipients. Each recipient counts separately against `maxEmailsPerDay`. Distinct from marketing sends.
 _Avoid_: Direct message, reply when the entity is a stored email.
+
+**Recipient field**:
+One of the address rows of a new outbound one-to-one email — To, Cc or Bcc — holding zero or more Recipient chips. To requires at least one chip; Cc and Bcc are revealed on demand.
+_Avoid_: Address field, recipient input, mail field.
+
+**Recipient chip**:
+A validated email address inside a Recipient field, shown as a removable pill. Text that is not a valid address stays as flagged plain text and never becomes a chip; the same address cannot appear in more than one Recipient field.
+_Avoid_: Pill, tag, token.
 
 **Attachment**:
 The role a Stored file has when it belongs to an email message or a form submission. The role keeps the original filename and the external provider id; the file keeps the bytes, address, content type and size. Exactly one owner, and it is deleted with that owner.

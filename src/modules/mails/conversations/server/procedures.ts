@@ -564,6 +564,8 @@ export const conversationsRouter = createTRPCRouter({
         return await sendNewMessage({
           emailAccountId: input.emailAccountId,
           to: input.to,
+          cc: input.cc,
+          bcc: input.bcc,
           subject: input.subject,
           bodyHtml: input.bodyHtml,
           attachments: toAttachmentInputs(input.attachments),

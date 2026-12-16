@@ -4,12 +4,16 @@ import { getTodayEmailsAvailable } from "@/modules/mails/lib/mail";
 import { resolveAdapter } from "@/modules/mails/lib/core";
 import type { EmailProviderAdapter } from "@/modules/mails/lib/types";
 
-/** Throw a caller-provided typed error when no transactional quota remains. */
+/**
+ * Throw a caller-provided typed error unless the remaining transactional quota
+ * covers `required` recipients. A message counts each recipient separately.
+ */
 export async function assertTransactionalQuota(
   makeError: (message: string) => Error,
+  required = 1,
 ): Promise<void> {
   const available = await getTodayEmailsAvailable();
-  if (available <= 0) {
+  if (available < required) {
     throw makeError("The daily transactional email quota has been reached");
   }
 }
@@ -32,6 +36,8 @@ export interface OutboundMessageFields {
   bodyText?: string | null;
   fromAddress: string;
   toAddresses: string[];
+  ccAddresses?: string[];
+  bccAddresses?: string[];
   externalId?: string | null;
   inReplyTo?: string | null;
   /** The Attachment rows to create with the message. */
@@ -50,8 +56,8 @@ export function outboundMessageCreateData(fields: OutboundMessageFields) {
     bodyText: fields.bodyText ?? null,
     fromAddress: fields.fromAddress,
     toAddresses: fields.toAddresses,
-    ccAddresses: [],
-    bccAddresses: [],
+    ccAddresses: fields.ccAddresses ?? [],
+    bccAddresses: fields.bccAddresses ?? [],
     externalId: fields.externalId ?? null,
     inReplyTo: fields.inReplyTo ?? null,
     sentAt: fields.sentAt,
