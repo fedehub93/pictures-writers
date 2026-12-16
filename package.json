@@ -47,6 +47,8 @@
     "puck:migrate-size-spacing:dry-run": "tsx --conditions=react-server scripts/migrate-puck-size-spacing.ts --dry-run",
     "puck:migrate-layout-blocks": "tsx --conditions=react-server scripts/migrate-puck-layout-blocks.ts",
     "puck:migrate-layout-blocks:dry-run": "tsx --conditions=react-server scripts/migrate-puck-layout-blocks.ts --dry-run",
+    "puck:migrate-style-base": "tsx --conditions=react-server scripts/migrate-puck-style-base.ts",
+    "puck:migrate-style-base:dry-run": "tsx --conditions=react-server scripts/migrate-puck-style-base.ts --dry-run",
     "postinstall": "prisma generate"
   },
   "dependencies": {

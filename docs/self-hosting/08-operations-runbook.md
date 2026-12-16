@@ -131,6 +131,27 @@ La trasformazione scrive nel rung desktop la modalità con cui il nodo veniva re
 
 Entrambi i comandi leggono il `DATABASE_URL` dell'ambiente in cui girano. Il container ancora live è la versione precedente e non ha lo script: l'esecuzione avviene da un checkout del nuovo branch con `DATABASE_URL` puntato al database di produzione (tramite tunnel SSH sul database), oppure con `docker run --rm` dell'immagine nuova sulla rete del progetto Coolify. Non eseguirla dentro il container della versione precedente.
 
+### 2.6 Migrazione dei documenti Puck (style base)
+
+La style tree state-first (ADR-0054) sposta i gruppi di stile scritti (`layout`, `size`, `spacing`, `typography`, `decoration`) da prop di primo livello a `styles.base`. Ogni versione di Page e Site region va convertita, storico incluso, prima del deploy che rimuove il lettore di fallback della vecchia forma. Il codice che introduce la style tree legge già entrambe le forme, quindi la migrazione va eseguita **dopo** il deploy di quella release.
+
+1. Fai un backup del database prima di scrivere (§4.1).
+2. Con la release che legge `styles.base` già in produzione, anteprima che non scrive nulla e riporta ogni versione che cambierebbe:
+
+   ```bash
+   npm run puck:migrate-style-base:dry-run
+   ```
+
+3. Esegui la migrazione in una finestra di basso traffico:
+
+   ```bash
+   npm run puck:migrate-style-base
+   ```
+
+4. **Riavvia il container** (Coolify → Restart) subito dopo la scrittura. La migrazione scrive direttamente le righe del database senza chiamare `revalidatePath`: senza il riavvio l'ISR in memoria e le cache `unstable_cache` (inclusi i Site region) possono continuare a servire l'output Puck pre-migrazione. Il pulsante admin **Build website** (`revalidateContent("all")`) resta il fallback d'emergenza.
+
+La trasformazione converte le props di ogni root, blocco, slot e zona, preservando contenuto e prop non correlati, `styles.states` e i gruppi `styles.base` già presenti (che hanno precedenza). Dry run e applicazione leggono il `DATABASE_URL` dell'ambiente in cui girano, con lo stesso metodo del §2.5. Il rapporto elenca `changed`, `unchanged`, `skipped`, `failed`, `documents` (versioni modificate o con avvisi) e gli eventuali dati di stile malformati o non riconosciuti, che vengono preservati e segnalati invece di essere scartati. La seconda esecuzione non riporta modifiche.
+
 ---
 
 ## 3. Rollback dell'app
