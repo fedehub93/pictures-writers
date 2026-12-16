@@ -643,8 +643,8 @@ The part of a block's starting look that belongs to the block rather than to a V
 _Avoid_: default style, preset, block padding.
 
 **State**:
-A condition in which a block shows different style values than its base, such as hover. It is the outer axis and the Breakpoint the inner one, and it appends its own Style variables instead of redefining the base ones, which an authored inline value would outrank.
-_Avoid_: interaction, hover when another state is meant; pseudo-class as the name of the concept.
+An alternate visual condition of a block, such as pointer hover or keyboard focus, under which it may show different style values from its base. It describes appearance, not a change to the block's content or behavior, and is distinct from an editor mode.
+_Avoid_: interaction when only appearance is meant; hover when another state is meant; pseudo-class as the name of the concept.
 
 **CSS ID**:
 An optional, normalized fragment stored beside the breakpoints of a block's Layout value. It is the Block root's `id`, so the block becomes an in-page destination such as `#testimonials`; it is not responsive, and one saved Page or Site region version cannot give two blocks the same fragment.
