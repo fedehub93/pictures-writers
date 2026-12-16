@@ -4,10 +4,16 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Existing documents using the current style props continue to render identically.
-- [ ] Documents using `styles.base` render the same authored style values.
-- [ ] Editor and public render paths resolve the two shapes consistently.
-- [ ] Tests cover both shapes without adding state authoring or changing the visible UI.
-- [ ] The legacy read path is explicitly temporary and can be removed after the document migration.
+- [x] Existing documents using the current style props continue to render identically.
+- [x] Documents using `styles.base` render the same authored style values.
+- [x] Editor and public render paths resolve the two shapes consistently.
+- [x] Tests cover both shapes without adding state authoring or changing the visible UI.
+- [x] The legacy read path is explicitly temporary and can be removed after the document migration.
+
+## Comments
+
+- 2026-12-16 — Commit `e9d47c90` (`feat(puck): read styles.base alongside legacy style props`).
+  Added the `PuckStyles` state-first type tree and shared `resolveStyleGroups` reader; every block render, the document root (public and page editor), the server render wrappers and the CSS ID duplicate check now resolve `styles.base` with a documented temporary fallback to the legacy top-level style props. No fields, state authoring or visible UI changed.
+  Verification: `npm run lint` (0 errors, existing warnings only), `npm run typecheck` (passed), `npm run test:run` (342 files, 3166 tests passed). No browser probe was needed for this read-only data-shape change.
