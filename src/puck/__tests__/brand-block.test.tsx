@@ -145,13 +145,17 @@ describe("Brand block", () => {
     const html = render({
       content: { showLogo: true, showSiteName: true },
       siteName: "Acme",
-      typography: {
-        desktop: { fontSize: "1.5rem", color: "var(--primary)" },
-        tablet: { fontSize: "1.25rem" },
-      },
-      spacing: {
-        desktop: { marginTop: "12px" },
-        tablet: { paddingBottom: "8px" },
+      styles: {
+        base: {
+          typography: {
+            desktop: { fontSize: "1.5rem", color: "var(--primary)" },
+            tablet: { fontSize: "1.25rem" },
+          },
+          spacing: {
+            desktop: { marginTop: "12px" },
+            tablet: { paddingBottom: "8px" },
+          },
+        },
       },
     });
 
@@ -179,7 +183,9 @@ describe("Brand block", () => {
 
   it("stores the current look as the block defaults", () => {
     expect(Brand.defaultProps?.content).toEqual(BRAND_DEFAULT_CONTENT);
-    expect(Brand.defaultProps?.typography).toEqual(BRAND_DEFAULT_TYPOGRAPHY);
+    expect(Brand.defaultProps?.styles?.base?.typography).toEqual(
+      BRAND_DEFAULT_TYPOGRAPHY,
+    );
   });
 
   it("exposes one Brand content section and only the shared style fields", () => {

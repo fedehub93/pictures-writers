@@ -103,10 +103,14 @@ describe("Heading block", () => {
     const html = renderHeading({
       text: "Title",
       level: "h3",
-      size: { desktop: { width: "100%" } },
-      spacing: { desktop: { marginTop: "12px" } },
-      typography: { desktop: { fontSize: "2rem" } },
-      layout: { desktop: { display: "none" } },
+      styles: {
+        base: {
+          size: { desktop: { width: "100%" } },
+          spacing: { desktop: { marginTop: "12px" } },
+          typography: { desktop: { fontSize: "2rem" } },
+          layout: { desktop: { display: "none" } },
+        },
+      },
     });
 
     expect(html).toContain(
@@ -121,17 +125,21 @@ describe("Heading block", () => {
     const html = renderHeading({
       text: "Title",
       level: "h3",
-      decoration: {
-        desktop: {
-          backgroundColor: "var(--accent)",
-          borderBottomWidth: "2px",
-          borderStyle: "solid",
-          borderColor: "var(--accent-foreground)",
-          borderBottomLeftRadius: "8px",
-          opacity: "0.9",
+      styles: {
+        base: {
+          decoration: {
+            desktop: {
+              backgroundColor: "var(--accent)",
+              borderBottomWidth: "2px",
+              borderStyle: "solid",
+              borderColor: "var(--accent-foreground)",
+              borderBottomLeftRadius: "8px",
+              opacity: "0.9",
+            },
+            tablet: { backgroundColor: "var(--primary)" },
+            mobile: { borderBottomWidth: "1px" },
+          },
         },
-        tablet: { backgroundColor: "var(--primary)" },
-        mobile: { borderBottomWidth: "1px" },
       },
     });
 
@@ -151,9 +159,13 @@ describe("Heading block", () => {
   it("drops a reset decoration property and the decoration class when nothing remains", () => {
     const propertyReset = renderHeading({
       text: "Title",
-      decoration: {
-        desktop: { backgroundColor: "#101010", opacity: undefined },
-        mobile: { opacity: "0.5" },
+      styles: {
+        base: {
+          decoration: {
+            desktop: { backgroundColor: "#101010", opacity: undefined },
+            mobile: { opacity: "0.5" },
+          },
+        },
       },
     });
 
@@ -164,7 +176,11 @@ describe("Heading block", () => {
 
     const cleared = renderHeading({
       text: "Title",
-      decoration: { desktop: { backgroundColor: undefined } },
+      styles: {
+        base: {
+          decoration: { desktop: { backgroundColor: undefined } },
+        },
+      },
     });
 
     expect(cleared).toBe(
@@ -335,14 +351,18 @@ describe("rich text container stylesheet", () => {
       host.innerHTML = renderHeading({
         text: "Title",
         level: "h3",
-        decoration: {
-          desktop: {
-            backgroundColor: "rgb(16, 16, 16)",
-            opacity: "0.9",
-            borderTopWidth: "2px",
-            borderStyle: "solid",
-            borderColor: "rgb(0, 0, 0)",
-            borderTopLeftRadius: "8px",
+        styles: {
+          base: {
+            decoration: {
+              desktop: {
+                backgroundColor: "rgb(16, 16, 16)",
+                opacity: "0.9",
+                borderTopWidth: "2px",
+                borderStyle: "solid",
+                borderColor: "rgb(0, 0, 0)",
+                borderTopLeftRadius: "8px",
+              },
+            },
           },
         },
       });

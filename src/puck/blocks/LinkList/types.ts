@@ -1,10 +1,5 @@
 import type { LinkListItem } from "@/puck/fields/link";
-import type { SizeProps } from "@/puck/fields/size";
-import type { SpacingProps } from "@/puck/fields/spacing";
-import type { LayoutValue } from "@/puck/fields/layout";
-import type { TypographyProps } from "@/puck/fields/typography";
 import type { BlockDragRef } from "@/puck/types";
-import type { Responsive } from "@/puck/utils/responsive";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Link list block, grouped in one editor section. */
@@ -17,10 +12,6 @@ export type LinkListBlockContent = {
 
 export type LinkListBlockProps = {
   content?: LinkListBlockContent;
-  layout?: LayoutValue;
-  size?: Responsive<SizeProps>;
-  spacing?: Responsive<SpacingProps>;
-  typography?: Responsive<TypographyProps>;
   styles?: PuckStyles;
 };
 

@@ -65,10 +65,10 @@ export const renderLatestPostsBlock = ({
   items,
   editing,
   puck,
-  ...styleProps
+  styles,
 }: LatestPostsRenderProps): ReactNode => {
   const { layout, size, spacing, typography, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const posts = selectLatestPosts(items, content);
   const show = {
     image: content?.showImage ?? LATEST_POSTS_DEFAULT_CONTENT.showImage,

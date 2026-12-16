@@ -8,7 +8,9 @@ describe("dehydratePuckForms", () => {
       root: {
         props: {
           title: "Legacy root title",
-          size: { desktop: { minHeight: "20rem" } },
+          styles: {
+            base: { size: { desktop: { minHeight: "20rem" } } },
+          },
         },
       },
       content: [],
@@ -18,7 +20,9 @@ describe("dehydratePuckForms", () => {
 
     expect(saved.root.props).toEqual({
       title: "Legacy root title",
-      size: { desktop: { minHeight: "20rem" } },
+      styles: {
+        base: { size: { desktop: { minHeight: "20rem" } } },
+      },
     });
   });
 });

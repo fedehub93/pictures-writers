@@ -80,15 +80,12 @@ export function findDuplicateCssId(data: unknown): string | undefined {
     const props = node.props;
 
     if (typeof node.type === "string" && isPlainObject(props)) {
-      const canonicalStyles = props.styles;
-      const canonicalBase =
-        isPlainObject(canonicalStyles) && isPlainObject(canonicalStyles.base)
-          ? canonicalStyles.base
+      const styles = props.styles;
+      const base =
+        isPlainObject(styles) && isPlainObject(styles.base)
+          ? styles.base
           : undefined;
-      const layout =
-        canonicalBase?.layout !== undefined
-          ? canonicalBase.layout
-          : props.layout;
+      const layout = base?.layout;
       const id = isPlainObject(layout)
         ? normalizeCssId(layout.cssId)
         : undefined;

@@ -34,10 +34,10 @@ export const renderBrandBlock = ({
   metadata,
   editing,
   dragRef,
-  ...styleProps
+  styles,
 }: BrandBlockRenderProps) => {
   const { layout, size, spacing, typography } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

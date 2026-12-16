@@ -11,6 +11,8 @@ import { PuckRender, renderComponentConfigs } from "../render-config";
 import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
 import { mergePropsWithDefaults } from "../lib/merge-props";
 import { migrateLayoutBlocks } from "../migrations/migrate-layout-blocks";
+import { migrateStyleBase } from "../migrations/migrate-style-base";
+import type { PuckStyles } from "../utils/style-tree";
 
 import { renderBrandBlock } from "../blocks/Brand/render";
 import { renderCopyrightBlock } from "../blocks/Copyright/render";
@@ -124,10 +126,14 @@ const SHARED_CASES: SharedCase[] = [
     name: "Container",
     props: {
       items: SlotStub,
-      layout: { desktop: { display: "flex" } },
-      spacing: { desktop: { paddingTop: "12px" } },
-      typography: { desktop: { fontSize: "16px" } },
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: {
+          layout: { desktop: { display: "flex" } },
+          spacing: { desktop: { paddingTop: "12px" } },
+          typography: { desktop: { fontSize: "16px" } },
+          decoration: { desktop: { backgroundColor: "var(--accent)" } },
+        },
+      },
     },
   },
   {
@@ -140,23 +146,34 @@ const SHARED_CASES: SharedCase[] = [
   },
   {
     name: "Separator",
-    props: { size: { desktop: { width: "100%", height: "2px" } } },
+    props: {
+      styles: { base: { size: { desktop: { width: "100%", height: "2px" } } } },
+    },
   },
   {
     name: "Icon",
     nonEmpty: false,
     props: {
       icon: { name: "star" },
-      typography: { desktop: { color: "var(--primary)" } },
+      styles: {
+        base: { typography: { desktop: { color: "var(--primary)" } } },
+      },
     },
   },
   {
     name: "Heading",
     props: {
       text: "Hello",
-      typography: { desktop: { fontSize: "2rem", fontWeight: "700" } },
-      decoration: {
-        desktop: { backgroundColor: "var(--accent)", borderBottomWidth: "2px" },
+      styles: {
+        base: {
+          typography: { desktop: { fontSize: "2rem", fontWeight: "700" } },
+          decoration: {
+            desktop: {
+              backgroundColor: "var(--accent)",
+              borderBottomWidth: "2px",
+            },
+          },
+        },
       },
     },
   },
@@ -164,14 +181,22 @@ const SHARED_CASES: SharedCase[] = [
     name: "Text",
     props: {
       text: "Hello\nWorld",
-      spacing: { desktop: { marginTop: "12px" } },
-      typography: {
-        desktop: { fontSize: "18px", textAlign: "center", color: "var(--primary)" },
-        tablet: { fontSize: "16px" },
-      },
-      decoration: {
-        desktop: { backgroundColor: "var(--accent)" },
-        mobile: { opacity: "0.8" },
+      styles: {
+        base: {
+          spacing: { desktop: { marginTop: "12px" } },
+          typography: {
+            desktop: {
+              fontSize: "18px",
+              textAlign: "center",
+              color: "var(--primary)",
+            },
+            tablet: { fontSize: "16px" },
+          },
+          decoration: {
+            desktop: { backgroundColor: "var(--accent)" },
+            mobile: { opacity: "0.8" },
+          },
+        },
       },
     },
   },
@@ -195,8 +220,12 @@ const SHARED_CASES: SharedCase[] = [
         title: "Resources",
         links: [{ link: { type: "external", url: "/blog/", label: "Blog" } }],
       },
-      spacing: { desktop: { marginTop: "12px" } },
-      typography: { desktop: { fontSize: "0.875rem" } },
+      styles: {
+        base: {
+          spacing: { desktop: { marginTop: "12px" } },
+          typography: { desktop: { fontSize: "0.875rem" } },
+        },
+      },
     },
   },
   {
@@ -205,8 +234,12 @@ const SHARED_CASES: SharedCase[] = [
     props: {
       content: SlotStub,
       settings: { dismissible: false },
-      spacing: { desktop: { paddingTop: "8px" } },
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: {
+          spacing: { desktop: { paddingTop: "8px" } },
+          decoration: { desktop: { backgroundColor: "var(--accent)" } },
+        },
+      },
     },
   },
   {
@@ -214,8 +247,12 @@ const SHARED_CASES: SharedCase[] = [
     region: "HEADER",
     props: {
       content: { placeholder: "Search", variant: "inline" },
-      spacing: { desktop: { marginTop: "8px" } },
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: {
+          spacing: { desktop: { marginTop: "8px" } },
+          decoration: { desktop: { backgroundColor: "var(--accent)" } },
+        },
+      },
     },
   },
 ];
@@ -394,9 +431,13 @@ describe("consolidated Puck render pipeline", () => {
       name: "Heading",
       props: {
         text: "Hello",
-        typography: {
-          desktop: { fontSize: "1.5rem" },
-          tablet: { fontSize: "3.75rem", lineHeight: "1.4" },
+        styles: {
+          base: {
+            typography: {
+              desktop: { fontSize: "1.5rem" },
+              tablet: { fontSize: "3.75rem", lineHeight: "1.4" },
+            },
+          },
         },
       },
     });
@@ -419,7 +460,7 @@ describe("consolidated Puck render pipeline", () => {
             label: "Example",
           },
         },
-        size: { desktop: { maxWidth: "30rem" } },
+        styles: { base: { size: { desktop: { maxWidth: "30rem" } } } },
       },
     });
 
@@ -459,7 +500,9 @@ describe("consolidated Puck render pipeline", () => {
       name: "Container",
       props: {
         items: AbsoluteChildSlot,
-        spacing: { desktop: { paddingTop: "40px" } },
+        styles: {
+          base: { spacing: { desktop: { paddingTop: "40px" } } },
+        },
       },
     });
 
@@ -545,19 +588,21 @@ describe("consolidated Puck render pipeline", () => {
       // The stored node carried no layout: its display came from the block's
       // defaults. The migration writes that mode into the document, and the
       // surviving Container must render the same mode from it.
-      const migrated = migrateLayoutBlocks({
-        root: { props: {} },
-        content: [
-          {
-            type: retiredType,
-            props: {
-              id: `${display}-1`,
-              items: [],
-              spacing: { desktop: { paddingTop: "12px" } },
+      const migrated = migrateStyleBase(
+        migrateLayoutBlocks({
+          root: { props: {} },
+          content: [
+            {
+              type: retiredType,
+              props: {
+                id: `${display}-1`,
+                items: [],
+                styles: { base: { spacing: { desktop: { paddingTop: "12px" } } } },
+              },
             },
-          },
-        ],
-      });
+          ],
+        }).data,
+      );
       const node = migrated.data.content[0];
 
       if (!node) throw new Error("the migrated node is missing");
@@ -645,13 +690,22 @@ describe("consolidated Puck render pipeline", () => {
   it.each(CSS_ID_CASES)(
     "$name applies an authored CSS ID to the same root in both configs",
     (testCase) => {
-      const layout = {
-        ...(testCase.props.layout as Record<string, unknown> | undefined),
-        cssId: "testimonials",
+      const existingStyles = testCase.props.styles as
+        | PuckStyles
+        | undefined;
+      const existingLayout = existingStyles?.base?.layout as
+        | Record<string, unknown>
+        | undefined;
+      const styles: PuckStyles = {
+        ...existingStyles,
+        base: {
+          ...existingStyles?.base,
+          layout: { ...existingLayout, cssId: "testimonials" },
+        },
       };
       const rendered = renderCase({
         ...testCase,
-        props: { ...testCase.props, layout },
+        props: { ...testCase.props, styles },
       });
 
       for (const [path, markup] of pathsOf(rendered)) {
@@ -685,7 +739,10 @@ describe("consolidated Puck render pipeline", () => {
   it("re-normalizes a malformed stored CSS ID", () => {
     const rendered = renderCase({
       name: "Text",
-      props: { text: "Hello", layout: { cssId: "#Hero 2!" } },
+      props: {
+        text: "Hello",
+        styles: { base: { layout: { cssId: "#Hero 2!" } } },
+      },
     });
 
     expect(renderIntoDom(rendered.publicHtml).root.id).toBe("hero2");
@@ -694,7 +751,10 @@ describe("consolidated Puck render pipeline", () => {
   it("keeps the Container default display when only a CSS ID is authored", () => {
     const rendered = renderCase({
       name: "Container",
-      props: { items: SlotStub, layout: { cssId: "section" } },
+      props: {
+        items: SlotStub,
+        styles: { base: { layout: { cssId: "section" } } },
+      },
     });
 
     for (const [path, markup] of pathsOf(rendered)) {
@@ -711,7 +771,10 @@ describe("consolidated Puck render pipeline", () => {
     const rendered = renderCase({
       name: "TopBar",
       region: "HEADER",
-      props: { content: SlotStub, layout: { cssId: "bar" } },
+      props: {
+        content: SlotStub,
+        styles: { base: { layout: { cssId: "bar" } } },
+      },
     });
 
     for (const [path, markup] of pathsOf(rendered)) {
@@ -733,7 +796,7 @@ describe("consolidated Puck render pipeline", () => {
       render: renderBrandBlock,
       props: {
         content: { showSiteName: true, customText: "Acme" },
-        layout: { cssId: "brand" },
+        styles: { base: { layout: { cssId: "brand" } } },
       },
     },
     {
@@ -742,7 +805,7 @@ describe("consolidated Puck render pipeline", () => {
       props: {
         content: { showYear: false },
         siteName: "Acme",
-        layout: { cssId: "copyright" },
+        styles: { base: { layout: { cssId: "copyright" } } },
       },
     },
     {
@@ -754,7 +817,7 @@ describe("consolidated Puck render pipeline", () => {
             { type: "link", label: "Home", link: { label: "Home", href: "/" } },
           ],
         },
-        layout: { cssId: "navigation" },
+        styles: { base: { layout: { cssId: "navigation" } } },
       },
     },
   ] as Array<{
@@ -770,7 +833,9 @@ describe("consolidated Puck render pipeline", () => {
       const publicHtml = renderToStaticMarkup(
         render({ ...props, editing: false }),
       );
-      const expected = (props.layout as { cssId: string }).cssId;
+      const expected = (
+        (props.styles as PuckStyles).base?.layout as { cssId: string }
+      ).cssId;
 
       expect(renderIntoDom(canvasHtml).root.id).toBe(expected);
       expect(renderIntoDom(publicHtml).root.id).toBe(expected);

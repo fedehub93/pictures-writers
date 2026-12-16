@@ -19,7 +19,7 @@ describe("migrateSiteRegionPuckData", () => {
         showSiteName: true,
         customText: "Pictures Writers",
         customLogoUrl: "/logo.png",
-        size: { desktop: { width: "auto" } },
+        styles: { base: { size: { desktop: { width: "auto" } } } },
       },
     });
 
@@ -33,7 +33,7 @@ describe("migrateSiteRegionPuckData", () => {
         customText: "Pictures Writers",
         customLogoUrl: "/logo.png",
       },
-      size: { desktop: { width: "auto" } },
+      styles: { base: { size: { desktop: { width: "auto" } } } },
     });
     expect(result.changes).toEqual([
       {
@@ -52,7 +52,7 @@ describe("migrateSiteRegionPuckData", () => {
         id: "search-1",
         placeholder: "Search the blog",
         variant: "compact",
-        decoration: { desktop: { background: "#fff" } },
+        styles: { base: { decoration: { desktop: { background: "#fff" } } } },
       },
     });
 
@@ -64,7 +64,7 @@ describe("migrateSiteRegionPuckData", () => {
         placeholder: "Search the blog",
         variant: "compact",
       },
-      decoration: { desktop: { background: "#fff" } },
+      styles: { base: { decoration: { desktop: { background: "#fff" } } } },
     });
     expect(result.changes[0]?.fields).toEqual(["placeholder", "variant"]);
   });
@@ -83,7 +83,7 @@ describe("migrateSiteRegionPuckData", () => {
         id: "navbar-1",
         layout: "mega",
         items,
-        size: { desktop: { width: "full" } },
+        styles: { base: { size: { desktop: { width: "full" } } } },
       },
     });
 
@@ -92,7 +92,7 @@ describe("migrateSiteRegionPuckData", () => {
     expect(result.data.content[0]?.props).toEqual({
       id: "navbar-1",
       content: { layout: "mega", items },
-      size: { desktop: { width: "full" } },
+      styles: { base: { size: { desktop: { width: "full" } } } },
     });
     expect(result.changes[0]).toMatchObject({
       componentType: "NavbarBlock",
@@ -114,7 +114,9 @@ describe("migrateSiteRegionPuckData", () => {
         id: "link-list-1",
         title: "Company",
         links,
-        typography: { desktop: { fontSize: "0.875rem" } },
+        styles: {
+          base: { typography: { desktop: { fontSize: "0.875rem" } } },
+        },
       },
     });
 
@@ -123,7 +125,9 @@ describe("migrateSiteRegionPuckData", () => {
     expect(result.data.content[0]?.props).toEqual({
       id: "link-list-1",
       content: { title: "Company", links },
-      typography: { desktop: { fontSize: "0.875rem" } },
+      styles: {
+        base: { typography: { desktop: { fontSize: "0.875rem" } } },
+      },
     });
     expect(result.changes[0]?.fields).toEqual(["title", "links"]);
   });
@@ -237,7 +241,7 @@ describe("migrateSiteRegionPuckData", () => {
               showSiteName: false,
               customText: "Pictures Writers",
             },
-            size: { desktop: { width: "auto" } },
+            styles: { base: { size: { desktop: { width: "auto" } } } },
           },
         },
         {
@@ -245,7 +249,9 @@ describe("migrateSiteRegionPuckData", () => {
           props: {
             id: "copyright-1",
             content: { showYear: true, links: [] },
-            typography: { desktop: { fontSize: "0.875rem" } },
+            styles: {
+              base: { typography: { desktop: { fontSize: "0.875rem" } } },
+            },
           },
         },
       ],

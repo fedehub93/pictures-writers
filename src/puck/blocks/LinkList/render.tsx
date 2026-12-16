@@ -24,10 +24,10 @@ export const renderLinkListBlock = ({
   content,
   editing,
   dragRef,
-  ...styleProps
+  styles,
 }: LinkListBlockRenderProps) => {
   const { layout, size, spacing, typography } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

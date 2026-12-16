@@ -71,10 +71,7 @@ function render(
   props: {
     content: SlotComponent;
     settings?: TopBarSettings;
-    layout?: TopBarBlockProps["layout"];
-    size?: TopBarBlockProps["size"];
-    spacing?: TopBarBlockProps["spacing"];
-    decoration?: TopBarBlockProps["decoration"];
+    styles?: TopBarBlockProps["styles"];
   },
   puck: PuckContext = PUCK,
 ) {
@@ -164,21 +161,25 @@ describe("TopBar block", () => {
   it("renders size, spacing and decoration as responsive CSS custom properties on the root", () => {
     const html = render({
       content: ContentSlot,
-      size: {
-        desktop: { width: "100%" },
-      },
-      spacing: {
-        desktop: { paddingTop: "8px", paddingLeft: "16px" },
-        tablet: { paddingBottom: "4px" },
-      },
-      decoration: {
-        desktop: {
-          backgroundColor: "var(--accent)",
-          borderTopWidth: "1px",
-          borderStyle: "solid",
-          borderColor: "var(--accent-foreground)",
-          borderTopLeftRadius: "4px",
-          opacity: "0.9",
+      styles: {
+        base: {
+          size: {
+            desktop: { width: "100%" },
+          },
+          spacing: {
+            desktop: { paddingTop: "8px", paddingLeft: "16px" },
+            tablet: { paddingBottom: "4px" },
+          },
+          decoration: {
+            desktop: {
+              backgroundColor: "var(--accent)",
+              borderTopWidth: "1px",
+              borderStyle: "solid",
+              borderColor: "var(--accent-foreground)",
+              borderTopLeftRadius: "4px",
+              opacity: "0.9",
+            },
+          },
         },
       },
     });
@@ -200,45 +201,49 @@ describe("TopBar block", () => {
   it("puts the container layout surface and its variables on the slot", () => {
     const html = render({
       content: ContentSlot,
-      layout: {
-        desktop: {
-          display: "flex",
-          flexDirection: "column",
-          flexWrap: "wrap",
-          justifyContent: "center",
-          alignItems: "start",
-          alignContent: "space-between",
-          justifyItems: "center",
-          rowGap: "8px",
-          columnGap: "12px",
-          gridTemplateColumns: "2fr",
-          gridTemplateRows: "1fr",
-        },
-        tablet: {
-          display: "grid",
-          flexDirection: "row",
-          flexWrap: "nowrap",
-          justifyContent: "start",
-          alignItems: "end",
-          alignContent: "center",
-          justifyItems: "end",
-          rowGap: "6px",
-          columnGap: "10px",
-          gridTemplateColumns: "3fr",
-          gridTemplateRows: "2fr",
-        },
-        mobile: {
-          display: "grid",
-          flexDirection: "row-reverse",
-          flexWrap: "wrap-reverse",
-          justifyContent: "end",
-          alignItems: "stretch",
-          alignContent: "space-around",
-          justifyItems: "start",
-          rowGap: "4px",
-          columnGap: "8px",
-          gridTemplateColumns: "repeat(2, 1fr)",
-          gridTemplateRows: "auto",
+      styles: {
+        base: {
+          layout: {
+            desktop: {
+              display: "flex",
+              flexDirection: "column",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              alignItems: "start",
+              alignContent: "space-between",
+              justifyItems: "center",
+              rowGap: "8px",
+              columnGap: "12px",
+              gridTemplateColumns: "2fr",
+              gridTemplateRows: "1fr",
+            },
+            tablet: {
+              display: "grid",
+              flexDirection: "row",
+              flexWrap: "nowrap",
+              justifyContent: "start",
+              alignItems: "end",
+              alignContent: "center",
+              justifyItems: "end",
+              rowGap: "6px",
+              columnGap: "10px",
+              gridTemplateColumns: "3fr",
+              gridTemplateRows: "2fr",
+            },
+            mobile: {
+              display: "grid",
+              flexDirection: "row-reverse",
+              flexWrap: "wrap-reverse",
+              justifyContent: "end",
+              alignItems: "stretch",
+              alignContent: "space-around",
+              justifyItems: "start",
+              rowGap: "4px",
+              columnGap: "8px",
+              gridTemplateColumns: "repeat(2, 1fr)",
+              gridTemplateRows: "auto",
+            },
+          },
         },
       },
     });
@@ -296,10 +301,14 @@ describe("TopBar block", () => {
   it("keeps align-self and the display rule on the root, not the slot", () => {
     const html = render({
       content: ContentSlot,
-      layout: {
-        desktop: { display: "flex", justifyContent: "center", alignSelf: "start" },
-        tablet: { alignSelf: "center" },
-        mobile: { display: "none" },
+      styles: {
+        base: {
+          layout: {
+            desktop: { display: "flex", justifyContent: "center", alignSelf: "start" },
+            tablet: { alignSelf: "center" },
+            mobile: { display: "none" },
+          },
+        },
       },
     });
 
@@ -318,10 +327,14 @@ describe("TopBar block", () => {
   it("carries the display rule on both surfaces at every authored breakpoint", () => {
     const html = render({
       content: ContentSlot,
-      layout: {
-        desktop: { display: "none" },
-        tablet: { display: "none" },
-        mobile: { display: "none" },
+      styles: {
+        base: {
+          layout: {
+            desktop: { display: "none" },
+            tablet: { display: "none" },
+            mobile: { display: "none" },
+          },
+        },
       },
     });
 
@@ -343,10 +356,14 @@ describe("TopBar block", () => {
     const canvasHtml = render(
       {
         content: ContentSlot,
-        layout: {
-          desktop: { display: "flex" },
-          tablet: { display: "none" },
-          mobile: { display: "none" },
+        styles: {
+          base: {
+            layout: {
+              desktop: { display: "flex" },
+              tablet: { display: "none" },
+              mobile: { display: "none" },
+            },
+          },
         },
       },
       { ...PUCK, isEditing: true },
@@ -393,8 +410,12 @@ describe("TopBar block", () => {
     // before the split instead of gaining a padding it never had.
     const html = render({
       content: ContentSlot,
-      size: { desktop: { height: "3rem" } },
-      spacing: {},
+      styles: {
+        base: {
+          size: { desktop: { height: "3rem" } },
+          spacing: {},
+        },
+      },
     });
 
     const root = tagWithClass(html, "puck-top-bar");
@@ -413,8 +434,12 @@ describe("TopBar block", () => {
     // keeps the strip full width; the variable must not come back.
     const html = render({
       content: ContentSlot,
-      size: {},
-      spacing: { desktop: { paddingTop: "8px" } },
+      styles: {
+        base: {
+          size: {},
+          spacing: { desktop: { paddingTop: "8px" } },
+        },
+      },
     });
 
     const root = tagWithClass(html, "puck-top-bar");
@@ -426,7 +451,7 @@ describe("TopBar block", () => {
   it("keeps a row when a document omits display from its layout", () => {
     const html = render({
       content: ContentSlot,
-      layout: { desktop: { justifyContent: "start" } },
+      styles: { base: { layout: { desktop: { justifyContent: "start" } } } },
     });
 
     const root = tagWithClass(html, "puck-top-bar");
@@ -515,9 +540,13 @@ describe("TopBar block", () => {
   });
 
   it("stores the neutral default as the block defaults", () => {
-    expect(TopBar.defaultProps?.size).toEqual(TOP_BAR_DEFAULT_SIZE);
-    expect(TopBar.defaultProps?.spacing).toEqual(TOP_BAR_DEFAULT_SPACING);
-    expect(TopBar.defaultProps?.decoration).toEqual(
+    expect(TopBar.defaultProps?.styles?.base?.size).toEqual(
+      TOP_BAR_DEFAULT_SIZE,
+    );
+    expect(TopBar.defaultProps?.styles?.base?.spacing).toEqual(
+      TOP_BAR_DEFAULT_SPACING,
+    );
+    expect(TopBar.defaultProps?.styles?.base?.decoration).toEqual(
       TOP_BAR_DEFAULT_DECORATION,
     );
     expect(TopBar.defaultProps?.settings).toEqual({ dismissible: false });

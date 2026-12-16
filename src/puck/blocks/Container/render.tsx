@@ -27,10 +27,10 @@ import type { ContainerBlockProps } from "./types";
 export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
   items: Items,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, typography, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   // A Layout value that carries only the CSS ID authors no layout; keep the
   // block box instead of replacing the default with an empty one.
   const effectiveLayout = hasAuthoredLayout(layout)

@@ -69,7 +69,7 @@ function publicMarkup(
     <>
       {renderReviewsBlock({
         content,
-        layout,
+        styles: layout ? { base: { layout } } : undefined,
         items,
         editing: false,
       })}

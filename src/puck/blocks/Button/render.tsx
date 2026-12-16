@@ -29,10 +29,10 @@ import { BUTTON_BASE_WIDTH } from "./constants";
 export const renderButtonBlock: PuckComponent<ButtonProps> = ({
   button,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, typography, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size, { baseWidth: BUTTON_BASE_WIDTH }),

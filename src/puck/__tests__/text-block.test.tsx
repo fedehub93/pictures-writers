@@ -124,13 +124,17 @@ describe("Text block", () => {
   it("renders typography as responsive CSS custom properties", () => {
     const html = renderText({
       text: "Styled",
-      typography: {
-        desktop: {
-          fontSize: "18px",
-          textAlign: "center",
-          color: "var(--primary)",
+      styles: {
+        base: {
+          typography: {
+            desktop: {
+              fontSize: "18px",
+              textAlign: "center",
+              color: "var(--primary)",
+            },
+            tablet: { fontSize: "16px" },
+          },
         },
-        tablet: { fontSize: "16px" },
       },
     });
 
@@ -143,10 +147,14 @@ describe("Text block", () => {
   it("renders size and spacing as responsive CSS custom properties", () => {
     const html = renderText({
       text: "Spaced",
-      size: { desktop: { width: "100%", height: "50vh" } },
-      spacing: {
-        desktop: { marginTop: "12px" },
-        tablet: { paddingBottom: "8px" },
+      styles: {
+        base: {
+          size: { desktop: { width: "100%", height: "50vh" } },
+          spacing: {
+            desktop: { marginTop: "12px" },
+            tablet: { paddingBottom: "8px" },
+          },
+        },
       },
     });
 
@@ -159,17 +167,21 @@ describe("Text block", () => {
   it("paints authored decoration on the div root", () => {
     const html = renderText({
       text: "Decorated",
-      decoration: {
-        desktop: {
-          backgroundColor: "var(--accent)",
-          borderTopWidth: "1px",
-          borderStyle: "solid",
-          borderColor: "var(--accent-foreground)",
-          borderTopLeftRadius: "6px",
-          opacity: "0.9",
+      styles: {
+        base: {
+          decoration: {
+            desktop: {
+              backgroundColor: "var(--accent)",
+              borderTopWidth: "1px",
+              borderStyle: "solid",
+              borderColor: "var(--accent-foreground)",
+              borderTopLeftRadius: "6px",
+              opacity: "0.9",
+            },
+            tablet: { backgroundColor: "var(--primary)" },
+            mobile: { opacity: "0.5" },
+          },
         },
-        tablet: { backgroundColor: "var(--primary)" },
-        mobile: { opacity: "0.5" },
       },
     });
 
@@ -189,9 +201,13 @@ describe("Text block", () => {
   it("drops a reset decoration property and the decoration class when nothing remains", () => {
     const propertyReset = renderText({
       text: "Decorated",
-      decoration: {
-        desktop: { backgroundColor: "#101010", opacity: undefined },
-        mobile: { opacity: "0.5" },
+      styles: {
+        base: {
+          decoration: {
+            desktop: { backgroundColor: "#101010", opacity: undefined },
+            mobile: { opacity: "0.5" },
+          },
+        },
       },
     });
 
@@ -202,7 +218,11 @@ describe("Text block", () => {
 
     const cleared = renderText({
       text: "Decorated",
-      decoration: { desktop: { backgroundColor: undefined } },
+      styles: {
+        base: {
+          decoration: { desktop: { backgroundColor: undefined } },
+        },
+      },
     });
 
     expect(cleared).toBe(
@@ -310,14 +330,18 @@ describe("rich text container stylesheet", () => {
     try {
       host.innerHTML = renderText({
         text: "Decorated",
-        decoration: {
-          desktop: {
-            backgroundColor: "rgb(16, 16, 16)",
-            opacity: "0.9",
-            borderTopWidth: "2px",
-            borderStyle: "solid",
-            borderColor: "rgb(0, 0, 0)",
-            borderTopLeftRadius: "8px",
+        styles: {
+          base: {
+            decoration: {
+              desktop: {
+                backgroundColor: "rgb(16, 16, 16)",
+                opacity: "0.9",
+                borderTopWidth: "2px",
+                borderStyle: "solid",
+                borderColor: "rgb(0, 0, 0)",
+                borderTopLeftRadius: "8px",
+              },
+            },
           },
         },
       });

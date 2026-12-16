@@ -18,9 +18,9 @@ import { FormBlockUi } from "./ui/form";
 export const renderFormBlock: PuckComponent<FormBlockProps> = ({
   form,
   puck,
-  ...styleProps
+  styles,
 }) => {
-  const { layout, size, spacing } = resolveStyleGroups(styleProps);
+  const { layout, size, spacing } = resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size),

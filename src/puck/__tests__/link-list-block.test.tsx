@@ -99,13 +99,17 @@ describe("LinkList block", () => {
         title: "Risorse",
         links: [{ link: { type: "external", url: "/blog/", label: "Blog" } }],
       },
-      typography: {
-        desktop: { fontSize: "1rem", color: "var(--primary)" },
-        tablet: { fontSize: "0.875rem" },
-      },
-      spacing: {
-        desktop: { marginTop: "12px" },
-        tablet: { paddingBottom: "8px" },
+      styles: {
+        base: {
+          typography: {
+            desktop: { fontSize: "1rem", color: "var(--primary)" },
+            tablet: { fontSize: "0.875rem" },
+          },
+          spacing: {
+            desktop: { marginTop: "12px" },
+            tablet: { paddingBottom: "8px" },
+          },
+        },
       },
     });
 

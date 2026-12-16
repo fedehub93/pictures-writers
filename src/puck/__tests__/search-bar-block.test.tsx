@@ -69,18 +69,22 @@ describe("SearchBar block", () => {
   it("applies spacing and decoration as responsive CSS custom properties", () => {
     const html = renderBlock({
       content: { placeholder: "Find an article", variant: "inline" },
-      spacing: {
-        desktop: { marginTop: "12px", paddingLeft: "8px" },
-        tablet: { paddingBottom: "4px" },
-      },
-      decoration: {
-        desktop: {
-          backgroundColor: "var(--accent)",
-          borderBottomWidth: "1px",
-          borderStyle: "solid",
-          borderColor: "var(--accent-foreground)",
-          borderTopLeftRadius: "6px",
-          opacity: "0.9",
+      styles: {
+        base: {
+          spacing: {
+            desktop: { marginTop: "12px", paddingLeft: "8px" },
+            tablet: { paddingBottom: "4px" },
+          },
+          decoration: {
+            desktop: {
+              backgroundColor: "var(--accent)",
+              borderBottomWidth: "1px",
+              borderStyle: "solid",
+              borderColor: "var(--accent-foreground)",
+              borderTopLeftRadius: "6px",
+              opacity: "0.9",
+            },
+          },
         },
       },
     });
@@ -100,8 +104,12 @@ describe("SearchBar block", () => {
   it("applies the shared variables to the compact variant too", () => {
     const html = renderBlock({
       content: { placeholder: "Find an article", variant: "compact" },
-      spacing: { desktop: { marginTop: "8px" } },
-      decoration: { desktop: { backgroundColor: "var(--accent)" } },
+      styles: {
+        base: {
+          spacing: { desktop: { marginTop: "8px" } },
+          decoration: { desktop: { backgroundColor: "var(--accent)" } },
+        },
+      },
     });
 
     expect(html).toContain("puck-dim puck-deco");

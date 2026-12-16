@@ -24,10 +24,10 @@ export const renderHeadingBlock: PuckComponent<HeadingProps> = ({
   text,
   level,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, typography, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
   const decorationVars = getDecorationVars(decoration);
   const styleVars = {
     ...getLayoutVars(layout),

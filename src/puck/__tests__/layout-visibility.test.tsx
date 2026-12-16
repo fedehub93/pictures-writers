@@ -90,9 +90,13 @@ describe("Layout on a leaf block", () => {
   it("renders the responsive layout variables", () => {
     const html = renderText({
       text: "Styled",
-      layout: {
-        desktop: { display: "flex", justifyContent: "space-between" },
-        tablet: { display: "block" },
+      styles: {
+        base: {
+          layout: {
+            desktop: { display: "flex", justifyContent: "space-between" },
+            tablet: { display: "block" },
+          },
+        },
       },
     });
 
@@ -107,7 +111,7 @@ describe("Layout on a leaf block", () => {
   it("renders display: none at mobile as a responsive variable and class", () => {
     const html = renderText({
       text: "Hidden on phones",
-      layout: { mobile: { display: "none" } },
+      styles: { base: { layout: { mobile: { display: "none" } } } },
     });
 
     expect(html).toContain("--disp-m:none");
@@ -122,12 +126,12 @@ describe("Layout on a leaf block", () => {
   });
 
   it("adds the placeholder class only while editing", () => {
-    const layout = { mobile: { display: "none" as const } };
+    const styles = { base: { layout: { mobile: { display: "none" as const } } } };
     const canvasHtml = renderText(
-      { text: "Hidden on phones", layout },
+      { text: "Hidden on phones", styles },
       CANVAS_PUCK,
     );
-    const publicHtml = renderText({ text: "Hidden on phones", layout });
+    const publicHtml = renderText({ text: "Hidden on phones", styles });
 
     expect(canvasHtml).toContain("puck-hidden-placeholder");
     expect(canvasHtml).toContain("puck-hidden-at-mobile");

@@ -44,7 +44,7 @@ describe("root surface render", () => {
   });
 
   it("adds no decoration class for an empty decoration value", () => {
-    const html = renderPageRoot({ decoration: {} });
+    const html = renderPageRoot({ styles: { base: { decoration: {} } } });
 
     expect(html).toContain("puck-dim puck-layout");
     expect(html).not.toContain("puck-deco");
@@ -53,16 +53,20 @@ describe("root surface render", () => {
 
   it("puts the authored layout variables on the root wrapper", () => {
     const html = renderPageRoot({
-      layout: {
-        desktop: {
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "end",
-          rowGap: "2rem",
+      styles: {
+        base: {
+          layout: {
+            desktop: {
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "center",
+              alignItems: "end",
+              rowGap: "2rem",
+            },
+            tablet: { display: "block", gridTemplateColumns: "2fr" },
+            mobile: { display: "flex" },
+          },
         },
-        tablet: { display: "block", gridTemplateColumns: "2fr" },
-        mobile: { display: "flex" },
       },
     });
 
@@ -79,16 +83,20 @@ describe("root surface render", () => {
 
   it("paints the authored decoration on the root wrapper", () => {
     const html = renderPageRoot({
-      decoration: {
-        desktop: {
-          backgroundColor: "#101010",
-          opacity: "0.9",
-          borderTopWidth: "2px",
-          borderStyle: "solid",
-          borderColor: "#ffffff",
-          borderTopLeftRadius: "12px",
+      styles: {
+        base: {
+          decoration: {
+            desktop: {
+              backgroundColor: "#101010",
+              opacity: "0.9",
+              borderTopWidth: "2px",
+              borderStyle: "solid",
+              borderColor: "#ffffff",
+              borderTopLeftRadius: "12px",
+            },
+            mobile: { backgroundColor: "#000000" },
+          },
         },
-        mobile: { backgroundColor: "#000000" },
       },
     });
 

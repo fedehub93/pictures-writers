@@ -310,12 +310,16 @@ describe("Button block variant", () => {
       renderButtonBlock({
         id: "button",
         button: { variant: "primary", link: LINK },
-        decoration: {
-          desktop: { backgroundColor: "#ff0000" },
-          mobile: { borderColor: "#00ff00" },
-        },
-        typography: {
-          tablet: { fontSize: "2rem", color: "#0000ff" },
+        styles: {
+          base: {
+            decoration: {
+              desktop: { backgroundColor: "#ff0000" },
+              mobile: { borderColor: "#00ff00" },
+            },
+            typography: {
+              tablet: { fontSize: "2rem", color: "#0000ff" },
+            },
+          },
         },
         puck: PUCK,
       }),
@@ -337,8 +341,12 @@ describe("Button block variant", () => {
         button: { variant: "primary", link: LINK },
         // A cleared colour control leaves the key behind with `undefined`; that
         // counts as no authored value, like a key the panel has removed.
-        decoration: { desktop: { backgroundColor: undefined } },
-        typography: { desktop: { color: undefined } },
+        styles: {
+          base: {
+            decoration: { desktop: { backgroundColor: undefined } },
+            typography: { desktop: { color: undefined } },
+          },
+        },
         puck: PUCK,
       }),
     );
@@ -410,7 +418,7 @@ describe("Button block variant", () => {
  */
 describe("Button block base box", () => {
   it("is not part of the block's default props", () => {
-    expect(BUTTON_DEFAULT_PROPS.spacing).toBeUndefined();
+    expect(BUTTON_DEFAULT_PROPS.styles?.base?.spacing).toBeUndefined();
   });
 
   it("lets an authored padding win at the breakpoint it was authored at", () => {
@@ -418,9 +426,13 @@ describe("Button block base box", () => {
       renderButtonBlock({
         id: "button",
         button: { variant: "primary", link: LINK },
-        spacing: {
-          desktop: { paddingTop: "2rem" },
-          mobile: { paddingLeft: "3rem" },
+        styles: {
+          base: {
+            spacing: {
+              desktop: { paddingTop: "2rem" },
+              mobile: { paddingLeft: "3rem" },
+            },
+          },
         },
         puck: PUCK,
       }),
@@ -455,7 +467,7 @@ describe("Button block base box", () => {
           renderButtonBlock({
             id: "button",
             button: { link: LINK },
-            spacing,
+            styles: { base: { spacing } },
             puck: PUCK,
           }),
         ),
@@ -475,7 +487,7 @@ describe("Button block base box", () => {
         renderButtonBlock({
           id: "button",
           button: { link: LINK },
-          spacing: { mobile: { paddingLeft: "3rem" } },
+          styles: { base: { spacing: { mobile: { paddingLeft: "3rem" } } } },
           puck: PUCK,
         }),
       ),
@@ -493,12 +505,16 @@ describe("Button block base box", () => {
       renderButtonBlock({
         id: "button",
         button: { link: LINK },
-        spacing: {
-          desktop: {
-            paddingTop: "0.5rem",
-            paddingRight: "1rem",
-            paddingBottom: "0.5rem",
-            paddingLeft: "1rem",
+        styles: {
+          base: {
+            spacing: {
+              desktop: {
+                paddingTop: "0.5rem",
+                paddingRight: "1rem",
+                paddingBottom: "0.5rem",
+                paddingLeft: "1rem",
+              },
+            },
           },
         },
         puck: PUCK,
@@ -739,7 +755,7 @@ describe("Button block base width", () => {
       renderButtonBlock({
         id: "button",
         button: { link: LINK },
-        size: { desktop: { width: "50%" } },
+        styles: { base: { size: { desktop: { width: "50%" } } } },
         puck: PUCK,
       }),
     );
@@ -753,7 +769,7 @@ describe("Button block base width", () => {
       renderButtonBlock({
         id: "button",
         button: { link: LINK },
-        size: { desktop: { maxWidth: "30rem" } },
+        styles: { base: { size: { desktop: { maxWidth: "30rem" } } } },
         puck: PUCK,
       }),
     );
@@ -771,7 +787,7 @@ describe("Button block base width", () => {
       renderButtonBlock({
         id: "button",
         button: { link: LINK },
-        spacing: { desktop: { paddingTop: "12px" } },
+        styles: { base: { spacing: { desktop: { paddingTop: "12px" } } } },
         puck: PUCK,
       }),
     );
@@ -784,7 +800,7 @@ describe("Button block base width", () => {
     const props = {
       id: "button",
       button: { link: LINK },
-      size: { desktop: { maxWidth: "30rem" } },
+      styles: { base: { size: { desktop: { maxWidth: "30rem" } } } },
       puck: PUCK,
     };
 

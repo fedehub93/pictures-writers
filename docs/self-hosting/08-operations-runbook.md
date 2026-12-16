@@ -133,10 +133,10 @@ Entrambi i comandi leggono il `DATABASE_URL` dell'ambiente in cui girano. Il con
 
 ### 2.6 Migrazione dei documenti Puck (style base)
 
-La style tree state-first (ADR-0054) sposta i gruppi di stile scritti (`layout`, `size`, `spacing`, `typography`, `decoration`) da prop di primo livello a `styles.base`. Ogni versione di Page e Site region va convertita, storico incluso, prima del deploy che rimuove il lettore di fallback della vecchia forma. Il codice che introduce la style tree legge già entrambe le forme, quindi la migrazione va eseguita **dopo** il deploy di quella release.
+La style tree state-first (ADR-0054) sposta i gruppi di stile scritti (`layout`, `size`, `spacing`, `typography`, `decoration`) da prop di primo livello a `styles.base`. Ogni versione di Page e Site region va convertita, storico incluso. La release che ha introdotto la style tree legge già `styles.base`, quindi la migrazione va eseguita **dopo** il deploy di quella release e **prima** del deploy che legge esclusivamente `styles.base`.
 
 1. Fai un backup del database prima di scrivere (§4.1).
-2. Con la release che legge `styles.base` già in produzione, anteprima che non scrive nulla e riporta ogni versione che cambierebbe:
+2. Con la release che legge già `styles.base` in produzione, anteprima che non scrive nulla e riporta ogni versione che cambierebbe:
 
    ```bash
    npm run puck:migrate-style-base:dry-run

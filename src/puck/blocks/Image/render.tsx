@@ -26,10 +26,10 @@ import { ImageBlockUi } from "./ui/image";
 export const renderImageBlock: PuckComponent<ImageBlockProps> = ({
   image,
   puck,
-  ...styleProps
+  styles,
 }) => {
   const { layout, size, spacing, decoration } =
-    resolveStyleGroups(styleProps);
+    resolveStyleGroups(styles);
 
   return (
     <ImageBlockUi

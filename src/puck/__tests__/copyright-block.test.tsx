@@ -97,13 +97,17 @@ describe("Copyright block", () => {
       content: { showYear: true },
       siteName: "Acme",
       year: 2026,
-      typography: {
-        desktop: { fontSize: "1rem", color: "var(--primary)" },
-        tablet: { fontSize: "0.875rem" },
-      },
-      spacing: {
-        desktop: { marginTop: "12px" },
-        tablet: { paddingBottom: "8px" },
+      styles: {
+        base: {
+          typography: {
+            desktop: { fontSize: "1rem", color: "var(--primary)" },
+            tablet: { fontSize: "0.875rem" },
+          },
+          spacing: {
+            desktop: { marginTop: "12px" },
+            tablet: { paddingBottom: "8px" },
+          },
+        },
       },
     });
 
@@ -158,7 +162,7 @@ describe("Copyright block", () => {
   });
 
   it("stores the small footer type size as the block default", () => {
-    expect(Copyright.defaultProps?.typography).toEqual(
+    expect(Copyright.defaultProps?.styles?.base?.typography).toEqual(
       COPYRIGHT_DEFAULT_TYPOGRAPHY,
     );
     expect(Copyright.defaultProps?.content).toEqual(
