@@ -18,13 +18,15 @@ import {
 } from "@/puck/editor/store/use-editor-store";
 
 /**
- * Marks a block root whose style group is temporarily previewing a state.
+ * Marks a block root whose style group or hover-triggered animation is
+ * temporarily previewing Hover.
  *
  * The marker is written imperatively from the editor store, only inside the
- * canvas, so selecting Hover never re-renders the block and never enters the
- * Puck document. `puck-base.css` reads the attribute on the root in place of
- * the published `:hover` pseudo-class, so the preview consumes the same saved
- * Style variables the public page uses.
+ * canvas, so selecting Hover or the Animations hover preview never re-renders
+ * the block and never enters the Puck document. `puck-base.css` reads the
+ * attribute on the root in place of the published `:hover` pseudo-class, so the
+ * preview consumes the same saved Style variables and animation preset rules
+ * the public page uses.
  */
 export const STYLE_PREVIEW_STATE_ATTRIBUTE = "data-puck-state";
 

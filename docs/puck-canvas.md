@@ -76,22 +76,34 @@ root Hover.
 
 ## Animation presets
 
-A block may carry an optional `animation` prop beside `styles` (`{ preset?, trigger? }`,
-with `trigger` stored only as `"hover"`). The preset is a closed, code-defined id:
-`getAnimationClassName` in `src/puck/utils/animation.ts` validates it and returns
-`puck-anim-<preset>` (plus `puck-anim-hover` for a hover trigger), and every block render
-passes that class to its existing single Block root in both canvas and page without a
-wrapper. The keyframes and fixed timings live in `puck-base.css` under `puck-anim-*` names,
-and `prefers-reduced-motion: reduce` disables every preset. Documents without `animation`,
-or with an unknown or malformed value, emit no animation class. The page, header and footer
-document roots declare no Animations field and do not read a stored root animation.
+A block may carry an optional `animation` prop beside `styles` (`{ preset?, trigger? }`),
+with `trigger` stored only as `"hover"` and omitted for the default Always. The preset is
+a closed, code-defined id: `getAnimationClassName` in `src/puck/utils/animation.ts`
+validates it and returns `puck-anim-<preset>` (plus `puck-anim-hover` for a hover
+trigger), and every block render passes that class to its existing single Block root in
+both canvas and page without a wrapper. The keyframes, fixed timings and hover contract
+live in `puck-base.css` under `puck-anim-*` names. A hover-triggered pair suppresses the
+loop until the root matches `:hover`, `:focus-visible` (for focusable roots) or the canvas
+preview marker `[data-puck-state="hover"]`, then stops when that condition leaves.
+`prefers-reduced-motion: reduce` disables Always and hover-triggered presets alike, in
+addition to the existing hover transitions. Documents without `animation`, or with an
+unknown or malformed value, emit no animation class. The page, header and footer document
+roots declare no Animations field and do not read a stored root animation.
 
 The shared Animations field (`src/puck/fields/animation/`) shows the current preset with
 a live preview dot and opens a `SidebarDialog` grid of None plus the eight presets.
 Clicking a tile applies it and closes the dialog immediately; None clears the prop.
-Preview dots use the base preset class regardless of trigger. Every page and site-region
-block declares the field after its style groups. Hover-triggered presets and their canvas
-preview details arrive with ticket 03.
+With a preset selected, a **When** control switches between Always and On hover; Always
+removes the sparse `trigger` key and On hover stores `trigger: "hover"`. Preview dots use
+the base preset class regardless of trigger. An On hover preset also shows a Preview on
+hover control: activating it sets the store's session-only animation preview group, so the
+selected block root receives the temporary `data-puck-state="hover"` marker through the
+same gate as the style-state preview and the preset plays in the canvas without writing to
+the document. Changing selection or unmounting the field clears it. A hover style State
+and a hover-triggered animation remain independent axes stored under `styles` and
+`animation`; both can coexist on one block and read their own rules from the same
+temporary marker. Every page and site-region block declares the field after its style
+groups.
 
 ## Inline text editing
 

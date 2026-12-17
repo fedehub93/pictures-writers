@@ -5,23 +5,44 @@ import type {
   StyleStateName,
 } from "@/puck/utils/style-tree";
 
+export const ANIMATION_PREVIEW_GROUP = "animation" as const;
+
+/**
+ * A temporary hover preview group: one of the authored style groups or the
+ * Animations field's own preview control. The animation group is session-only
+ * and never enters the style tree or the Puck document.
+ */
+export type StyleStatePreviewGroupKey =
+  | StyleStateGroupKey
+  | typeof ANIMATION_PREVIEW_GROUP;
+
 /**
  * The temporary authoring-state preview of the selected block.
  *
  * It is session state only: it never enters the Puck document and is cleared
- * when the selection moves or the field unmounts. Each eligible style group
- * keeps its own selection, and the block root previews Hover while at least one
- * of its groups is in Hover.
+ * when the selection moves or the field unmounts. Each eligible style group and
+ * the animation preview control keep their own selection, and the block root
+ * previews Hover while at least one of its groups is in Hover.
  */
 export interface StyleStatePreview {
   blockId: string | null;
-  groups: Partial<Record<StyleStateGroupKey, StyleStateName>>;
+  groups: Partial<Record<StyleStatePreviewGroupKey, StyleStateName>>;
 }
 
 export const EMPTY_STYLE_STATE_PREVIEW: StyleStatePreview = {
   blockId: null,
   groups: {},
 };
+
+export function isHoverPreviewGroupActive(
+  preview: StyleStatePreview,
+  blockId: string | null | undefined,
+  group: StyleStatePreviewGroupKey,
+): boolean {
+  if (!blockId || preview.blockId !== blockId) return false;
+
+  return preview.groups[group] === "hover";
+}
 
 export function isHoverPreviewActive(
   preview: StyleStatePreview,
@@ -64,16 +85,16 @@ interface EditorState {
   enterTextEditMode: (blockId: string) => void;
   /** Leave text editing mode, if any block is armed. */
   exitTextEditMode: () => void;
-  /** Mark one style group of a block as previewing a state, or back to Normal. */
+  /** Mark one preview group of a block as previewing a state, or back to Normal. */
   setStyleStatePreviewGroup: (
     blockId: string,
-    group: StyleStateGroupKey,
+    group: StyleStatePreviewGroupKey,
     state: StyleStateName | null,
   ) => void;
   /** Forget one group's preview only when it still belongs to the block. */
   clearStyleStatePreviewGroup: (
     blockId: string,
-    group: StyleStateGroupKey,
+    group: StyleStatePreviewGroupKey,
   ) => void;
   /** Clear every temporary Hover preview, e.g. when the selection moves. */
   clearStyleStatePreview: () => void;

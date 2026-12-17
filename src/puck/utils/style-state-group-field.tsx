@@ -1,8 +1,8 @@
 import { createUsePuck, type Field } from "@puckeditor/core";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { SegmentedControl } from "@/puck/components/segmented-control";
-import { useEditorStore } from "@/puck/editor/store/use-editor-store";
+import { useStyleStatePreviewGroup } from "@/puck/editor/style-state/use-style-state-preview-group";
 import { Label } from "@/shared/ui/label";
 import { Separator } from "@/shared/ui/separator";
 import { Slider } from "@/shared/ui/slider";
@@ -115,6 +115,10 @@ export function createStyleStateGroupField<T extends object>(
     const activeState: StyleStateView =
       choice.blockId === selectedBlockId ? choice.state : "base";
     const resolvedGroupKey = options.groupKey;
+    const { setPreview } = useStyleStatePreviewGroup(
+      selectedBlockId,
+      resolvedGroupKey,
+    );
     const baseState = (value ?? {}) as Responsive<T>;
     const hoverGroup = styles?.states?.[HOVER_STATE_NAME]?.[
       resolvedGroupKey
@@ -200,27 +204,8 @@ export function createStyleStateGroupField<T extends object>(
 
     const selectState = (nextState: StyleStateView) => {
       setChoice({ blockId: selectedBlockId, state: nextState });
-
-      if (selectedBlockId) {
-        useEditorStore
-          .getState()
-          .setStyleStatePreviewGroup(
-            selectedBlockId,
-            resolvedGroupKey,
-            nextState === "hover" ? "hover" : null,
-          );
-      }
+      setPreview(nextState === "hover" ? "hover" : null);
     };
-
-    useEffect(() => {
-      if (!selectedBlockId) return;
-
-      return () => {
-        useEditorStore
-          .getState()
-          .clearStyleStatePreviewGroup(selectedBlockId, resolvedGroupKey);
-      };
-    }, [selectedBlockId, resolvedGroupKey]);
 
     const hoverDuration =
       hoverGroup?.transitionDuration === undefined

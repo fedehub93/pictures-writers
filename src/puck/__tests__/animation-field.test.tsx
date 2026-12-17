@@ -7,6 +7,50 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AnimationField } from "../fields/animation";
 import type { AnimationValue } from "../utils/animation";
 import { editorComponentConfigs } from "../config";
+import { useEditorStore } from "../editor/store/use-editor-store";
+
+const panelState: {
+  selectedProps: Record<string, unknown> | null;
+  listeners: Set<() => void>;
+} = {
+  selectedProps: { id: "block" },
+  listeners: new Set(),
+};
+
+function selectBlock(blockId: string | null) {
+  panelState.selectedProps = blockId ? { id: blockId } : null;
+  for (const listener of panelState.listeners) listener();
+}
+
+vi.mock("@puckeditor/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@puckeditor/core")>();
+  const { useSyncExternalStore } = await import("react");
+
+  return {
+    ...actual,
+    createUsePuck: () => (selector: (state: unknown) => unknown) => {
+      const read = () =>
+        selector({
+          appState: {
+            ui: { viewports: { current: { width: 1280 } } },
+            data: { root: { props: {} } },
+          },
+          selectedItem: panelState.selectedProps
+            ? { props: panelState.selectedProps }
+            : null,
+        });
+
+      return useSyncExternalStore(
+        (listener) => {
+          panelState.listeners.add(listener);
+          return () => panelState.listeners.delete(listener);
+        },
+        read,
+        read,
+      );
+    },
+  };
+});
 
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
@@ -19,6 +63,8 @@ function cleanup() {
   document.body.innerHTML = "";
   root = null;
   container = null;
+  panelState.selectedProps = { id: "block" };
+  useEditorStore.getState().clearStyleStatePreview();
 }
 
 afterEach(cleanup);
@@ -82,16 +128,34 @@ function tile(label: string) {
   ).find((button) => button.textContent?.trim() === label);
 }
 
-async function openSelector() {
+async function openAccordion() {
   const trigger = accordionTrigger();
   if (trigger?.getAttribute("aria-expanded") !== "true") {
     await click(trigger);
   }
+}
+
+async function openSelector() {
+  await openAccordion();
   const opener = container!.querySelector<HTMLButtonElement>(
     'button[aria-haspopup="dialog"]',
   );
   await click(opener);
   expect(dialog()).not.toBeNull();
+}
+
+function whenControl() {
+  return container!.querySelector<HTMLElement>("#animation-trigger");
+}
+
+function triggerOption(label: string) {
+  return container!.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+}
+
+function previewButton() {
+  return Array.from(
+    container!.querySelectorAll<HTMLButtonElement>("button"),
+  ).find((button) => button.textContent?.includes("Preview on hover"));
 }
 
 describe("the Animations field", () => {
@@ -253,6 +317,134 @@ describe("the Animations field", () => {
     expect(onValueChange).toHaveBeenLastCalledWith({
       preset: "heartbeat",
       trigger: "hover",
+    });
+  });
+
+  it("shows the When control only when a preset is selected and defaults to Always", async () => {
+    mount(<AnimationHarness />);
+    await openAccordion();
+
+    expect(whenControl()).toBeNull();
+    expect(triggerOption("Always")).toBeNull();
+    expect(triggerOption("On hover")).toBeNull();
+
+    mount(<AnimationHarness initialValue={{ preset: "bounce" }} />);
+    await openAccordion();
+
+    expect(whenControl()).not.toBeNull();
+    expect(container!.textContent).toContain("When");
+    expect(triggerOption("Always")?.getAttribute("data-state")).toBe("on");
+    expect(triggerOption("On hover")?.getAttribute("data-state")).toBe("off");
+    expect(previewButton()).toBeUndefined();
+  });
+
+  it("stores On hover sparsely and removes the trigger when switching back to Always", async () => {
+    const onValueChange = vi.fn();
+    mount(
+      <AnimationHarness
+        initialValue={{ preset: "bounce" }}
+        onValueChange={onValueChange}
+      />,
+    );
+    await openAccordion();
+
+    await click(triggerOption("On hover"));
+
+    expect(onValueChange).toHaveBeenLastCalledWith({
+      preset: "bounce",
+      trigger: "hover",
+    });
+    expect(triggerOption("On hover")?.getAttribute("data-state")).toBe("on");
+    expect(previewButton()).toBeDefined();
+
+    await click(previewButton());
+    expect(useEditorStore.getState().styleStatePreview).toMatchObject({
+      blockId: "block",
+      groups: { animation: "hover" },
+    });
+
+    await click(triggerOption("Always"));
+
+    const lastValue = onValueChange.mock.calls.at(-1)?.[0] as
+      | AnimationValue
+      | undefined;
+    expect(lastValue).toEqual({ preset: "bounce" });
+    expect("trigger" in (lastValue as AnimationValue)).toBe(false);
+    expect(triggerOption("Always")?.getAttribute("data-state")).toBe("on");
+    expect(previewButton()).toBeUndefined();
+    expect(useEditorStore.getState().styleStatePreview).toEqual({
+      blockId: null,
+      groups: {},
+    });
+  });
+
+  it("shows and toggles the hover preview control only for an On hover preset", async () => {
+    mount(
+      <AnimationHarness
+        initialValue={{ preset: "float", trigger: "hover" }}
+      />,
+    );
+    await openAccordion();
+
+    const control = previewButton();
+    expect(control).toBeDefined();
+    expect(control!.getAttribute("aria-pressed")).toBe("false");
+
+    await click(control);
+
+    expect(useEditorStore.getState().styleStatePreview).toMatchObject({
+      blockId: "block",
+      groups: { animation: "hover" },
+    });
+    expect(previewButton()?.getAttribute("aria-pressed")).toBe("true");
+
+    await click(previewButton());
+
+    expect(useEditorStore.getState().styleStatePreview).toEqual({
+      blockId: null,
+      groups: {},
+    });
+    expect(previewButton()?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("clears the hover preview on selection change and unmount", async () => {
+    mount(
+      <AnimationHarness
+        initialValue={{ preset: "float", trigger: "hover" }}
+      />,
+    );
+    await openAccordion();
+
+    await click(previewButton());
+    expect(useEditorStore.getState().styleStatePreview).toMatchObject({
+      blockId: "block",
+      groups: { animation: "hover" },
+    });
+
+    act(() => {
+      selectBlock("other-block");
+    });
+
+    expect(useEditorStore.getState().styleStatePreview).toEqual({
+      blockId: null,
+      groups: {},
+    });
+    expect(previewButton()?.getAttribute("aria-pressed")).toBe("false");
+
+    await click(previewButton());
+    expect(useEditorStore.getState().styleStatePreview).toMatchObject({
+      blockId: "other-block",
+      groups: { animation: "hover" },
+    });
+
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+
+    expect(useEditorStore.getState().styleStatePreview).toEqual({
+      blockId: null,
+      groups: {},
     });
   });
 });

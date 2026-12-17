@@ -1440,36 +1440,59 @@
 }
 
 .puck-anim-bounce {
-  animation: puck-anim-bounce 1s infinite;
+  --puck-anim-preset: puck-anim-bounce 1s infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-pulse {
-  animation: puck-anim-pulse 2s infinite;
+  --puck-anim-preset: puck-anim-pulse 2s infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-float {
-  animation: puck-anim-float 3s ease-in-out infinite;
+  --puck-anim-preset: puck-anim-float 3s ease-in-out infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-spin {
-  animation: puck-anim-spin 2s linear infinite;
+  --puck-anim-preset: puck-anim-spin 2s linear infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-shake {
-  animation: puck-anim-shake 0.8s infinite;
+  --puck-anim-preset: puck-anim-shake 0.8s infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-wobble {
-  animation: puck-anim-wobble 1s infinite;
+  --puck-anim-preset: puck-anim-wobble 1s infinite;
+  animation: var(--puck-anim-preset);
 }
 
 .puck-anim-swing {
-  animation: puck-anim-swing 1s infinite;
+  --puck-anim-preset: puck-anim-swing 1s infinite;
+  animation: var(--puck-anim-preset);
   transform-origin: top center;
 }
 
 .puck-anim-heartbeat {
-  animation: puck-anim-heartbeat 1.5s infinite;
+  --puck-anim-preset: puck-anim-heartbeat 1.5s infinite;
+  animation: var(--puck-anim-preset);
+}
+
+/* A hover-triggered preset carries `puck-anim-<preset> puck-anim-hover`: the
+   suppression rule comes after the preset loop so the animation stays idle
+   until the pointer, keyboard focus or the canvas hover marker asks for it.
+   The activation rule reads the preset's own loop from `--puck-anim-preset`, so
+   one rule enables every preset on the same three conditions. */
+.puck-anim-hover {
+  animation: none;
+}
+
+.puck-anim-hover:hover,
+.puck-anim-hover:focus-visible,
+.puck-anim-hover[data-puck-state="hover"] {
+  animation: var(--puck-anim-preset);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1487,6 +1510,14 @@
   .puck-anim-wobble,
   .puck-anim-swing,
   .puck-anim-heartbeat {
+    animation: none;
+  }
+
+  /* The hover activation rule has a class plus a pseudo-class/attribute, so
+     the plain preset suppression above cannot outrank it. */
+  .puck-anim-hover:hover,
+  .puck-anim-hover:focus-visible,
+  .puck-anim-hover[data-puck-state="hover"] {
     animation: none;
   }
 }
