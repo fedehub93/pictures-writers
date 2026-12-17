@@ -24,8 +24,43 @@ const mediaQuery = vi.hoisted(() => ({
   },
 }));
 
+const upload = vi.hoisted(() => ({
+  post: vi.fn(),
+}));
+
+const permissions = vi.hoisted(() => ({
+  canCreate: true,
+}));
+
+const invalidation = vi.hoisted(() => ({
+  invalidateLibrary: vi.fn(async () => undefined),
+}));
+
 vi.mock("@/app/(admin)/_hooks/use-modal-store", () => ({
   useModal: () => modalState,
+}));
+
+vi.mock("axios", () => ({
+  default: {
+    post: (...args: unknown[]) => upload.post(...args),
+    isAxiosError: (error: unknown) =>
+      Boolean(
+        error &&
+          typeof error === "object" &&
+          "isAxiosError" in error &&
+          (error as { isAxiosError?: unknown }).isAxiosError,
+      ),
+  },
+}));
+
+vi.mock("@/modules/media/hooks/use-media-invalidation", () => ({
+  useMediaInvalidation: () => ({
+    invalidateLibrary: invalidation.invalidateLibrary,
+  }),
+}));
+
+vi.mock("@/shared/providers/authorization-provider", () => ({
+  usePermission: () => permissions.canCreate,
 }));
 
 vi.mock("@/modules/media/hooks/use-media-infinite-query", () => ({
@@ -77,6 +112,14 @@ const DOCUMENT: MediaLibraryItem = {
   url: "/media/default/media-document/1/original",
 };
 
+const UPLOADED: MediaLibraryItem = {
+  ...PHOTO,
+  id: "media-uploaded",
+  name: "lake.png",
+  altText: null,
+  url: "/media/default/media-uploaded/1/original?mt=token",
+};
+
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
@@ -108,6 +151,10 @@ beforeEach(() => {
   modalState.onClose.mockReset();
   modalState.onCallback.mockReset();
 
+  upload.post.mockReset();
+  permissions.canCreate = true;
+  invalidation.invalidateLibrary.mockClear();
+
   mediaQuery.calls.length = 0;
   mediaQuery.result = {
     data: { pages: [{ items: [PHOTO] }] },
@@ -138,6 +185,32 @@ function typeInto(input: HTMLInputElement, text: string) {
     setValue.call(input, text);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
+}
+
+async function chooseFile(input: HTMLInputElement, file: File) {
+  Object.defineProperty(input, "files", {
+    value: [file],
+    configurable: true,
+  });
+
+  await act(async () => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+async function dropFile(target: Element, file: File) {
+  const event = new Event("drop", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "dataTransfer", {
+    value: { files: [file], dropEffect: "none" },
+  });
+
+  await act(async () => {
+    target.dispatchEvent(event);
+  });
+}
+
+function imageFile(name = "lake.png") {
+  return new File(["image-bytes"], name, { type: "image/png" });
 }
 
 describe("SelectMediaModal", () => {
@@ -306,5 +379,169 @@ describe("SelectMediaModal", () => {
     expect(document.querySelector('[role="alert"]')?.textContent).toContain(
       "Something went wrong",
     );
+  });
+
+  it("uploads a chosen image through the media endpoint and selects the returned Media", async () => {
+    upload.post.mockResolvedValueOnce({ data: UPLOADED });
+
+    mount();
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    );
+    expect(input).not.toBeNull();
+    expect(input!.getAttribute("accept")).toBe("image/*");
+
+    await chooseFile(input!, imageFile());
+
+    expect(upload.post).toHaveBeenCalledTimes(1);
+    const [url, body, config] = upload.post.mock.calls[0] as [
+      string,
+      FormData,
+      { headers?: Record<string, string> },
+    ];
+    expect(url).toBe("/api/media");
+    expect(body).toBeInstanceOf(FormData);
+    expect((body.get("file") as File).name).toBe("lake.png");
+    expect(body.get("name")).toBe("lake.png");
+    expect(body.get("altText")).toBeNull();
+    expect(body.get("folderId")).toBeNull();
+    expect(config.headers?.["Content-Type"]).toBe("multipart/form-data");
+
+    expect(invalidation.invalidateLibrary).toHaveBeenCalledTimes(1);
+    expect(modalState.onCallback).toHaveBeenCalledTimes(1);
+    expect(modalState.onCallback).toHaveBeenCalledWith(UPLOADED);
+    expect(modalState.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("selects the existing Media when the upload is a duplicate", async () => {
+    upload.post.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: {
+        status: 409,
+        data: { code: "DUPLICATE_MEDIA", duplicate: true, media: PHOTO },
+      },
+    });
+
+    mount();
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    await chooseFile(input, imageFile());
+
+    expect(invalidation.invalidateLibrary).toHaveBeenCalledTimes(1);
+    expect(modalState.onCallback).toHaveBeenCalledWith(PHOTO);
+    expect(modalState.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the dialog open with the server message on upload failure and allows a retry", async () => {
+    upload.post
+      .mockRejectedValueOnce({
+        isAxiosError: true,
+        response: {
+          status: 422,
+          data: { error: "The file is too large." },
+        },
+      })
+      .mockResolvedValueOnce({ data: UPLOADED });
+
+    mount();
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    await chooseFile(input, imageFile());
+
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(modalState.onClose).not.toHaveBeenCalled();
+    expect(modalState.onCallback).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      "The file is too large.",
+    );
+
+    await chooseFile(input, imageFile("lake-retry.png"));
+
+    expect(upload.post).toHaveBeenCalledTimes(2);
+    expect(modalState.onCallback).toHaveBeenCalledWith(UPLOADED);
+    expect(modalState.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a plain-text server message on upload failure", async () => {
+    upload.post.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 500, data: "Internal Error" },
+    });
+
+    mount();
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    await chooseFile(input, imageFile());
+
+    expect(modalState.onClose).not.toHaveBeenCalled();
+    expect(modalState.onCallback).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain(
+      "Internal Error",
+    );
+  });
+
+  it("uploads an image dropped on the dialog and selects it", async () => {
+    upload.post.mockResolvedValueOnce({ data: UPLOADED });
+
+    mount();
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    await dropFile(dialog, imageFile("dropped.png"));
+
+    expect(upload.post).toHaveBeenCalledTimes(1);
+    expect(modalState.onCallback).toHaveBeenCalledWith(UPLOADED);
+    expect(modalState.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the upload controls and ignores drops without create permission", async () => {
+    permissions.canCreate = false;
+
+    mount();
+
+    expect(findButton("Upload image")).toBeUndefined();
+    expect(document.querySelector('input[type="file"]')).toBeNull();
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    await dropFile(dialog, imageFile());
+
+    expect(upload.post).not.toHaveBeenCalled();
+  });
+
+  it("disables the upload controls while a file is uploading", async () => {
+    let resolveUpload: (value: { data: MediaLibraryItem }) => void = () => {
+      undefined;
+    };
+    upload.post.mockReturnValueOnce(
+      new Promise<{ data: MediaLibraryItem }>((resolve) => {
+        resolveUpload = resolve;
+      }),
+    );
+
+    mount();
+
+    const input = document.querySelector<HTMLInputElement>(
+      'input[type="file"]',
+    )!;
+    await chooseFile(input, imageFile());
+
+    const button = findButton("Uploading...");
+    expect(button).toBeDefined();
+    expect(button!.hasAttribute("disabled")).toBe(true);
+    expect(input.hasAttribute("disabled")).toBe(true);
+    expect(modalState.onCallback).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveUpload({ data: UPLOADED });
+    });
+
+    expect(modalState.onCallback).toHaveBeenCalledWith(UPLOADED);
+    expect(modalState.onClose).toHaveBeenCalledTimes(1);
   });
 });

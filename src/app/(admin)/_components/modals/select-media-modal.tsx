@@ -1,8 +1,13 @@
 "use client";
 import { MediaType } from "@/generated/prisma";
 import Image from "next/image";
-import { useState } from "react";
-import { File, Loader2 } from "lucide-react";
+import axios from "axios";
+import {
+  useRef,
+  useState,
+  type DragEvent as ReactDragEvent,
+} from "react";
+import { File, Loader2, Upload } from "lucide-react";
 import { useDebounceValue } from "usehooks-ts";
 
 import {
@@ -18,9 +23,11 @@ import { useModal } from "@/app/(admin)/_hooks/use-modal-store";
 import { ScrollArea } from "@/shared/ui/scroll-area";
 import { Button } from "@/shared/ui/button";
 import { MEDIA_SEARCH_DEBOUNCE_MS } from "@/modules/media/constants";
-import { MediaCreateAction } from "@/modules/media/ui/components/media-create-action";
 import { useMediaInfiniteQuery } from "@/modules/media/hooks/use-media-infinite-query";
+import { useMediaInvalidation } from "@/modules/media/hooks/use-media-invalidation";
 import type { MediaLibraryItem } from "@/modules/media/lib/media-library";
+import { PERMISSIONS } from "@/shared/lib/permissions";
+import { usePermission } from "@/shared/providers/authorization-provider";
 
 function readMediaType(data: unknown): MediaType | undefined {
   if (typeof data !== "object" || data === null || !("mediaType" in data)) {
@@ -42,8 +49,15 @@ export const SelectMediaModal = () => {
     onCallback,
     data,
   } = useModal();
+  const { invalidateLibrary } = useMediaInvalidation();
+  const canCreate = usePermission(PERMISSIONS.MEDIA_CREATE);
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebounceValue(search, MEDIA_SEARCH_DEBOUNCE_MS);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragDepth = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const isModalOpen = isOpen && modalType === "selectMedia";
   const mediaType = readMediaType(data);
@@ -65,18 +79,155 @@ export const SelectMediaModal = () => {
   };
 
   const handleClose = () => {
+    dragDepth.current = 0;
+    setIsDragging(false);
+    setUploadError(null);
     onClose();
+  };
+
+  const uploadFile = async (file: File) => {
+    if (!canCreate || isUploading) return;
+
+    if (!file.type.startsWith("image/")) {
+      setUploadError("Only image files can be uploaded.");
+      return;
+    }
+
+    setUploadError(null);
+    setIsUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("name", file.name);
+
+      const response = await axios.post("/api/media", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      void invalidateLibrary();
+      onSelect(response.data as MediaLibraryItem);
+    } catch (error) {
+      const data = axios.isAxiosError(error) ? error.response?.data : undefined;
+
+      if (
+        axios.isAxiosError(error) &&
+        error.response?.status === 409 &&
+        data?.media
+      ) {
+        void invalidateLibrary();
+        onSelect(data.media as MediaLibraryItem);
+        return;
+      }
+
+      const message =
+        typeof data?.error === "string"
+          ? data.error
+          : typeof data === "string" && data.trim()
+            ? data.trim()
+            : "Something went wrong";
+      setUploadError(message);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleFileInput = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (file) void uploadFile(file);
+  };
+
+  const handleDragEnter = (event: ReactDragEvent<HTMLDivElement>) => {
+    if (!canCreate || isUploading) return;
+    event.preventDefault();
+    dragDepth.current += 1;
+    setIsDragging(true);
+  };
+
+  const handleDragOver = (event: ReactDragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    if (canCreate && !isUploading && event.dataTransfer) {
+      event.dataTransfer.dropEffect = "copy";
+    }
+  };
+
+  const handleDragLeave = (event: ReactDragEvent<HTMLDivElement>) => {
+    if (!canCreate || isUploading) return;
+    event.preventDefault();
+    dragDepth.current = Math.max(0, dragDepth.current - 1);
+    if (dragDepth.current === 0) setIsDragging(false);
+  };
+
+  const handleDrop = (event: ReactDragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    dragDepth.current = 0;
+    setIsDragging(false);
+
+    if (!canCreate || isUploading) return;
+
+    const file = event.dataTransfer?.files?.[0];
+    if (file) void uploadFile(file);
   };
 
   return (
     <Dialog open={isModalOpen} onOpenChange={handleClose}>
-      <DialogContent className="bg-white text-black p-0 overflow-hidden max-w-4xl">
+      <DialogContent
+        className="bg-white text-black p-0 overflow-hidden max-w-4xl relative"
+        onDragEnter={handleDragEnter}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+      >
+        {canCreate && isDragging && (
+          <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-white/80 text-sm font-medium">
+            Drop image to upload
+          </div>
+        )}
         <DialogHeader>
           <div className="flex flex-col justify-center w-full py-4 px-6 gap-y-4">
             <DialogTitle className="flex justify-between text-xl  font-normal">
               Select a Media
             </DialogTitle>
-            <MediaCreateAction className="max-w-40 self-center" />
+            {canCreate && (
+              <div className="flex flex-col items-center gap-y-2">
+                <input
+                  ref={inputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  disabled={isUploading}
+                  onChange={handleFileInput}
+                />
+                <Button
+                  type="button"
+                  className="max-w-40 self-center"
+                  disabled={isUploading}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload />
+                      Upload image
+                    </>
+                  )}
+                </Button>
+                {uploadError && (
+                  <p
+                    role="alert"
+                    className="text-xs text-rose-600 text-center"
+                  >
+                    {uploadError}
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <Separator />
           <div className="flex flex-col gap-y-2 px-6">
