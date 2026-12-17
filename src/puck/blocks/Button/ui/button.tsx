@@ -22,6 +22,7 @@ export const ButtonBlockUi = ({
   button,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -29,6 +30,8 @@ export const ButtonBlockUi = ({
   button?: ButtonContentProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
@@ -99,6 +102,7 @@ export const ButtonBlockUi = ({
         hasIcon ? "inline-flex items-center" : "inline-block",
         "puck-block-root",
         layoutClassName,
+        animationClassName,
       )}
       style={hasIcon ? { ...styleVars, gap: iconSpacing } : styleVars}
     >

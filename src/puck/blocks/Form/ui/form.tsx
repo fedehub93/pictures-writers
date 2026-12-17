@@ -13,12 +13,15 @@ export const FormBlockUi = ({
   form,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: {
   form?: HydratedFormProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -39,6 +42,7 @@ export const FormBlockUi = ({
         className={cn(
           "flex items-center justify-center size-full puck-block-root",
           layoutClassName,
+          animationClassName,
         )}
         style={styleVars}
       >
@@ -72,7 +76,7 @@ export const FormBlockUi = ({
     <div
       id={cssId}
       ref={dragRef}
-      className={cn("puck-dim puck-block-root", layoutClassName)}
+      className={cn("puck-dim puck-block-root", layoutClassName, animationClassName)}
       style={styleVars}
     >
       <FormRunner

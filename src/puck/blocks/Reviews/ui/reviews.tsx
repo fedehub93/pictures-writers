@@ -35,6 +35,8 @@ export type ReviewsUiProps = {
   columns: number;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: an empty collection stays selectable in the canvas. */
@@ -60,6 +62,7 @@ export const ReviewsUi = ({
   columns,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -95,6 +98,7 @@ export const ReviewsUi = ({
         className={cn(
           "puck-layout puck-dim puck-typo puck-deco puck-block-root",
           layoutClassName,
+          animationClassName,
         )}
         style={{ ...buildBaseStyle(columns), ...styleVars }}
       >

@@ -155,6 +155,32 @@ describe("root surface fields", () => {
     );
   });
 
+  it("does not expose or read animation on any document root", () => {
+    expect(rootFields(RootEditor)).not.toHaveProperty("animation");
+    expect(rootFields(HeaderRootEditor)).not.toHaveProperty("animation");
+    expect(rootFields(pageEditorConfig.root)).not.toHaveProperty("animation");
+    expect(
+      rootFields(editorConfigForRegion("HEADER").root),
+    ).not.toHaveProperty("animation");
+    expect(
+      rootFields(editorConfigForRegion("FOOTER").root),
+    ).not.toHaveProperty("animation");
+
+    // Simulates a legacy or hand-edited document carrying a root animation:
+    // the root type does not declare it, and the render must ignore it.
+    const html = renderToStaticMarkup(
+      <>
+        {renderRoot({
+          children: <div data-page>Page content</div>,
+          puck: PUBLIC_PUCK,
+          ...({ animation: { preset: "bounce" } } as object),
+        })}
+      </>,
+    );
+
+    expect(html).not.toContain("puck-anim-");
+  });
+
   it("shares the root styles field through the RootEditor", () => {
     expect(rootFields(HeaderRootEditor)).toMatchObject({
       styles: rootFields(RootEditor).styles,

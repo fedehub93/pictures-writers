@@ -1,5 +1,6 @@
 import { ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -53,6 +54,7 @@ export const Copyright: ComponentConfig<CopyrightBlockProps> = {
       spacing: spacingGroupField,
       typography: typographyGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: COPYRIGHT_DEFAULT_PROPS,
   render: CopyrightEditorRender,

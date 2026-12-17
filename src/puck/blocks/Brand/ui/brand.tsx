@@ -9,6 +9,7 @@ export const BrandBlockUi = ({
   logoUrl,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: BrandBlockUiProps) => {
@@ -32,6 +33,7 @@ export const BrandBlockUi = ({
       className={cn(
         "flex items-center gap-x-3 puck-dim puck-typo puck-block-root",
         layoutClassName,
+        animationClassName,
       )}
       style={styleVars}
     >

@@ -23,6 +23,7 @@ export const NavbarBlockUi = ({
   styleVars,
   appearanceVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -37,7 +38,11 @@ export const NavbarBlockUi = ({
     <div
       id={cssId}
       ref={dragRef}
-      className={cn("puck-dim puck-deco puck-nav puck-block-root", layoutClassName)}
+      className={cn(
+        "puck-dim puck-deco puck-nav puck-block-root",
+        layoutClassName,
+        animationClassName,
+      )}
       style={styleVars}
     >
       <NavbarDesktopMenu

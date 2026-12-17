@@ -17,6 +17,7 @@ export const NavbarBlockServer = async ({
   content,
   appearance,
   styles,
+  animation,
 }: NavbarBlockProps) => {
   const resolvedItems = await resolveMenuLinks(content?.items);
 
@@ -24,5 +25,6 @@ export const NavbarBlockServer = async ({
     content: { ...content, items: resolvedItems },
     appearance,
     styles,
+    animation,
   });
 };

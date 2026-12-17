@@ -202,6 +202,7 @@ describe("Button state surface", () => {
     expect(Object.keys(ButtonBlock.fields ?? {})).toEqual([
       "button",
       "styles",
+      "animation",
     ]);
   });
 });

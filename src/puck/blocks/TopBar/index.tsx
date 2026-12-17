@@ -1,5 +1,6 @@
 import { ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { layoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -37,6 +38,7 @@ export const TopBar: ComponentConfig<TopBarBlockProps> = {
       spacing: spacingGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: TOP_BAR_DEFAULT_PROPS,
   render: renderTopBarBlock,

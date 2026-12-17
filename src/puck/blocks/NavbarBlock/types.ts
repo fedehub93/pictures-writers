@@ -4,6 +4,7 @@ import type {
   LinkProps,
 } from "@/puck/fields/link/types";
 import type { BlockDragRef } from "@/puck/types";
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { Responsive } from "@/puck/utils/responsive";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
@@ -187,6 +188,7 @@ export type NavbarBlockProps = {
   content?: NavbarBlockContent;
   appearance?: Responsive<NavbarAppearanceProps>;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
@@ -194,6 +196,7 @@ export type NavbarBlockRenderProps = {
   content?: NavbarBlockRenderContent;
   appearance?: Responsive<NavbarAppearanceProps>;
   styles?: PuckStyles;
+  animation?: AnimationValue;
   /** True inside the editor canvas, where hidden blocks stay selectable. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -210,6 +213,8 @@ export type NavbarBlockUiProps = {
   appearanceVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: every menu entry keeps its anchor but cancels navigation. */

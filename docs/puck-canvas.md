@@ -79,18 +79,19 @@ root Hover.
 A block may carry an optional `animation` prop beside `styles` (`{ preset?, trigger? }`,
 with `trigger` stored only as `"hover"`). The preset is a closed, code-defined id:
 `getAnimationClassName` in `src/puck/utils/animation.ts` validates it and returns
-`puck-anim-<preset>` (plus `puck-anim-hover` for a hover trigger), and the block render
-passes that class to its existing Block root in both canvas and page without a wrapper.
-The keyframes and fixed timings live in `puck-base.css` under `puck-anim-*` names, and
-`prefers-reduced-motion: reduce` disables every preset. Documents without `animation`, or
-with an unknown or malformed value, emit no animation class.
+`puck-anim-<preset>` (plus `puck-anim-hover` for a hover trigger), and every block render
+passes that class to its existing single Block root in both canvas and page without a
+wrapper. The keyframes and fixed timings live in `puck-base.css` under `puck-anim-*` names,
+and `prefers-reduced-motion: reduce` disables every preset. Documents without `animation`,
+or with an unknown or malformed value, emit no animation class. The page, header and footer
+document roots declare no Animations field and do not read a stored root animation.
 
 The shared Animations field (`src/puck/fields/animation/`) shows the current preset with
 a live preview dot and opens a `SidebarDialog` grid of None plus the eight presets.
 Clicking a tile applies it and closes the dialog immediately; None clears the prop.
-Preview dots use the base preset class regardless of trigger. In this first slice the
-field is wired on the Icon block; the remaining blocks and the When/hover preview control
-follow in the later animation tickets.
+Preview dots use the base preset class regardless of trigger. Every page and site-region
+block declares the field after its style groups. Hover-triggered presets and their canvas
+preview details arrive with ticket 03.
 
 ## Inline text editing
 

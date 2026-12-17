@@ -41,6 +41,27 @@ describe("NavbarBlock server render", () => {
     expect(html).toContain("--nav-fs-m:1.25rem");
   });
 
+  it("forwards the animation prop to the public markup", async () => {
+    const element = await NavbarBlockServer({
+      content: {
+        items: [
+          {
+            type: "link",
+            label: "Blog",
+            link: { type: "external", url: "/blog/" },
+          },
+        ],
+        layout: "compact",
+      },
+      animation: { preset: "float", trigger: "hover" },
+    });
+
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("puck-anim-float puck-anim-hover");
+    expect(html).toContain("puck-block-root");
+  });
+
   it("ignores legacy top-level style props", async () => {
     const element = await NavbarBlockServer({
       content: {

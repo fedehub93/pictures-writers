@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Slot } from "@puckeditor/core";
 
 import type { BlockDragRef } from "@/puck/types";
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 export type TopBarSettings = {
@@ -14,6 +15,7 @@ export type TopBarBlockProps = {
   content: Slot;
   settings?: TopBarSettings;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 export type TopBarBlockUiProps = {
@@ -41,6 +43,8 @@ export type TopBarBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Authored display classes and editor visibility markers for the root. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /**
    * The strip root is the block root: it is what Puck selects and outlines, and
    * what the parent lays out. The slot inside it only arranges the content, so

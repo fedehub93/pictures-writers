@@ -5,11 +5,14 @@ import type { BlockDragRef } from "@/puck/types";
 export const SeparatorBlockUi = ({
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: {
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -23,7 +26,7 @@ export const SeparatorBlockUi = ({
     <div
       id={cssId}
       ref={dragRef}
-      className={cn("puck-dim puck-block-root", layoutClassName)}
+      className={cn("puck-dim puck-block-root", layoutClassName, animationClassName)}
       style={styleVars}
     >
       {/* `height: 100%` follows the authored height; the 1px minimum is what the

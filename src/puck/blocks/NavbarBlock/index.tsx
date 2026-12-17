@@ -1,5 +1,6 @@
 import { ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -40,6 +41,7 @@ export const NavbarBlock: ComponentConfig<NavbarBlockProps> = {
       spacing: spacingGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: NAVBAR_BLOCK_DEFAULT_PROPS,
   render: NavbarBlockEditorRender,

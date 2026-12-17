@@ -1,5 +1,6 @@
 import type { SiteRegionMetadata } from "@/puck/metadata";
 import type { BlockDragRef } from "@/puck/types";
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Brand block, grouped in one editor section. */
@@ -17,6 +18,7 @@ export type BrandBlockContent = {
 export type BrandBlockProps = {
   content?: BrandBlockContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
@@ -43,6 +45,8 @@ export type BrandBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */

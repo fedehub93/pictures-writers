@@ -1,3 +1,4 @@
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { SearchBoxVariant } from "@/shared/components/search/types";
 
@@ -12,4 +13,5 @@ export type SearchBarContent = {
 export type SearchBarBlockProps = {
   content?: SearchBarContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };

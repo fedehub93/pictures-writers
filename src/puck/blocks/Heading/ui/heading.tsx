@@ -11,6 +11,7 @@ export const HeadingBlockUi = ({
   styleVars,
   decorationClassName,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: {
@@ -19,6 +20,8 @@ export const HeadingBlockUi = ({
   styleVars: Record<string, string>;
   decorationClassName?: string;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -41,6 +44,7 @@ export const HeadingBlockUi = ({
         "block puck-dim puck-typo puck-block-root puck-rich-text",
         decorationClassName,
         layoutClassName,
+        animationClassName,
       ),
       style: styleVars,
     },

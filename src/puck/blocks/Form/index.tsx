@@ -1,5 +1,6 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -25,6 +26,7 @@ export const FormBlock: ComponentConfig<FormBlockProps> = {
       size: sizeGroupField,
       spacing: spacingGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: FORM_DEFAULT_PROPS,
   render: renderFormBlock,

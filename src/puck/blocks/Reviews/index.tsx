@@ -1,5 +1,6 @@
 import type { ComponentConfig, PuckComponent } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -67,6 +68,7 @@ export const Reviews: ComponentConfig<ReviewsBlockProps> = {
       typography: typographyGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: REVIEWS_DEFAULT_PROPS,
   render: ReviewsEditorRender,

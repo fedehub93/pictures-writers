@@ -315,11 +315,12 @@ describe("Heading block", () => {
     expect(onChange).toHaveBeenCalledWith(undefined);
   });
 
-  it("puts the content first and the level before the style sections", () => {
+  it("puts the content first, the level before the style sections and Animations last", () => {
     expect(Object.keys(config.components.Heading.fields ?? {})).toEqual([
       "text",
       "level",
       "styles",
+      "animation",
     ]);
   });
 });

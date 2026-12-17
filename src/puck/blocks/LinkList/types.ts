@@ -1,5 +1,6 @@
 import type { LinkListItem } from "@/puck/fields/link";
 import type { BlockDragRef } from "@/puck/types";
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Link list block, grouped in one editor section. */
@@ -13,6 +14,7 @@ export type LinkListBlockContent = {
 export type LinkListBlockProps = {
   content?: LinkListBlockContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
@@ -35,6 +37,8 @@ export type LinkListBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: cancel link navigation so the canvas keeps the click. */

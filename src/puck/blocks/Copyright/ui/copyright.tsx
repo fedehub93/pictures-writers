@@ -10,6 +10,7 @@ export const CopyrightBlockUi = ({
   year = new Date().getFullYear(),
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -30,6 +31,7 @@ export const CopyrightBlockUi = ({
       className={cn(
         "flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1 puck-dim puck-typo puck-block-root",
         layoutClassName,
+        animationClassName,
       )}
       style={styleVars}
     >

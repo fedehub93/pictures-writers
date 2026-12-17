@@ -13,6 +13,7 @@ import {
 } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 import { cn } from "@/shared/lib/utils";
@@ -75,6 +76,7 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
   settings,
   puck,
   styles,
+  animation,
 }) => {
   const { layout, size, spacing, decoration } =
     resolveStyleGroups(styles);
@@ -113,6 +115,7 @@ export const renderTopBarBlock: PuckComponent<TopBarBlockProps> = ({
       layoutClassName={getLayoutClassNames(effectiveLayout, {
         editing,
       })}
+      animationClassName={getAnimationClassName(animation)}
     >
       <Content
         className={cn(
