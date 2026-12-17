@@ -1,4 +1,4 @@
-import { Fragment, type ComponentType } from "react";
+import { type ComponentType } from "react";
 import type {
   CustomField,
   CustomFieldRender,
@@ -59,9 +59,14 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
       });
     };
 
+    // Every style group shares this one custom `styles` field, so Puck's
+    // `.PuckFields-rows > *` rule pads and separates the whole field instead of
+    // each group. Cancel that wrapper's padding and restore Puck's per-field
+    // row padding and border-top on each group so the panel matches one row per
+    // group; the first group has no top separator.
     return (
-      <>
-        {groups.map((group) => {
+      <div style={{ margin: "calc(var(--puck-space-4) * -1)" }}>
+        {groups.map((group, index) => {
           const groupField = group.field as CustomField<unknown>;
           const GroupComponent = groupField.render as unknown as ComponentType<
             GroupFieldRenderProps & StyleGroupFieldContextProps
@@ -69,7 +74,20 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
           const groupValue = base[group.key];
 
           return (
-            <Fragment key={group.key}>
+            <div
+              key={group.key}
+              data-style-group={group.key}
+              style={{
+                padding: "var(--puck-space-4)",
+                ...(index > 0
+                  ? {
+                      borderTopWidth: "var(--puck-border-width-regular)",
+                      borderTopStyle: "solid",
+                      borderTopColor: "var(--puck-color-border)",
+                    }
+                  : {}),
+              }}
+            >
               <GroupComponent
                 field={groupField}
                 name={`${name}.${group.key}`}
@@ -83,10 +101,10 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
                 styles={styles}
                 onStylesChange={(nextStyles) => onChange(nextStyles)}
               />
-            </Fragment>
+            </div>
           );
         })}
-      </>
+      </div>
     );
   }
 
