@@ -74,6 +74,24 @@ target-less Button's text fallback. Blocks whose Decoration paints a child
 surface (Image) keep their base-only Decoration group instead of opting into
 root Hover.
 
+## Animation presets
+
+A block may carry an optional `animation` prop beside `styles` (`{ preset?, trigger? }`,
+with `trigger` stored only as `"hover"`). The preset is a closed, code-defined id:
+`getAnimationClassName` in `src/puck/utils/animation.ts` validates it and returns
+`puck-anim-<preset>` (plus `puck-anim-hover` for a hover trigger), and the block render
+passes that class to its existing Block root in both canvas and page without a wrapper.
+The keyframes and fixed timings live in `puck-base.css` under `puck-anim-*` names, and
+`prefers-reduced-motion: reduce` disables every preset. Documents without `animation`, or
+with an unknown or malformed value, emit no animation class.
+
+The shared Animations field (`src/puck/fields/animation/`) shows the current preset with
+a live preview dot and opens a `SidebarDialog` grid of None plus the eight presets.
+Clicking a tile applies it and closes the dialog immediately; None clears the prop.
+Preview dots use the base preset class regardless of trigger. In this first slice the
+field is wired on the Icon block; the remaining blocks and the When/hover preview control
+follow in the later animation tickets.
+
 ## Inline text editing
 
 `Heading` and `Text` write their text on the block itself, not in the sidebar. Both mount the

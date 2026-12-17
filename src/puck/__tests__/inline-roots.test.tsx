@@ -146,8 +146,11 @@ const INLINE_CASES: InlineCase[] = [
   },
   {
     name: "Icon",
-    props: { icon: { name: "star" } },
-    rootClasses: ["puck-dim", "puck-typo"],
+    props: {
+      icon: { name: "star" },
+      animation: { preset: "bounce" },
+    },
+    rootClasses: ["puck-dim", "puck-typo", "puck-anim-bounce"],
   },
   {
     name: "Form",

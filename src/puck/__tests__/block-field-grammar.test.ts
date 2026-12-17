@@ -26,4 +26,8 @@ describe("the panel's field grammar", () => {
       }
     }
   });
+
+  it("accepts the shared Animations field on the Icon block", () => {
+    expect(editorComponentConfigs.Icon?.fields?.animation?.type).toBe("custom");
+  });
 });

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { AnimationView } from "@/puck/fields/animation/ui/view/animation-view";
 import { DecorationView } from "@/puck/fields/decoration/ui/view/decoration-view";
 import { ImageView } from "@/puck/fields/image/ui/view/image-view";
 import { LayoutView } from "@/puck/fields/layout/ui/view/layout";
@@ -55,6 +56,7 @@ function copyOf(...views: ReactElement[]) {
 describe("the properties panel's copy", () => {
   it("writes the shared field copy in sentence case", () => {
     const copy = copyOf(
+      <AnimationView selectedPreset={undefined} onSelect={noop} />,
       <DecorationView {...emptyFieldProps} />,
       <TypographyView {...emptyFieldProps} />,
       <SizeView {...emptyFieldProps} />,

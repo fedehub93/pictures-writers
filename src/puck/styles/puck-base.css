@@ -1310,10 +1310,183 @@
   }
 }
 
+/* --- 11. ANIMATION PRESETS ---
+   The closed registry of CSS-only loops lives in the shared stylesheet, so the
+   editor canvas, the properties panel preview dots and the published page use
+   the same classes and keyframes. The document stores only the preset name;
+   the fixed timing is owned here. Keyframes are `puck-` prefixed to avoid a
+   collision with a theme or a third-party stylesheet. All presets are disabled
+   under prefers-reduced-motion at the end of this file, leaving the block in
+   its normal form and layout. */
+@keyframes puck-anim-bounce {
+  0%,
+  100% {
+    transform: translateY(-25%);
+    animation-timing-function: cubic-bezier(0.8, 0, 1, 1);
+  }
+  50% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+}
+
+@keyframes puck-anim-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes puck-anim-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes puck-anim-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes puck-anim-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: translateX(-4px);
+  }
+  20%,
+  40%,
+  60%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes puck-anim-wobble {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  15% {
+    transform: translateX(-6px) rotate(-5deg);
+  }
+  30% {
+    transform: translateX(4px) rotate(3deg);
+  }
+  45% {
+    transform: translateX(-4px) rotate(-3deg);
+  }
+  60% {
+    transform: translateX(3px) rotate(2deg);
+  }
+  75% {
+    transform: translateX(-2px) rotate(-1deg);
+  }
+}
+
+@keyframes puck-anim-swing {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(15deg);
+  }
+  40% {
+    transform: rotate(-10deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes puck-anim-heartbeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  14% {
+    transform: scale(1.1);
+  }
+  28% {
+    transform: scale(1);
+  }
+  42% {
+    transform: scale(1.1);
+  }
+  70% {
+    transform: scale(1);
+  }
+}
+
+.puck-anim-bounce {
+  animation: puck-anim-bounce 1s infinite;
+}
+
+.puck-anim-pulse {
+  animation: puck-anim-pulse 2s infinite;
+}
+
+.puck-anim-float {
+  animation: puck-anim-float 3s ease-in-out infinite;
+}
+
+.puck-anim-spin {
+  animation: puck-anim-spin 2s linear infinite;
+}
+
+.puck-anim-shake {
+  animation: puck-anim-shake 0.8s infinite;
+}
+
+.puck-anim-wobble {
+  animation: puck-anim-wobble 1s infinite;
+}
+
+.puck-anim-swing {
+  animation: puck-anim-swing 1s infinite;
+  transform-origin: top center;
+}
+
+.puck-anim-heartbeat {
+  animation: puck-anim-heartbeat 1.5s infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .puck-deco,
   .puck-typo,
   .puck-deco.puck-typo {
     transition: none;
+  }
+
+  .puck-anim-bounce,
+  .puck-anim-pulse,
+  .puck-anim-float,
+  .puck-anim-spin,
+  .puck-anim-shake,
+  .puck-anim-wobble,
+  .puck-anim-swing,
+  .puck-anim-heartbeat {
+    animation: none;
   }
 }

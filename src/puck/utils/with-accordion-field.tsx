@@ -28,6 +28,7 @@ export function withAccordionField(
   labelIcon: ReactNode | undefined,
   renderContent: (props: CustomFieldRenderProps) => ReactNode,
   defaultOpen: boolean = false,
+  renderSummary?: (props: CustomFieldRenderProps) => ReactNode,
 ): Field {
   const accordionValue = label.toLowerCase().replace(/\s+/g, "-");
 
@@ -53,9 +54,12 @@ export function withAccordionField(
         >
           <AccordionItem value={accordionValue} className="border-0">
             <AccordionTrigger className="py-0 text-sm font-semibold hover:no-underline">
-              <div className="flex items-center gap-x-2">
-                {labelIcon && labelIcon}
-                {label}
+              <div className="flex flex-1 items-center justify-between gap-x-2">
+                <div className="flex items-center gap-x-2">
+                  {labelIcon && labelIcon}
+                  {label}
+                </div>
+                {renderSummary ? renderSummary(props) : null}
               </div>
             </AccordionTrigger>
             <AccordionContent className="pt-4 pb-2">

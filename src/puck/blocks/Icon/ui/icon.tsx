@@ -8,18 +8,25 @@ export const IconBlockUi = ({
   icon,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: {
   icon?: IconProps;
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
-  const className = cn("puck-dim puck-typo puck-block-root", layoutClassName);
+  const className = cn(
+    "puck-dim puck-typo puck-block-root",
+    layoutClassName,
+    animationClassName,
+  );
 
   // The icon *is* the block: the ref goes on the rendered `<svg>`, which is the
   // box the parent lays out, not on a wrapper around it.
