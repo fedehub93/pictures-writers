@@ -134,12 +134,21 @@ That lets one run click a block in the canvas and then click the properties pane
 ```json
 [
   { "action": "click", "target": "#probe-icon" },
+  { "action": "click", "target": "[data-accordion-field='animations']", "frame": "top" },
   { "action": "click", "target": "button[aria-label^='Choose animation']", "frame": "top" },
-  { "action": "click", "target": "[data-animation-preset='bounce']", "frame": "top" }
+  { "action": "click", "target": "[data-animation-preset='bounce']", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "document.getElementById('preview-frame').contentDocument.querySelector('#probe-icon')?.classList.contains('puck-anim-bounce')"
+  }
 ]
 ```
 
-`evaluate` always runs in the top document, regardless of any step `frame`.
+`evaluate` always runs in the top document, regardless of any step `frame`. `waitFor` too: its
+expression polls until truthy, so reach into the canvas explicitly (the example above does) and
+prefer it over a fixed `wait` after a mutation, navigation or cache revalidation. Accordion fields
+expose `data-accordion-field="<slug>"` on their trigger, for example
+`[data-accordion-field='animations']` in the top document before clicking the field's opener.
 
 | Action | Fields | Reports |
 | --- | --- | --- |
@@ -153,6 +162,7 @@ That lets one run click a block in the canvas and then click the properties pane
 | `read` | `target` | `{ tag, text, html }` |
 | `exists` | `target` | `found` |
 | `wait` | `ms` | — |
+| `waitFor` | `expression`, optional `timeout` (default 10000), `interval` (default 100) | the first truthy value, `attempts`, `waitedMs` |
 | `evaluate` | `expression` | the expression's value, in the top document |
 
 Notes that save a run:

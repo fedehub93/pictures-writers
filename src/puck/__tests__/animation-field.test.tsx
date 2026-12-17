@@ -109,6 +109,7 @@ describe("the Animations field", () => {
     const trigger = accordionTrigger();
     expect(trigger).toBeDefined();
     expect(trigger!.getAttribute("aria-expanded")).toBe("false");
+    expect(trigger!.getAttribute("data-accordion-field")).toBe("animations");
     expect(container!.textContent).toContain("Animations");
     expect(container!.querySelector("[data-animation-summary]")?.textContent).toContain(
       "None",

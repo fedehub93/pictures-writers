@@ -53,7 +53,10 @@ export function withAccordionField(
           className="w-full border-0"
         >
           <AccordionItem value={accordionValue} className="border-0">
-            <AccordionTrigger className="py-0 text-sm font-semibold hover:no-underline">
+            <AccordionTrigger
+              data-accordion-field={accordionValue}
+              className="py-0 text-sm font-semibold hover:no-underline"
+            >
               <div className="flex flex-1 items-center justify-between gap-x-2">
                 <div className="flex items-center gap-x-2">
                   {labelIcon && labelIcon}

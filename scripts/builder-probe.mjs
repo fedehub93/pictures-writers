@@ -398,6 +398,40 @@ async function runSteps(session, steps, frame) {
           results.push({ index, action: "wait", ms: step.ms ?? 500 });
           break;
         }
+        case "waitFor": {
+          if (typeof step.expression !== "string") throw new Error("waitFor needs an expression");
+          const timeout = step.timeout ?? 10_000;
+          const interval = step.interval ?? 100;
+          const started = Date.now();
+          const deadline = started + timeout;
+          let attempts = 0;
+          let value;
+
+          for (;;) {
+            attempts += 1;
+            value = await session.evaluate(step.expression);
+
+            if (value) {
+              results.push({
+                index,
+                action: "waitFor",
+                value,
+                attempts,
+                waitedMs: Date.now() - started,
+              });
+              break;
+            }
+
+            if (Date.now() >= deadline) {
+              throw new Error(
+                `waitFor timed out after ${timeout}ms (last value: ${JSON.stringify(value)})`,
+              );
+            }
+
+            await session.wait(interval);
+          }
+          break;
+        }
         case "focus": {
           const result = await focusEditor(session, {
             selector: step.target ?? ".ProseMirror",
