@@ -34,6 +34,8 @@ import { editorConfigForRegion } from "../region/editor-config";
 import { renderConfigForRegion } from "../region/render-config";
 import { mergePropsWithDefaults } from "../lib/merge-props";
 
+import { mimicPuckSelection } from "./helpers/puck-selection";
+
 /**
  * While the canvas is open a block link must select the block instead of
  * navigating. The anchor stays an anchor — the render-pipeline parity test
@@ -155,19 +157,6 @@ async function mount(node: React.ReactNode) {
   });
 
   return container;
-}
-
-/**
- * Puck's canvas attaches a native `click` listener to the block root and calls
- * `stopPropagation()` there (see `DraggableComponent` in `@puckeditor/core`),
- * so the click never bubbles to the React root container where a normal
- * `onClick` would run. This helper reproduces that listener on the element the
- * block hands to Puck's `dragRef`, which is what the editor does on mount.
- */
-function mimicPuckSelection(blockRoot: Element) {
-  blockRoot.addEventListener("click", (event) => {
-    event.stopPropagation();
-  });
 }
 
 /**

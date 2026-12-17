@@ -448,6 +448,32 @@ describe("inline block roots", () => {
     expect(dragRef.mock.calls.at(-1)?.[0]).toBe(rootElement);
   });
 
+  it("keeps a responsive Image's root as the single block root", async () => {
+    const { host, dragRef } = await renderCase({
+      name: "Image",
+      props: {
+        image: {
+          src: "/media/default/picked/1/original",
+          alt: "Cover",
+          width: 1600,
+          height: 900,
+        },
+      },
+      rootClasses: ["puck-dim"],
+    });
+
+    const rootElement = host.firstElementChild as HTMLElement;
+    const img = rootElement.querySelector("img");
+
+    expect(rootElement.tagName).toBe("DIV");
+    expect(host.children).toHaveLength(1);
+    expect(img).not.toBeNull();
+    expect(img!.getAttribute("width")).toBe("1600");
+    expect(img!.getAttribute("height")).toBe("900");
+    expect(img!.hasAttribute("srcset")).toBe(true);
+    expect(dragRef.mock.calls.at(-1)?.[0]).toBe(rootElement);
+  });
+
   it("keeps a Form without a selection selectable", async () => {
     const { host, dragRef } = await renderCase({
       name: "Form",

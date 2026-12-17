@@ -1,3 +1,6 @@
+import Image from "next/image";
+
+import { MEDIA_IMAGE_DEFAULT_QUALITY } from "@/modules/media/lib/image-ladder.mjs";
 import { cn } from "@/shared/lib/utils";
 import type { ImageProps } from "@/puck/fields/image";
 import { pickDisplayVars } from "@/puck/fields/layout/get-layout-vars";
@@ -6,6 +9,9 @@ import { getInertAnchorProps } from "@/puck/utils/inert-anchor";
 
 const PLACEHOLDER_IMAGE =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f3f4f6' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' font-family='system-ui' font-size='16' fill='%239ca3af' text-anchor='middle' dominant-baseline='middle'%3ENo image selected%3C/text%3E%3C/svg%3E";
+
+const isPositiveDimension = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
 
 /**
  * Image block UI.
@@ -26,6 +32,7 @@ export const ImageBlockUi = ({
   layoutClassName,
   animationClassName,
   cssId,
+  sizes,
   editing,
   dragRef,
 }: {
@@ -39,6 +46,8 @@ export const ImageBlockUi = ({
   animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
+  /** The derived `sizes` hint for the responsive image path. */
+  sizes: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the block root. */
@@ -52,16 +61,42 @@ export const ImageBlockUi = ({
     loading: image?.loading || "lazy",
   };
 
-  const ImageContent = (
+  const responsiveImage =
+    image?.src &&
+    isPositiveDimension(image.width) &&
+    isPositiveDimension(image.height)
+      ? { src: image.src, width: image.width, height: image.height }
+      : null;
+
+  const imageClassName = "puck-deco block h-full w-full";
+  const imageStyle = {
+    objectFit: imgData.objectFit,
+    ...decorationVars,
+  };
+
+  const ImageContent = responsiveImage ? (
+    <Image
+      src={responsiveImage.src}
+      alt={imgData.alt}
+      width={responsiveImage.width}
+      height={responsiveImage.height}
+      loading={imgData.loading}
+      sizes={sizes}
+      quality={MEDIA_IMAGE_DEFAULT_QUALITY}
+      className={imageClassName}
+      style={imageStyle}
+      fetchPriority={imgData.loading === "eager" ? "high" : undefined}
+      {...(image?.blurDataURL
+        ? { placeholder: "blur" as const, blurDataURL: image.blurDataURL }
+        : {})}
+    />
+  ) : (
     <img
       src={imgData.src}
       alt={imgData.alt}
-      loading={imgData.loading as "lazy" | "eager"}
-      className="puck-deco block h-full w-full"
-      style={{
-        objectFit: imgData.objectFit as any,
-        ...decorationVars,
-      }}
+      loading={imgData.loading}
+      className={imageClassName}
+      style={imageStyle}
     />
   );
 

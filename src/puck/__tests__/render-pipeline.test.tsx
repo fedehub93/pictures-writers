@@ -356,6 +356,61 @@ describe("consolidated Puck render pipeline", () => {
     assertParity,
   );
 
+  it("renders a responsive Image identically in the editor and public configs", () => {
+    const rendered = renderCase({
+      name: "Image",
+      props: {
+        image: {
+          src: "/media/default/picked/1/original",
+          alt: "Picked cover",
+          width: 1600,
+          height: 900,
+          loading: "eager",
+          objectFit: "contain",
+          blurDataURL: "data:image/webp;base64,abc",
+        },
+        styles: { base: { size: { desktop: { width: "50%" } } } },
+      },
+    });
+
+    expect(rendered.publicHtml).toBe(rendered.editorHtml);
+
+    for (const [path, markup] of pathsOf(rendered)) {
+      renderIntoDom(markup);
+      const root = document.querySelector(".puck-block-root") as HTMLElement;
+      const img = root.querySelector("img")!;
+
+      expect(root.tagName, `Image root on the ${path}`).toBe("DIV");
+      expect(root.querySelectorAll("img")).toHaveLength(1);
+      expect(img.getAttribute("srcset"), `Image srcset on the ${path}`).toContain(
+        "/_next/image",
+      );
+      expect(img.getAttribute("sizes"), `Image sizes on the ${path}`).toBe(
+        "50vw",
+      );
+      expect(img.getAttribute("width"), `Image width on the ${path}`).toBe(
+        "1600",
+      );
+      expect(img.getAttribute("height"), `Image height on the ${path}`).toBe(
+        "900",
+      );
+      expect(img.getAttribute("loading"), `Image loading on the ${path}`).toBe(
+        "eager",
+      );
+      expect(
+        img.getAttribute("fetchpriority"),
+        `Image fetch priority on the ${path}`,
+      ).toBe("high");
+      expect(img.style.objectFit, `Image object fit on the ${path}`).toBe(
+        "contain",
+      );
+      expect(
+        img.getAttribute("style"),
+        `Image blur placeholder on the ${path}`,
+      ).toContain("background-image");
+    }
+  });
+
   const MINIMAL_CASES: SharedCase[] = [
     {
       name: "Container",
