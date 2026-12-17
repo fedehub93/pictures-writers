@@ -39,7 +39,7 @@ const PROBE_TITLE = "Probe page";
 const PROBE_HEADING_TEXT = "<p>Probe heading</p>";
 const PROBE_PARAGRAPH_TEXT = "<p>Probe paragraph</p>";
 
-/** The two blocks every probe flow starts from: one `Heading`, one `Text`. */
+/** The three blocks every probe flow starts from: one `Heading`, one `Text`, one `Icon`. */
 const PROBE_PUCK_DATA: PrismaJson.PuckData = {
   root: {},
   content: [
@@ -73,6 +73,19 @@ const PROBE_PUCK_DATA: PrismaJson.PuckData = {
                 transitionDuration: 0.4,
               },
             },
+          },
+        },
+      },
+    },
+    {
+      type: "Icon",
+      props: {
+        id: "probe-icon",
+        icon: { name: "circle-chevron-down" },
+        styles: {
+          base: {
+            layout: { cssId: "probe-icon" },
+            typography: { desktop: { color: "#0000ff" } },
           },
         },
       },
