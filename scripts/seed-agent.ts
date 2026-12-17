@@ -55,6 +55,9 @@ const PROBE_PUCK_DATA: PrismaJson.PuckData = {
         styles: {
           base: {
             layout: { cssId: "probe-hover" },
+            typography: {
+              desktop: { color: "#0000ff", fontSize: "16px" },
+            },
             decoration: { desktop: { backgroundColor: "#ff0000" } },
           },
           states: {
@@ -62,6 +65,12 @@ const PROBE_PUCK_DATA: PrismaJson.PuckData = {
               decoration: {
                 values: { desktop: { backgroundColor: "#00ff00" } },
                 transitionDuration: 0.5,
+              },
+              typography: {
+                values: {
+                  desktop: { color: "#ff00ff", fontSize: "20px" },
+                },
+                transitionDuration: 0.4,
               },
             },
           },

@@ -35,12 +35,19 @@ const EMPTY_DEFAULTS = {
   mobile: {},
 } as Record<Breakpoint, Record<string, unknown>>;
 
-type ViewState = "base" | StyleStateName;
+export type StyleStateView = "base" | StyleStateName;
 
-const STATE_ITEMS: { value: ViewState; title: string }[] = [
+export type StyleStateViewContext<T extends object> = {
+  activeState: StyleStateView;
+  viewportKey: Breakpoint;
+  baseValues: Responsive<T>;
+  stateValues: Responsive<T>;
+};
+
+const STATE_ITEMS: { value: StyleStateView; title: string }[] = [
   { value: "base", title: "Normal" },
   ...STYLE_STATE_NAMES.map((name) => ({
-    value: name as ViewState,
+    value: name as StyleStateView,
     title: STYLE_STATES[name].label,
   })),
 ];
@@ -50,12 +57,15 @@ export type StyleStateGroupFieldOptions<T extends object> = {
   icon?: ReactNode;
   groupKey: StyleStateGroupKey;
   defaultValues: Record<Breakpoint, T>;
-  renderView: (props: {
-    currentValues: Partial<T>;
-    renderValues: T;
-    resetProp: (key: keyof T) => void;
-    onUpdate: (values: Partial<T>) => void;
-  }) => ReactNode;
+  renderView: (
+    props: {
+      currentValues: Partial<T>;
+      renderValues: T;
+      resetProp: (key: keyof T) => void;
+      onUpdate: (values: Partial<T>) => void;
+    },
+    context: StyleStateViewContext<T>,
+  ) => ReactNode;
 };
 
 type StateGroupProps<T extends object> = StyleGroupFieldContextProps & {
@@ -95,14 +105,14 @@ export function createStyleStateGroupField<T extends object>(
 
     const [choice, setChoice] = useState<{
       blockId: string | null;
-      state: ViewState;
+      state: StyleStateView;
     }>({ blockId: selectedBlockId, state: "base" });
 
     if (choice.blockId !== selectedBlockId) {
       setChoice({ blockId: selectedBlockId, state: "base" });
     }
 
-    const activeState: ViewState =
+    const activeState: StyleStateView =
       choice.blockId === selectedBlockId ? choice.state : "base";
     const resolvedGroupKey = options.groupKey;
     const baseState = (value ?? {}) as Responsive<T>;
@@ -188,7 +198,7 @@ export function createStyleStateGroupField<T extends object>(
       });
     };
 
-    const selectState = (nextState: ViewState) => {
+    const selectState = (nextState: StyleStateView) => {
       setChoice({ blockId: selectedBlockId, state: nextState });
 
       if (selectedBlockId) {
@@ -249,7 +259,7 @@ export function createStyleStateGroupField<T extends object>(
     return (
       <>
         <div className="px-1 pb-2">
-          <SegmentedControl<ViewState>
+          <SegmentedControl<StyleStateView>
             name={`${options.label.toLowerCase()}-state`}
             value={activeState}
             onChange={selectState}
@@ -257,7 +267,12 @@ export function createStyleStateGroupField<T extends object>(
           />
         </div>
 
-        {options.renderView(viewProps)}
+        {options.renderView(viewProps, {
+          activeState,
+          viewportKey,
+          baseValues: baseState,
+          stateValues: activeState === "base" ? baseState : hoverValues,
+        })}
 
         {activeState === "hover" ? (
           <div className="flex flex-col gap-y-2 px-1 pt-1">

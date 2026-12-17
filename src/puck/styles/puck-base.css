@@ -176,6 +176,31 @@
   --ta-d: initial;
   --tc-d: initial;
 
+  /* State variables are local to the element too: a hover value authored on
+     an ancestor must not inherit into a child block that never authored it. */
+  --ff-h-d: initial;
+  --ff-h-t: initial;
+  --ff-h-m: initial;
+  --fs-h-d: initial;
+  --fs-h-t: initial;
+  --fs-h-m: initial;
+  --fw-h-d: initial;
+  --fw-h-t: initial;
+  --fw-h-m: initial;
+  --lh-h-d: initial;
+  --lh-h-t: initial;
+  --lh-h-m: initial;
+  --ls-h-d: initial;
+  --ls-h-t: initial;
+  --ls-h-m: initial;
+  --ta-h-d: initial;
+  --ta-h-t: initial;
+  --ta-h-m: initial;
+  --tc-h-d: initial;
+  --tc-h-t: initial;
+  --tc-h-m: initial;
+  --typo-transition-duration: initial;
+
   font-family: var(--ff-d);
   font-size: var(--fs-d);
   font-weight: var(--fw-d);
@@ -183,6 +208,11 @@
   letter-spacing: var(--ls-d);
   text-align: var(--ta-d);
   color: var(--tc-d);
+
+  transition-property: font-size, font-weight, line-height, letter-spacing,
+    color;
+  transition-duration: var(--typo-transition-duration, 0.2s);
+  transition-timing-function: ease;
 }
 
 /* --- 2a. RICH TEXT CONTAINER ---
@@ -446,6 +476,36 @@
     border-top-left-radius, border-top-right-radius, border-bottom-left-radius,
     border-bottom-right-radius;
   transition-duration: var(--deco-transition-duration, 0.2s);
+  transition-timing-function: ease;
+}
+
+/* A Block root can carry both groups. Two single-group transition rules would
+   overwrite each other's property list, so the combined root transitions both
+   sets with each group's own duration. transition-duration takes one value per
+   property, in the same order: 11 Decoration properties, then 5 Typography. */
+.puck-deco.puck-typo {
+  transition-property: opacity, background-color, border-top-width,
+    border-right-width, border-bottom-width, border-left-width, border-color,
+    border-top-left-radius, border-top-right-radius, border-bottom-left-radius,
+    border-bottom-right-radius, font-size, font-weight, line-height,
+    letter-spacing, color;
+  transition-duration:
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--deco-transition-duration, 0.2s),
+    var(--typo-transition-duration, 0.2s),
+    var(--typo-transition-duration, 0.2s),
+    var(--typo-transition-duration, 0.2s),
+    var(--typo-transition-duration, 0.2s),
+    var(--typo-transition-duration, 0.2s);
   transition-timing-function: ease;
 }
 
@@ -1177,8 +1237,83 @@
   }
 }
 
+/* --- 10. TYPOGRAPHY HOVER STATE ---
+   Same state-first fallback ladder as Decoration Hover: the state's own Style
+   variables (--fs-h-d, --tc-h-d, ...) are consulted ahead of the base values,
+   and an unset hover property falls back to the normal Typography value. The
+   published pseudo-class excludes the canvas roots and a target-less Button's
+   span fallback; the editor preview marker is written only in the canvas. */
+.puck-typo:not([data-puck-component]):not(span.puck-button):hover,
+.puck-typo[data-puck-state="hover"] {
+  font-family: var(--ff-h-d, var(--ff-d));
+  font-size: var(--fs-h-d, var(--fs-d));
+  font-weight: var(--fw-h-d, var(--fw-d));
+  line-height: var(--lh-h-d, var(--lh-d));
+  letter-spacing: var(--ls-h-d, var(--ls-d));
+  text-align: var(--ta-h-d, var(--ta-d));
+  color: var(--tc-h-d, var(--tc-d));
+}
+
+@media (max-width: 1023px) {
+  .puck-typo:not([data-puck-component]):not(span.puck-button):hover,
+  .puck-typo[data-puck-state="hover"] {
+    font-family: var(
+      --ff-h-t,
+      var(--ff-h-d, var(--ff-t, var(--ff-d)))
+    );
+    font-size: var(--fs-h-t, var(--fs-h-d, var(--fs-t, var(--fs-d))));
+    font-weight: var(--fw-h-t, var(--fw-h-d, var(--fw-t, var(--fw-d))));
+    line-height: var(--lh-h-t, var(--lh-h-d, var(--lh-t, var(--lh-d))));
+    letter-spacing: var(
+      --ls-h-t,
+      var(--ls-h-d, var(--ls-t, var(--ls-d)))
+    );
+    text-align: var(--ta-h-t, var(--ta-h-d, var(--ta-t, var(--ta-d))));
+    color: var(--tc-h-t, var(--tc-h-d, var(--tc-t, var(--tc-d))));
+  }
+}
+
+@media (max-width: 767px) {
+  .puck-typo:not([data-puck-component]):not(span.puck-button):hover,
+  .puck-typo[data-puck-state="hover"] {
+    font-family: var(
+      --ff-h-m,
+      var(
+        --ff-h-t,
+        var(--ff-h-d, var(--ff-m, var(--ff-t, var(--ff-d))))
+      )
+    );
+    font-size: var(
+      --fs-h-m,
+      var(--fs-h-t, var(--fs-h-d, var(--fs-m, var(--fs-t, var(--fs-d)))))
+    );
+    font-weight: var(
+      --fw-h-m,
+      var(--fw-h-t, var(--fw-h-d, var(--fw-m, var(--fw-t, var(--fw-d)))))
+    );
+    line-height: var(
+      --lh-h-m,
+      var(--lh-h-t, var(--lh-h-d, var(--lh-m, var(--lh-t, var(--lh-d)))))
+    );
+    letter-spacing: var(
+      --ls-h-m,
+      var(--ls-h-t, var(--ls-h-d, var(--ls-m, var(--ls-t, var(--ls-d)))))
+    );
+    text-align: var(
+      --ta-h-m,
+      var(--ta-h-t, var(--ta-h-d, var(--ta-m, var(--ta-t, var(--ta-d)))))
+    );
+    color: var(
+      --tc-h-m,
+      var(--tc-h-t, var(--tc-h-d, var(--tc-m, var(--tc-t, var(--tc-d)))))
+    );
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .puck-deco {
+  .puck-deco,
+  .puck-typo,
+  .puck-deco.puck-typo {
     transition: none;
   }
 }

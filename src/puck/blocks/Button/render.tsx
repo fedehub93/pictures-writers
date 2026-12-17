@@ -10,7 +10,10 @@ import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
-import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
+import {
+  resolveDecorationStateStyle,
+  resolveTypographyStateStyle,
+} from "@/puck/utils/style-state";
 
 import type { ButtonProps } from "./types";
 import { ButtonBlockUi } from "./ui/button";
@@ -41,6 +44,7 @@ export const renderButtonBlock: PuckComponent<ButtonProps> = ({
     ...getTypographyVars(typography),
     ...getDecorationVars(decoration),
     ...resolveDecorationStateStyle(styles).vars,
+    ...resolveTypographyStateStyle(styles).vars,
   };
 
   return (
