@@ -99,6 +99,7 @@ folder.
 | [0047](./0047-panel-controls-carry-their-own-fill.md) | The properties panel's controls carry their own fill instead of inheriting the surface | accepted |
 | [0053](./0053-inline-highlight-and-paired-line-height.md) | Semantic inline highlight with theme-resolved geometry, and a paired line-height default derived at render | accepted |
 | [0054](./0054-puck-visual-states-in-a-state-first-style-tree.md) | Puck visual states live in a state-first style tree | accepted; refines [0043](./0043-button-variant-is-data-not-a-class.md) and [0045](./0045-block-starting-look-is-a-class-of-style-variables.md) |
+| [0055](./0055-animation-presets-on-the-block-root.md) | Animation presets are code-defined loops on the Block root | accepted; refines [0045](./0045-block-starting-look-is-a-class-of-style-variables.md) and [0054](./0054-puck-visual-states-in-a-state-first-style-tree.md) |
 
 ## Platform, integrations and tenancy
 

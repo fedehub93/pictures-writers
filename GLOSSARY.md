@@ -159,6 +159,10 @@ _Avoid_: Re-home, which moves bytes between drivers; relocate, organize, archive
 The preview surface that lists the latest active Media newest first, ignoring folder membership. It appears as the "Recent" box inside My Drive and is the read the Media picker uses, because a picker offers the whole library rather than one folder. It is no longer a separate page view in the sidebar.
 _Avoid_: Latest, recents, all files; using Recent for the whole My Drive view.
 
+**Media picker**:
+The modal surface through which an author searches the library, uploads a new Media and picks one to hand back to the field that opened it. It chooses from the whole library through Recent rather than browsing a Media folder, and an upload returns the new Media as the selection.
+_Avoid_: media modal, file browser, media library when only the picker is meant.
+
 **Media type**:
 The kind of file a Media holds - image, video, audio, document - which decides what metadata is meaningful and whether the file is processed at all.
 _Avoid_: Kind, media category; MIME type, which is a property of the file rather than the library category.
@@ -643,8 +647,12 @@ The part of a block's starting look that belongs to the block rather than to a V
 _Avoid_: default style, preset, block padding.
 
 **State**:
-An alternate visual condition of a block, such as pointer hover or keyboard focus, under which it may show different style values from its base. It describes appearance, not a change to the block's content or behavior, and is distinct from an editor mode.
-_Avoid_: interaction when only appearance is meant; hover when another state is meant; pseudo-class as the name of the concept.
+An alternate visual condition of a block, such as pointer hover or keyboard focus, under which it may show different style values from its base. It describes appearance, not a change to the block's content or behavior, and is distinct from an editor mode. A State and a hover-triggered Animation preset are independent: the State changes values, the preset plays motion, and a block may carry both. The canvas previews either through the same temporary hover signal.
+_Avoid_: interaction when only appearance is meant; hover when another state is meant; pseudo-class as the name of the concept; trigger for a State.
+
+**Animation preset**:
+A named, code-defined motion applied to a Block root, stored on the block as the preset's name and played either always or on hover. It is distinct from a State — a visual condition whose style values may transition and that lives inside the style tree — and from a future Interaction, a trigger-driven behaviour with its own runtime. The document stores only the name, the stylesheet owns the motion, and it is disabled for visitors who prefer reduced motion.
+_Avoid_: animation class, custom CSS animation, transition, interaction, state.
 
 **CSS ID**:
 An optional, normalized fragment stored beside the breakpoints of a block's Layout value. It is the Block root's `id`, so the block becomes an in-page destination such as `#testimonials`; it is not responsive, and one saved Page or Site region version cannot give two blocks the same fragment.
