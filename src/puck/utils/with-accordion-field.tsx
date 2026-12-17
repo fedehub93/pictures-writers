@@ -13,6 +13,16 @@ type CustomFieldRenderProps = Parameters<
   NonNullable<CustomField<any>["render"]>
 >[0];
 
+/**
+ * Optional controlled mode for an accordion field. The shared `styles` adapter
+ * owns which style group is open and passes these props to each group field;
+ * omitted, the field stays uncontrolled with its own `defaultOpen` value.
+ */
+export type AccordionFieldControlProps = {
+  accordionOpen?: boolean;
+  onAccordionOpenChange?: (open: boolean) => void;
+};
+
 export function withAccordionField(
   label: string,
   labelIcon: ReactNode | undefined,
@@ -23,25 +33,37 @@ export function withAccordionField(
 
   return {
     type: "custom",
-    render: (props) => (
-      <Accordion
-        type="single"
-        collapsible
-        defaultValue={defaultOpen ? accordionValue : undefined}
-        className="w-full border-0"
-      >
-        <AccordionItem value={accordionValue} className="border-0">
-          <AccordionTrigger className="py-0 text-sm font-semibold hover:no-underline">
-            <div className="flex items-center gap-x-2">
-              {labelIcon && labelIcon}
-              {label}
-            </div>
-          </AccordionTrigger>
-          <AccordionContent className="pt-4 pb-2">
-            {renderContent(props)}
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    ),
+    render: (props) => {
+      const { accordionOpen, onAccordionOpenChange } =
+        props as CustomFieldRenderProps & AccordionFieldControlProps;
+      const controlled = accordionOpen !== undefined;
+
+      return (
+        <Accordion
+          type="single"
+          collapsible
+          {...(controlled
+            ? {
+                value: accordionOpen ? accordionValue : "",
+                onValueChange: (value: string) =>
+                  onAccordionOpenChange?.(value === accordionValue),
+              }
+            : { defaultValue: defaultOpen ? accordionValue : undefined })}
+          className="w-full border-0"
+        >
+          <AccordionItem value={accordionValue} className="border-0">
+            <AccordionTrigger className="py-0 text-sm font-semibold hover:no-underline">
+              <div className="flex items-center gap-x-2">
+                {labelIcon && labelIcon}
+                {label}
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="pt-4 pb-2">
+              {renderContent(props)}
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      );
+    },
   };
 }

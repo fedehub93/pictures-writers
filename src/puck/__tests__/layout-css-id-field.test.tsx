@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { CustomField } from "@puckeditor/core";
-import { act } from "react";
+import { act, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -73,20 +73,20 @@ function mountField(
   root = createRoot(container);
 
   const layoutField = field as CustomField<PuckStyles>;
-  const render = layoutField.render;
+  const FieldComponent = layoutField.render as unknown as ComponentType<
+    Record<string, unknown>
+  >;
   const styles: PuckStyles = { base: { layout: value } };
 
   act(() => {
     root!.render(
-      <>
-        {render({
-          field: layoutField,
-          name: "styles",
-          id: "styles",
-          value: styles,
-          onChange,
-        })}
-      </>,
+      <FieldComponent
+        field={layoutField}
+        name="styles"
+        id="styles"
+        value={styles}
+        onChange={onChange}
+      />,
     );
   });
 

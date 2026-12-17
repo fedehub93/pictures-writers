@@ -1,4 +1,4 @@
-import { type ComponentType } from "react";
+import { type ComponentType, useState } from "react";
 import type {
   CustomField,
   CustomFieldRender,
@@ -6,6 +6,7 @@ import type {
 } from "@puckeditor/core";
 
 import type { PuckStyles, StyleBase } from "./style-tree";
+import type { AccordionFieldControlProps } from "./with-accordion-field";
 
 type StyleBaseGroupKey = keyof StyleBase;
 type StyleBaseFieldRenderProps = Parameters<
@@ -49,6 +50,21 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
     const styles = (value ?? {}) as PuckStyles;
     const base = (styles.base ?? {}) as Record<string, unknown>;
 
+    // Style groups behave as one exclusive, collapsible accordion set: at most
+    // one open at a time, all closed on first render and after the selected
+    // block/root changes. Puck keys the field by block/root id, and tracking
+    // the id here keeps the reset even if the render is reused.
+    const [openState, setOpenState] = useState<{
+      fieldId: string;
+      group: StyleBaseGroupKey | null;
+    }>({ fieldId: id, group: null });
+
+    if (openState.fieldId !== id) {
+      setOpenState({ fieldId: id, group: null });
+    }
+
+    const openGroup = openState.fieldId === id ? openState.group : null;
+
     const updateGroup = (key: StyleBaseGroupKey, nextValue: unknown) => {
       onChange({
         ...styles,
@@ -69,7 +85,9 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
         {groups.map((group, index) => {
           const groupField = group.field as CustomField<unknown>;
           const GroupComponent = groupField.render as unknown as ComponentType<
-            GroupFieldRenderProps & StyleGroupFieldContextProps
+            GroupFieldRenderProps &
+              StyleGroupFieldContextProps &
+              AccordionFieldControlProps
           >;
           const groupValue = base[group.key];
 
@@ -100,6 +118,21 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
                 groupKey={group.key}
                 styles={styles}
                 onStylesChange={(nextStyles) => onChange(nextStyles)}
+                accordionOpen={openGroup === group.key}
+                onAccordionOpenChange={(open) =>
+                  setOpenState((current) => {
+                    const currentGroup =
+                      current.fieldId === id ? current.group : null;
+                    return {
+                      fieldId: id,
+                      group: open
+                        ? group.key
+                        : currentGroup === group.key
+                          ? null
+                          : currentGroup,
+                    };
+                  })
+                }
               />
             </div>
           );
