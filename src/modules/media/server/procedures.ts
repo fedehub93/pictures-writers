@@ -2,7 +2,7 @@ import "server-only";
 
 import z from "zod";
 
-import { Prisma } from "@/generated/prisma";
+import { MediaType, Prisma } from "@/generated/prisma";
 
 import { db } from "@/shared/lib/db";
 import { PERMISSIONS } from "@/shared/lib/permissions";
@@ -82,12 +82,14 @@ async function listMediaIdsByName({
   search,
   view,
   folderId,
+  type,
   take,
   skip,
 }: {
   search?: string | null;
   view: MediaLibraryView;
   folderId?: string | null;
+  type?: MediaType;
   take: number;
   skip: number;
 }): Promise<string[]> {
@@ -97,6 +99,10 @@ async function listMediaIdsByName({
       ? Prisma.sql`"archivedAt" IS NOT NULL`
       : Prisma.sql`"archivedAt" IS NULL`,
   ];
+
+  if (type) {
+    conditions.push(Prisma.sql`"type" = ${type}::"MediaType"`);
+  }
 
   if (term) {
     // `ILIKE` is what Prisma's `contains` with an insensitive mode compiles
@@ -129,6 +135,7 @@ async function listMediaRows({
   search,
   view,
   folderId,
+  type,
   take,
   skip,
 }: {
@@ -137,6 +144,7 @@ async function listMediaRows({
   search?: string | null;
   view: MediaLibraryView;
   folderId?: string | null;
+  type?: MediaType;
   take: number;
   skip: number;
 }): Promise<MediaLibraryRow[]> {
@@ -150,7 +158,14 @@ async function listMediaRows({
     });
   }
 
-  const ids = await listMediaIdsByName({ search, view, folderId, take, skip });
+  const ids = await listMediaIdsByName({
+    search,
+    view,
+    folderId,
+    type,
+    take,
+    skip,
+  });
   if (ids.length === 0) return [];
 
   const rows = await db.media.findMany({
@@ -173,15 +188,18 @@ function buildMediaWhere({
   search,
   view,
   folderId,
+  type,
 }: {
   search?: string | null;
   view: MediaLibraryView;
   folderId?: string | null;
+  type?: MediaType;
 }): Prisma.MediaWhereInput {
   const term = search?.trim();
 
   return {
     name: term ? { contains: term, mode: "insensitive" } : undefined,
+    type,
     archivedAt: view === "archived" ? { not: null } : null,
     // My Drive browses one level of the tree: the open folder, or the unfiled
     // Media at the root when none is open. A search spans the library, because
@@ -211,6 +229,8 @@ const listInput = scopeInput.extend({
    * the number above the grid.
    */
   sort: z.enum(MEDIA_LIBRARY_SORTS).default(DEFAULT_MEDIA_SORT),
+  /** Restricts the list to one Media type before paging and counting. */
+  type: z.enum(MediaType).optional(),
   page: z.number().int().min(1).default(DEFAULT_PAGE),
   pageSize: z
     .number()
@@ -266,6 +286,7 @@ export const mediaRouter = createTRPCRouter({
           search: input.search,
           view: input.view,
           folderId: input.folderId,
+          type: input.type,
           take: input.pageSize,
           skip: (input.page - 1) * input.pageSize,
         }),

@@ -11,6 +11,11 @@ export interface ImageProps {
   href?: string;
   objectFit?: ObjectFitType;
   loading?: LoadingType;
+  /** Snapshot of the chosen Media's intrinsic size; derived at pick time. */
+  width?: number;
+  height?: number;
+  /** Blur placeholder captured from the chosen Media's metadata. */
+  blurDataURL?: string;
 }
 
 export const ImageField = withAccordionField(
@@ -26,10 +31,16 @@ export const ImageField = withAccordionField(
     const state = value ?? {};
 
     const update = (updates: Partial<ImageProps>) => {
-      onChange({
+      const next = {
         ...state,
         ...updates,
-      });
+      };
+
+      for (const key of Object.keys(next) as (keyof ImageProps)[]) {
+        if (next[key] === undefined) delete next[key];
+      }
+
+      onChange(next);
     };
 
     const resetProp = (key: keyof ImageProps) => {

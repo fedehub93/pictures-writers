@@ -195,7 +195,10 @@ link opens the same list; each parameter is cleared when it holds its default.
 `recent` stays in the server enum because the Media picker and the Recent box read it as the
 flat, newest-first active list. An old `?view=recent` URL is normalized to My Drive on the client
 so it lands on the active view with the Recent preview showing; it does not render an error or an
-empty page.
+empty page. `media.getMany` also accepts an optional `type` filter validated against the Media
+type enum; it is applied before paging and counting, so the shared picker restricted to images
+receives full image pages and image-only totals, while callers that omit it keep the unfiltered
+list.
 
 Media change folders through `media.moveMedia`, which takes one or many ids and a target
 `folderId` (null is the My Drive root). The target is checked before anything is written, and every

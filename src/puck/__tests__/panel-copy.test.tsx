@@ -83,7 +83,7 @@ describe("the properties panel's copy", () => {
   it("keeps the initialisms as they are written", () => {
     const copy = copyOf(<ImageView {...emptyFieldProps} />);
 
-    expect(copy).toEqual(expect.arrayContaining(["Image URL", "Loading (SEO)"]));
+    expect(copy).toEqual(expect.arrayContaining(["Image", "Loading (SEO)"]));
   });
 
   it("renders the Animations accordion with a sentence-case summary", () => {
