@@ -27,7 +27,9 @@
  *   { "action": "evaluate", "expression": "document.title" }
  *
  * `target` resolves inside the canvas iframe (`--frame`, default `preview-frame`) unless
- * `--frame` is empty. The report is JSON on stdout; a failed step exits 1.
+ * `--frame` is empty or a step sets `"frame": "top"` (or `""` / `null`) to target the top
+ * admin document, or names another iframe id. The report is JSON on stdout; a failed step
+ * exits 1.
  *
  * The login is a real sign-in through Better Auth with the probe user, not a signed cookie:
  * nothing here reads BETTER_AUTH_SECRET. The guards below refuse to run unless every value
@@ -158,6 +160,27 @@ function rootExpression(frame) {
     : "document";
 }
 
+/**
+ * The frame a single step resolves targets in.
+ *
+ * Omitted inherits the run's `--frame`; `"top"`, `""` and `null` explicitly target the top
+ * admin document; any other string names an iframe. That lets one run click a block in the
+ * canvas and then click the properties panel or a dialog in the top document.
+ */
+function resolveStepFrame(step, defaultFrame) {
+  if (!Object.prototype.hasOwnProperty.call(step, "frame") || step.frame === undefined) {
+    return defaultFrame;
+  }
+
+  if (step.frame === null || step.frame === "" || step.frame === "top") return null;
+
+  if (typeof step.frame !== "string") {
+    throw new Error('frame must be an iframe id, "top", or null');
+  }
+
+  return step.frame;
+}
+
 async function readElement(session, { target, frame }) {
   return session.evaluate(`(() => {
     const root = ${rootExpression(frame)};
@@ -249,12 +272,14 @@ async function runSteps(session, steps, frame) {
     const settle = step.settle ?? DEFAULT_SETTLE_MS;
 
     try {
+      const stepFrame = resolveStepFrame(step, frame);
+
       switch (step.action) {
         case "click": {
           if (!step.target) throw new Error("click needs a target");
-          const target = await session.waitFor({ selector: step.target, text: step.text, frame });
+          const target = await session.waitFor({ selector: step.target, text: step.text, frame: stepFrame });
 
-          await session.instrument({ selector: step.target, text: step.text, frame });
+          await session.instrument({ selector: step.target, text: step.text, frame: stepFrame });
           await session.clickAt({
             x: target.x,
             y: target.y,
@@ -266,6 +291,7 @@ async function runSteps(session, steps, frame) {
           results.push({
             index,
             action: "click",
+            frame: stepFrame,
             target: { selector: step.target, text: step.text ?? null, tag: target.tag },
             clicked: true,
           });
@@ -276,12 +302,13 @@ async function runSteps(session, steps, frame) {
           const target = await session.hover({
             selector: step.target,
             text: step.text,
-            frame,
+            frame: stepFrame,
           });
           await session.wait(settle);
           results.push({
             index,
             action: "hover",
+            frame: stepFrame,
             target: { selector: step.target, text: step.text ?? null, tag: target.tag },
             hovered: true,
           });
@@ -289,11 +316,11 @@ async function runSteps(session, steps, frame) {
         }
         case "doubleClick": {
           if (!step.target) throw new Error("doubleClick needs a target");
-          const target = await session.waitFor({ selector: step.target, text: step.text, frame });
+          const target = await session.waitFor({ selector: step.target, text: step.text, frame: stepFrame });
           const recorded = await session.instrument({
             selector: step.target,
             text: step.text,
-            frame,
+            frame: stepFrame,
             events: ["dblclick"],
           });
 
@@ -307,24 +334,25 @@ async function runSteps(session, steps, frame) {
           });
           await session.wait(settle);
 
-          const state = await session.readState(frame);
+          const state = await session.readState(stepFrame);
 
           results.push({
             index,
             action: "doubleClick",
+            frame: stepFrame,
             target: { selector: step.target, text: step.text ?? null, tag: target.tag },
             event: state.event,
-            caret: await readCaret(session, frame),
+            caret: await readCaret(session, stepFrame),
           });
           break;
         }
         case "drag": {
-          const from = await session.canvasPoint({ ...step, frame });
-          const hit = await describePoint(session, from, frame);
+          const from = await session.canvasPoint({ ...step, frame: stepFrame });
+          const hit = await describePoint(session, from, stepFrame);
           const result = await session.dragBy({
             x: from.x,
             y: from.y,
-            frame,
+            frame: stepFrame,
             dx: step.dx ?? 0,
             dy: step.dy ?? 0,
           });
@@ -333,6 +361,7 @@ async function runSteps(session, steps, frame) {
           results.push({
             index,
             action: "drag",
+            frame: stepFrame,
             from: {
               selector: step.target ?? null,
               text: step.text ?? null,
@@ -355,13 +384,13 @@ async function runSteps(session, steps, frame) {
         }
         case "read": {
           if (!step.target) throw new Error("read needs a target");
-          results.push({ index, action: "read", ...(await readElement(session, { ...step, frame })) });
+          results.push({ index, action: "read", frame: stepFrame, ...(await readElement(session, { ...step, frame: stepFrame })) });
           break;
         }
         case "exists": {
           if (!step.target) throw new Error("exists needs a target");
-          const result = await readElement(session, { target: step.target, frame });
-          results.push({ index, action: "exists", target: step.target, found: result.found });
+          const result = await readElement(session, { target: step.target, frame: stepFrame });
+          results.push({ index, action: "exists", frame: stepFrame, target: step.target, found: result.found });
           break;
         }
         case "wait": {
@@ -369,14 +398,48 @@ async function runSteps(session, steps, frame) {
           results.push({ index, action: "wait", ms: step.ms ?? 500 });
           break;
         }
+        case "waitFor": {
+          if (typeof step.expression !== "string") throw new Error("waitFor needs an expression");
+          const timeout = step.timeout ?? 10_000;
+          const interval = step.interval ?? 100;
+          const started = Date.now();
+          const deadline = started + timeout;
+          let attempts = 0;
+          let value;
+
+          for (;;) {
+            attempts += 1;
+            value = await session.evaluate(step.expression);
+
+            if (value) {
+              results.push({
+                index,
+                action: "waitFor",
+                value,
+                attempts,
+                waitedMs: Date.now() - started,
+              });
+              break;
+            }
+
+            if (Date.now() >= deadline) {
+              throw new Error(
+                `waitFor timed out after ${timeout}ms (last value: ${JSON.stringify(value)})`,
+              );
+            }
+
+            await session.wait(interval);
+          }
+          break;
+        }
         case "focus": {
           const result = await focusEditor(session, {
             selector: step.target ?? ".ProseMirror",
-            frame,
+            frame: stepFrame,
             attempts: step.attempts ?? 3,
             settle,
           });
-          results.push({ index, action: "focus", ...result });
+          results.push({ index, action: "focus", frame: stepFrame, ...result });
           break;
         }
         case "press": {

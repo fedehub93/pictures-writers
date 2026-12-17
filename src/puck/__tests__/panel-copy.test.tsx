@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
+import type { CustomField } from "@puckeditor/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
+import { AnimationField } from "@/puck/fields/animation";
+import { AnimationView } from "@/puck/fields/animation/ui/view/animation-view";
+import type { AnimationValue } from "@/puck/utils/animation";
 import { DecorationView } from "@/puck/fields/decoration/ui/view/decoration-view";
 import { ImageView } from "@/puck/fields/image/ui/view/image-view";
 import { LayoutView } from "@/puck/fields/layout/ui/view/layout";
@@ -55,6 +59,7 @@ function copyOf(...views: ReactElement[]) {
 describe("the properties panel's copy", () => {
   it("writes the shared field copy in sentence case", () => {
     const copy = copyOf(
+      <AnimationView selectedPreset={undefined} onSelect={noop} />,
       <DecorationView {...emptyFieldProps} />,
       <TypographyView {...emptyFieldProps} />,
       <SizeView {...emptyFieldProps} />,
@@ -79,5 +84,21 @@ describe("the properties panel's copy", () => {
     const copy = copyOf(<ImageView {...emptyFieldProps} />);
 
     expect(copy).toEqual(expect.arrayContaining(["Image URL", "Loading (SEO)"]));
+  });
+
+  it("renders the Animations accordion with a sentence-case summary", () => {
+    const field = AnimationField as CustomField<AnimationValue | undefined>;
+    const html = renderToStaticMarkup(
+      field.render({
+        field,
+        name: "animation",
+        id: "animation",
+        value: undefined,
+        onChange: noop,
+      }),
+    );
+
+    expect(html).toContain("Animations");
+    expect(html).toContain("None");
   });
 });

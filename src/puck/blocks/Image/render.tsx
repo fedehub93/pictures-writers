@@ -8,6 +8,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { ImageBlockProps } from "./types";
@@ -27,6 +28,7 @@ export const renderImageBlock: PuckComponent<ImageBlockProps> = ({
   image,
   puck,
   styles,
+  animation,
 }) => {
   const { layout, size, spacing, decoration } =
     resolveStyleGroups(styles);
@@ -41,6 +43,7 @@ export const renderImageBlock: PuckComponent<ImageBlockProps> = ({
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}
+      animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
       editing={puck?.isEditing}
       dragRef={puck?.dragRef}

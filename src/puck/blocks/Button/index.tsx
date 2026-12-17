@@ -1,5 +1,6 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { createSizeGroupField } from "@/puck/fields/size";
@@ -29,6 +30,7 @@ export const ButtonBlock: ComponentConfig<ButtonProps> = {
       typography: typographyGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: BUTTON_DEFAULT_PROPS,
   render: renderButtonBlock,

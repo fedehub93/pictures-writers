@@ -16,12 +16,14 @@ import { renderBrandBlock } from "./render";
 export const BrandServer = async ({
   content,
   styles,
+  animation,
 }: BrandBlockProps) => {
   const settings = await getSettings();
 
   return renderBrandBlock({
     content,
     styles,
+    animation,
     siteName: settings.siteName ?? undefined,
     logoUrl: settings.logoUrl ?? undefined,
   });

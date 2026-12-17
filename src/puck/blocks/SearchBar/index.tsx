@@ -1,5 +1,6 @@
 import { ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -33,6 +34,7 @@ export const SearchBar: ComponentConfig<SearchBarBlockProps> = {
       spacing: spacingGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: SEARCH_BAR_DEFAULT_PROPS,
   render: renderSearchBarBlock,

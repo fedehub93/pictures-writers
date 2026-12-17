@@ -8,6 +8,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import { resolveDecorationStateStyle } from "@/puck/utils/style-state";
 import { SearchBox } from "@/shared/components/search/search-box";
@@ -30,6 +31,7 @@ export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
   content,
   puck,
   styles,
+  animation,
 }) => {
   const { layout, size, spacing, decoration } =
     resolveStyleGroups(styles);
@@ -51,6 +53,7 @@ export const renderSearchBarBlock: PuckComponent<SearchBarBlockProps> = ({
       className={cn(
         "puck-dim puck-deco puck-block-root",
         getLayoutClassNames(layout, { editing: puck?.isEditing }),
+        getAnimationClassName(animation),
       )}
       style={styleVars}
     >

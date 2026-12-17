@@ -22,6 +22,8 @@ export type LatestPostsUiProps = {
   };
   styleVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: an empty collection stays selectable in the canvas. */
@@ -43,6 +45,7 @@ export const LatestPostsUi = ({
   show,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -59,6 +62,7 @@ export const LatestPostsUi = ({
       className={cn(
         "puck-layout puck-dim puck-typo puck-deco puck-block-root",
         layoutClassName,
+        animationClassName,
       )}
       style={{ ...LATEST_POSTS_BASE_STYLE, ...styleVars }}
     >

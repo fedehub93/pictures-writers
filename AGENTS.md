@@ -46,7 +46,7 @@ Tests use Vitest (`vitest.config.ts`) and live beside the source or in `__tests_
 
 ### Before committing
 
-Run `npm run check:doc-citations` when a change touches documentation or moves a file a doc names. Run `npm run lint`, `npm run typecheck` and the full test suite when it touches code. Before the last commit of a ticket that touches routing, config or Prisma, run `npm run build:agent`: the tests do not build, so only it catches a broken route handler, a server-only boundary or the Prisma binary missing from the trace. `.github/workflows/test.yml` runs lint, typecheck, doc citations, the test suite and the same build on push to `master` and on pull requests.
+Run `npm run check:doc-citations` when a change touches documentation or moves a file a doc names. Run `npm run lint` (quiet, errors only; `npm run lint:all` shows the existing warning report), `npm run typecheck` and the full test suite when it touches code. For Puck changes, run `npm run test:puck` first: it exercises the Puck tests against the test database without waiting for the whole suite. Before the last commit of a ticket that touches routing, config or Prisma, run `npm run build:agent`: the tests do not build, so only it catches a broken route handler, a server-only boundary or the Prisma binary missing from the trace. `.github/workflows/test.yml` runs lint, typecheck, doc citations, the test suite and the same build on push to `master` and on pull requests.
 
 ## Code Conventions
 

@@ -17,6 +17,7 @@ export const LinkListBlockUi = ({
   links = [],
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -36,6 +37,7 @@ export const LinkListBlockUi = ({
       className={cn(
         "flex w-full flex-col gap-2 puck-dim puck-typo puck-block-root",
         layoutClassName,
+        animationClassName,
       )}
       style={styleVars}
     >

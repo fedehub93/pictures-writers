@@ -1,5 +1,6 @@
 import type { LatestPost } from "@/modules/blog/posts/lib/latest-posts";
 
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored settings of the LatestPosts collection. */
@@ -17,6 +18,7 @@ export type LatestPostsContent = {
 export type LatestPostsBlockProps = {
   content?: LatestPostsContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 export type { LatestPost };

@@ -1,6 +1,7 @@
 import { ComponentConfig } from "@puckeditor/core";
 
 import { richTextFields } from "@/puck/fields/rich-text";
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -28,6 +29,7 @@ export const Text: ComponentConfig<TextBlockProps> = {
       typography: typographyGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: TEXT_DEFAULT_PROPS,
   render: renderTextBlock,

@@ -1,3 +1,4 @@
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { IconProps } from "@/puck/fields/icon";
 import type { LinkProps } from "@/puck/fields/link";
@@ -35,4 +36,5 @@ export type ButtonContentProps = {
 export type ButtonProps = {
   button?: ButtonContentProps;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };

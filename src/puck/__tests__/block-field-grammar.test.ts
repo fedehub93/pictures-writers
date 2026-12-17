@@ -26,4 +26,25 @@ describe("the panel's field grammar", () => {
       }
     }
   });
+
+  it("accepts the shared Animations field on every block, after the style groups", () => {
+    for (const [blockName, component] of Object.entries(
+      editorComponentConfigs,
+    )) {
+      const fields = component.fields ?? {};
+      const keys = Object.keys(fields);
+
+      expect(
+        fields.animation?.type,
+        `${blockName}.animation must be a custom field`,
+      ).toBe("custom");
+      expect(keys, `${blockName} must keep its styles field`).toContain(
+        "styles",
+      );
+      expect(
+        keys.indexOf("animation"),
+        `${blockName}.animation must come after styles`,
+      ).toBeGreaterThan(keys.indexOf("styles"));
+    }
+  });
 });

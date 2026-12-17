@@ -1,5 +1,6 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { layoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -30,6 +31,7 @@ export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
     items: {
       type: "slot",
     },
+    animation: AnimationField,
   },
   defaultProps: CONTAINER_DEFAULT_PROPS,
   render: renderContainerBlock,

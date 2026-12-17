@@ -65,6 +65,18 @@ describe("Brand server render", () => {
     expect(html).toContain("--mt-d:8px");
   });
 
+  it("forwards the animation prop to the public markup", async () => {
+    const element = await BrandServer({
+      content: { showLogo: false, showSiteName: true },
+      animation: { preset: "bounce" },
+    });
+
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("puck-anim-bounce");
+    expect(html).toContain("puck-block-root");
+  });
+
   it("reads the nested content object", async () => {
     const element = await BrandServer({
       content: { showLogo: false, showSiteName: true },

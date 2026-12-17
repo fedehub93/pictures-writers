@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 import type { HeadingLevel } from "./level";
@@ -14,4 +15,5 @@ export type HeadingProps = {
    */
   level?: HeadingLevel;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };

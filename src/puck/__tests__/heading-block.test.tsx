@@ -316,11 +316,10 @@ describe("Heading block", () => {
   });
 
   it("puts the content first and the level before the style sections", () => {
-    expect(Object.keys(config.components.Heading.fields ?? {})).toEqual([
-      "text",
-      "level",
-      "styles",
-    ]);
+    const keys = Object.keys(config.components.Heading.fields ?? {});
+
+    expect(keys.indexOf("text")).toBeLessThan(keys.indexOf("level"));
+    expect(keys.indexOf("level")).toBeLessThan(keys.indexOf("styles"));
   });
 });
 

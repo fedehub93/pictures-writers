@@ -91,6 +91,12 @@ npm run build:agent   # the production build against the same database
 `/api/auth/sign-in/email` as `PROBE_ADMIN_EMAIL`: it never reads `BETTER_AUTH_SECRET` and never
 touches the development database.
 
+The seeded probe page at `/probe` contains three blocks:
+
+- `Heading` — `#probe-heading` (`Probe heading`)
+- `Text` — `#probe-hover` with hover Decoration and Typography styles
+- `Icon` — `#probe-icon` (`circle-chevron-down`)
+
 ## Driving the builder
 
 `scripts/builder-probe.mjs` logs in as the probe user, opens the builder, waits for the canvas
@@ -121,6 +127,29 @@ command goes through node to load `.env.agent`.
 The report is JSON on stdout: one entry per step, plus `errors` (page exceptions). A failed step
 exits `1` with `step N (action): …`.
 
+Every target-resolving step accepts an optional `frame`: omit it to inherit `--frame`, set
+`"frame": "top"` (or `""` / `null`) to target the top admin document, or name another iframe.
+That lets one run click a block in the canvas and then click the properties panel or a dialog:
+
+```json
+[
+  { "action": "click", "target": "#probe-icon" },
+  { "action": "click", "target": "[data-accordion-field='animations']", "frame": "top" },
+  { "action": "click", "target": "button[aria-label^='Choose animation']", "frame": "top" },
+  { "action": "click", "target": "[data-animation-preset='bounce']", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "document.getElementById('preview-frame').contentDocument.querySelector('#probe-icon')?.classList.contains('puck-anim-bounce')"
+  }
+]
+```
+
+`evaluate` always runs in the top document, regardless of any step `frame`. `waitFor` too: its
+expression polls until truthy, so reach into the canvas explicitly (the example above does) and
+prefer it over a fixed `wait` after a mutation, navigation or cache revalidation. Accordion fields
+expose `data-accordion-field="<slug>"` on their trigger, for example
+`[data-accordion-field='animations']` in the top document before clicking the field's opener.
+
 | Action | Fields | Reports |
 | --- | --- | --- |
 | `click` | `target`, optional `text`, `button`, `modifiers` | the matched tag and text |
@@ -133,12 +162,15 @@ exits `1` with `step N (action): …`.
 | `read` | `target` | `{ tag, text, html }` |
 | `exists` | `target` | `found` |
 | `wait` | `ms` | — |
+| `waitFor` | `expression`, optional `timeout` (default 10000), `interval` (default 100) | the first truthy value, `attempts`, `waitedMs` |
 | `evaluate` | `expression` | the expression's value, in the top document |
 
 Notes that save a run:
 
-- `target` resolves inside `--frame` (default `preview-frame`), so `h2` is the block's heading
-  and not the admin chrome.
+- `target` resolves inside the step's `frame` (default `--frame`, which defaults to
+  `preview-frame`), so `h2` is the block's heading and not the admin chrome. Use
+  `"frame": "top"` for the properties panel and dialogs, and check the step report's `frame`
+  field when a selector unexpectedly matches in the other document.
 - `focus` is what puts the caret in the inline editor. A click on the block selects it and the
   editor takes the caret, but an automation click can land before Tiptap is ready to accept one;
   `focus` clicks until `document.activeElement` is contenteditable and reports how many attempts

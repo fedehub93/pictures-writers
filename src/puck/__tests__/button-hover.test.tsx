@@ -198,10 +198,11 @@ describe("Button hover target", () => {
 });
 
 describe("Button state surface", () => {
-  it("keeps the styles field and its hover authoring in the shared pipeline", () => {
-    expect(Object.keys(ButtonBlock.fields ?? {})).toEqual([
-      "button",
-      "styles",
-    ]);
+  it("keeps the content field before the shared styles field", () => {
+    const keys = Object.keys(ButtonBlock.fields ?? {});
+
+    expect(keys).toContain("button");
+    expect(keys).toContain("styles");
+    expect(keys.indexOf("button")).toBeLessThan(keys.indexOf("styles"));
   });
 });

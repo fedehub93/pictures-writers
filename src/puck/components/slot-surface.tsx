@@ -10,6 +10,8 @@ export type SlotSurfaceProps = {
   styleVars: Record<string, string>;
   /** Authored display classes and editor-only visibility markers. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */
@@ -35,6 +37,7 @@ export const SlotSurface = ({
   Items,
   styleVars,
   layoutClassName,
+  animationClassName,
   cssId,
   dragRef,
 }: SlotSurfaceProps) => (
@@ -44,6 +47,7 @@ export const SlotSurface = ({
     className={cn(
       "puck-layout puck-dim puck-typo puck-deco puck-block-root",
       layoutClassName,
+      animationClassName,
     )}
     style={styleVars}
   />

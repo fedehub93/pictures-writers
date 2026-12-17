@@ -1,5 +1,6 @@
 import type { PublishedReview } from "@/modules/reviews/lib/published-reviews";
 
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored settings of the Reviews collection. */
@@ -16,6 +17,7 @@ export type ReviewsContent = {
 export type ReviewsBlockProps = {
   content?: ReviewsContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 export type { PublishedReview };

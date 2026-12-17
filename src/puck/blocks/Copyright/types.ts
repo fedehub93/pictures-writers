@@ -1,6 +1,7 @@
 import type { LinkListItem } from "@/puck/fields/link";
 import type { SiteRegionMetadata } from "@/puck/metadata";
 import type { BlockDragRef } from "@/puck/types";
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /** Authored content of the Copyright block, grouped in one editor section. */
@@ -16,6 +17,7 @@ export type CopyrightBlockContent = {
 export type CopyrightBlockProps = {
   content?: CopyrightBlockContent;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };
 
 /** Inputs accepted by the pure render, before style variables are computed. */
@@ -45,6 +47,8 @@ export type CopyrightBlockUiProps = {
   styleVars?: Record<string, string>;
   /** Editor visibility classes, empty on the public render. */
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: cancel link navigation so the canvas keeps the click. */

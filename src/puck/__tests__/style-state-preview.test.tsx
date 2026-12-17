@@ -4,7 +4,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { useEditorStore } from "../editor/store/use-editor-store";
+import {
+  ANIMATION_PREVIEW_GROUP,
+  useEditorStore,
+} from "../editor/store/use-editor-store";
 import {
   STYLE_PREVIEW_STATE_ATTRIBUTE,
   StyleStatePreviewGate,
@@ -133,6 +136,50 @@ describe("Style state preview gate", () => {
 
     expect(rootEl.getAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe("hover");
     expect(child.hasAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe(false);
+  });
+
+  it("marks the selected root for the animation preview group and clears only that group", async () => {
+    const hostA = await mount(
+      <>
+        {gatedElement(ProbeRender, "block-a")}
+        {gatedElement(ProbeRender, "block-b")}
+      </>,
+    );
+    const [blockA, blockB] = Array.from(
+      hostA.querySelectorAll("[data-probe-root]"),
+    );
+
+    act(() => {
+      useEditorStore
+        .getState()
+        .setStyleStatePreviewGroup("block-a", ANIMATION_PREVIEW_GROUP, "hover");
+    });
+
+    expect(blockA.getAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe("hover");
+    expect(blockB.hasAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe(false);
+
+    // Animation and style-state previews compose: clearing one keeps the marker
+    // while the other still asks for hover.
+    act(() => {
+      const store = useEditorStore.getState();
+      store.setStyleStatePreviewGroup("block-a", "decoration", "hover");
+      store.clearStyleStatePreviewGroup("block-b", ANIMATION_PREVIEW_GROUP);
+    });
+    expect(blockA.getAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe("hover");
+
+    act(() => {
+      useEditorStore
+        .getState()
+        .clearStyleStatePreviewGroup("block-a", ANIMATION_PREVIEW_GROUP);
+    });
+    expect(blockA.getAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe("hover");
+
+    act(() => {
+      useEditorStore
+        .getState()
+        .clearStyleStatePreviewGroup("block-a", "decoration");
+    });
+    expect(blockA.hasAttribute(STYLE_PREVIEW_STATE_ATTRIBUTE)).toBe(false);
   });
 
   it("never emits the marker on the read-only/public render path", async () => {

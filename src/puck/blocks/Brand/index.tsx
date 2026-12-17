@@ -1,5 +1,6 @@
 import { ComponentConfig, type PuckComponent } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -48,6 +49,7 @@ export const Brand: ComponentConfig<BrandBlockProps> = {
       spacing: spacingGroupField,
       typography: typographyGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: BRAND_DEFAULT_PROPS,
   render: BrandEditorRender,

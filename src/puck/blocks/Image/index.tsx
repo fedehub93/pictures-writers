@@ -1,5 +1,6 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { ImageField } from "@/puck/fields/image";
 import { decorationBaseGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
@@ -33,6 +34,7 @@ export const ImageBlock: ComponentConfig<ImageBlockProps> = {
       // so Hover stays out of its Decoration group until that surface is root.
       decoration: decorationBaseGroupField,
     }),
+    animation: AnimationField,
   },
   render: renderImageBlock,
 };

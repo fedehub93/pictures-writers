@@ -16,6 +16,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import {
   resolveDecorationStateStyle,
@@ -63,6 +64,7 @@ export const renderReviewsBlock = ({
   editing,
   puck,
   styles,
+  animation,
 }: ReviewsRenderProps): ReactNode => {
   const { layout, size, spacing, typography, decoration } =
     resolveStyleGroups(styles);
@@ -92,6 +94,7 @@ export const renderReviewsBlock = ({
       columns={normalizeReviewsColumns(content?.columns)}
       styleVars={styleVars}
       layoutClassName={getLayoutClassNames(layout, { editing })}
+      animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
       editing={editing}
       dragRef={puck?.dragRef}

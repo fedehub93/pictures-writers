@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 export type TextBlockProps = {
@@ -12,4 +13,5 @@ export type TextBlockProps = {
    */
   text?: ReactNode;
   styles?: PuckStyles;
+  animation?: AnimationValue;
 };

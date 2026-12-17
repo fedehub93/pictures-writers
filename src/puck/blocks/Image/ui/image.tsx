@@ -24,6 +24,7 @@ export const ImageBlockUi = ({
   spacingVars,
   decorationVars,
   layoutClassName,
+  animationClassName,
   cssId,
   editing,
   dragRef,
@@ -34,6 +35,8 @@ export const ImageBlockUi = ({
   spacingVars: Record<string, string>;
   decorationVars: Record<string, string>;
   layoutClassName?: string;
+  /** Closed-registry animation classes from `getAnimationClassName`. */
+  animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
   /** Editor-only: the canvas keeps the anchor but cancels its navigation. */
@@ -62,7 +65,11 @@ export const ImageBlockUi = ({
     />
   );
 
-  const rootClassName = cn("puck-dim puck-block-root", layoutClassName);
+  const rootClassName = cn(
+    "puck-dim puck-block-root",
+    layoutClassName,
+    animationClassName,
+  );
   const rootStyle = {
     ...pickDisplayVars(layoutVars),
     ...sizeVars,

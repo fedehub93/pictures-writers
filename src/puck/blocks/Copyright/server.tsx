@@ -16,12 +16,14 @@ import { renderCopyrightBlock } from "./render";
 export const CopyrightServer = async ({
   content,
   styles,
+  animation,
 }: CopyrightBlockProps) => {
   const settings = await getSettings();
 
   return renderCopyrightBlock({
     content,
     styles,
+    animation,
     siteName: settings.siteName ?? undefined,
   });
 };

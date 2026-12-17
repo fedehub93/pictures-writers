@@ -1,5 +1,6 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
+import { AnimationField } from "@/puck/fields/animation";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -23,6 +24,7 @@ export const SeparatorBlock: ComponentConfig<SeparatorBlockProps> = {
       size: sizeGroupField,
       spacing: spacingGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: SEPARATOR_DEFAULT_PROPS,
   render: renderSeparatorBlock,

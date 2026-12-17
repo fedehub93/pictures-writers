@@ -11,6 +11,7 @@ import {
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 import {
   resolveDecorationStateStyle,
@@ -70,6 +71,7 @@ export const renderLatestPostsBlock = ({
   editing,
   puck,
   styles,
+  animation,
 }: LatestPostsRenderProps): ReactNode => {
   const { layout, size, spacing, typography, decoration } =
     resolveStyleGroups(styles);
@@ -100,6 +102,7 @@ export const renderLatestPostsBlock = ({
       layoutClassName={getLayoutClassNames(layout, {
         editing,
       })}
+      animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
       editing={editing}
       dragRef={puck?.dragRef}

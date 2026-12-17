@@ -146,8 +146,11 @@ const INLINE_CASES: InlineCase[] = [
   },
   {
     name: "Icon",
-    props: { icon: { name: "star" } },
-    rootClasses: ["puck-dim", "puck-typo"],
+    props: {
+      icon: { name: "star" },
+      animation: { preset: "bounce" },
+    },
+    rootClasses: ["puck-dim", "puck-typo", "puck-anim-bounce"],
   },
   {
     name: "Form",
@@ -321,6 +324,7 @@ async function renderCase({
   const resolved = mergePropsWithDefaults(defaultsFor(name), {
     id: `inline-root-${name}`,
     ...props,
+    animation: { preset: "bounce" },
   });
 
   const host = await mount(
@@ -365,6 +369,11 @@ describe("inline block roots", () => {
           `${testCase.name} root should carry ${className}`,
         ).toBe(true);
       }
+
+      expect(
+        rootElement!.classList.contains("puck-anim-bounce"),
+        `${testCase.name} root should carry its animation class`,
+      ).toBe(true);
 
       // The root is the containing block for absolutely positioned
       // descendants in both paths, so the class has to be here and the

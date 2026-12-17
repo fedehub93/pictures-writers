@@ -1,6 +1,7 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
 import { richTextFields } from "@/puck/fields/rich-text";
+import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
@@ -30,6 +31,7 @@ export const Heading: ComponentConfig<HeadingProps> = {
       typography: typographyGroupField,
       decoration: decorationGroupField,
     }),
+    animation: AnimationField,
   },
   defaultProps: HEADING_DEFAULT_PROPS,
   render: renderHeadingBlock,

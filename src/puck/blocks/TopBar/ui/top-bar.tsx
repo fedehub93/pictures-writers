@@ -41,6 +41,7 @@ export const TopBarBlockUi = ({
   editMode = false,
   styleVars,
   layoutClassName,
+  animationClassName,
   dragRef,
 }: TopBarBlockUiProps) => {
   const subscribe = useCallback(
@@ -65,6 +66,7 @@ export const TopBarBlockUi = ({
         "puck-layout-item puck-top-bar puck-dim puck-deco relative w-full puck-block-root",
         !editMode && "puck-top-bar-public",
         layoutClassName,
+        animationClassName,
       )}
       style={styleVars}
     >

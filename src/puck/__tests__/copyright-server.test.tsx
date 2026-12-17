@@ -69,6 +69,18 @@ describe("Copyright server render", () => {
     expect(html).toContain("--mt-d:8px");
   });
 
+  it("forwards the animation prop to the public markup", async () => {
+    const element = await CopyrightServer({
+      content: { showYear: true },
+      animation: { preset: "pulse" },
+    });
+
+    const html = renderToStaticMarkup(element);
+
+    expect(html).toContain("puck-anim-pulse");
+    expect(html).toContain("puck-block-root");
+  });
+
   it("renders the authored extra text and links", async () => {
     const element = await CopyrightServer({
       content: {
