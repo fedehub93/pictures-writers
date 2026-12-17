@@ -19,6 +19,7 @@
 
 ## Notes
 
+- Ticket 01 already validates the sparse `"hover"` trigger and emits the class pair `puck-anim-<preset> puck-anim-hover` from the shared helper (`getAnimationClassName`), but no stylesheet rule suppresses the loop yet. This ticket owns the CSS suppression and activation rules (`:hover`, `:focus-visible`, `[data-puck-state="hover"]`), the When control and the session preview, so a stored hover preset never plays continuously.
 - Hover-triggered motion is decorative: touch devices and keyboard users may not see it, and it conveys no information. Focus-visible support applies to focusable roots.
 - Out of scope: entrance/scroll/click triggers, timing/delay/iteration controls, custom CSS/classes, pause controls, multiple animations per block and sub-element targets.
 - Close the ticket following the local issue-tracker protocol after verification.
