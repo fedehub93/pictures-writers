@@ -42,6 +42,7 @@ import { ValueColorInput } from "../components/value-color-input";
 import { ValueUnitInput } from "../components/value-unit-input";
 import { PANEL_CONTROL } from "../components/panel-control";
 import { MenuItemEditor } from "../blocks/NavbarBlock/ui/menu-item-editor";
+import { LayoutView } from "../fields/layout/ui/view/layout";
 import { LinkView } from "../fields/link/ui/view/link-view";
 import { SizeView } from "../fields/size/ui/view/size-view";
 
@@ -193,6 +194,31 @@ describe("the properties panel's control box", () => {
     expect(hasClass(classesOf(customRatio), "h-8")).toBe(true);
     expect(hasClass(classesOf(customRatio), "px-2")).toBe(true);
     expect(hasClass(classesOf(customRatio), "text-xs!")).toBe(true);
+  });
+
+  it("gives the Layout HTML tag select the panel's box", () => {
+    const html = render(
+      <LayoutView
+        currentValues={{}}
+        renderValues={{}}
+        resetProp={noop}
+        onUpdateDisplay={noop}
+        onUpdate={noop}
+        cssId="hero"
+        onCssIdChange={noop}
+        htmlTag="section"
+        onHtmlTagChange={noop}
+        showHtmlTag
+      />,
+    );
+
+    expect(html).toContain("HTML tag");
+
+    const select = tagWith(html, "id", "htmlTag");
+    expect(select).toContain('data-size="sm"');
+    expect(writesHeight(classesOf(select))).toBe(false);
+    expect(hasClass(classesOf(select), "px-2")).toBe(true);
+    expect(hasClass(classesOf(select), "text-xs!")).toBe(true);
   });
 
   it("gives the link field's picker and select the panel's box", () => {

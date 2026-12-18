@@ -12,6 +12,7 @@ import {
 } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
+import { getLayoutHtmlTag } from "@/puck/lib/html-tag";
 import { getAnimationClassName } from "@/puck/utils/animation";
 import { SlotSurface } from "@/puck/components/slot-surface";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
@@ -62,6 +63,7 @@ export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
       })}
       animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
+      rootTag={getLayoutHtmlTag(layout)}
       dragRef={puck?.dragRef}
     />
   );

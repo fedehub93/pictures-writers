@@ -1,5 +1,6 @@
 import type { SlotComponent } from "@puckeditor/core";
 
+import { DEFAULT_HTML_TAG, type HtmlTag } from "@/puck/lib/html-tag";
 import type { BlockDragRef } from "@/puck/types";
 import { cn } from "@/shared/lib/utils";
 
@@ -14,6 +15,12 @@ export type SlotSurfaceProps = {
   animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
+  /**
+   * The element the slot surface resolves to. Puck's slot forwards `as` to the
+   * element it renders, so the root tag changes without adding a wrapper and
+   * the drag/selection ref stays on the same element.
+   */
+  rootTag?: HtmlTag;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */
   dragRef?: BlockDragRef;
 };
@@ -39,9 +46,11 @@ export const SlotSurface = ({
   layoutClassName,
   animationClassName,
   cssId,
+  rootTag = DEFAULT_HTML_TAG,
   dragRef,
 }: SlotSurfaceProps) => (
   <Items
+    as={rootTag}
     id={cssId}
     ref={dragRef}
     className={cn(

@@ -2,7 +2,7 @@ import { type ComponentConfig } from "@puckeditor/core";
 
 import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
-import { layoutGroupField } from "@/puck/fields/layout";
+import { containerLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
 import { createStylesField } from "@/puck/fields/styles";
@@ -22,7 +22,7 @@ export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
   inline: true,
   fields: {
     styles: createStylesField({
-      layout: layoutGroupField,
+      layout: containerLayoutGroupField,
       size: sizeGroupField,
       spacing: spacingGroupField,
       typography: typographyGroupField,

@@ -1,9 +1,21 @@
 import { Separator } from "@/shared/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/shared/ui/select";
 
+import { PanelSelectTrigger } from "@/puck/components/panel-control";
 import { PropHeader } from "@/puck/components/prop-header";
 import { SegmentedControl } from "@/puck/components/segmented-control";
 import { TextInput } from "@/puck/components/text-input";
 import { normalizeCssId } from "@/puck/lib/css-id";
+import {
+  HTML_TAGS,
+  parseHtmlTagChoice,
+  type HtmlTagChoice,
+} from "@/puck/lib/html-tag";
 
 import type { SegmentedOption } from "@/puck/types";
 
@@ -27,6 +39,11 @@ const PropsComponents = {
   none: undefined,
 };
 
+const htmlTagOptions: { value: HtmlTagChoice; label: string }[] = [
+  { value: "default", label: "Default" },
+  ...HTML_TAGS.map((tag) => ({ value: tag, label: tag })),
+];
+
 interface LayoutViewProps {
   currentValues: Partial<LayoutProps>;
   renderValues: LayoutProps;
@@ -47,6 +64,11 @@ interface LayoutViewProps {
    * group entirely.
    */
   showCssId?: boolean;
+  /** The Container's optional root HTML tag; sparse, never responsive. */
+  htmlTag?: HtmlTagChoice;
+  onHtmlTagChange?: (value: string) => void;
+  /** Only the Container opts into the HTML tag control. */
+  showHtmlTag?: boolean;
 }
 
 export const LayoutView = ({
@@ -60,6 +82,9 @@ export const LayoutView = ({
   cssId,
   onCssIdChange,
   showCssId = true,
+  htmlTag,
+  onHtmlTagChange,
+  showHtmlTag = false,
 }: LayoutViewProps) => {
   const currentDisplay = renderValues.display ?? "block";
   const PropsComponent = showContainerControls
@@ -69,6 +94,7 @@ export const LayoutView = ({
   const availableOptions = allowHidden
     ? displayOptions
     : displayOptions.filter((option) => option.value !== "none");
+  const selectedHtmlTag = parseHtmlTagChoice(htmlTag) ?? "default";
 
   return (
     <div className="flex flex-col space-y-2 p-1">
@@ -112,27 +138,56 @@ export const LayoutView = ({
         )}
       </div>
 
-      {showCssId ? (
+      {showCssId || showHtmlTag ? (
         <>
           <Separator />
-          <div className="flex flex-col gap-y-1">
-            <PropHeader
-              name="cssId"
-              label="CSS ID"
-              isModified={Boolean(cssId)}
-              onReset={() => onCssIdChange?.("")}
-            />
-            <TextInput
-              name="cssId"
-              value={cssId}
-              onChange={(next) =>
-                onCssIdChange?.(normalizeCssId(next) ?? "")
-              }
-              placeholder="testimonials"
-            />
-            <p className="text-xs text-muted-foreground">
-              {cssId ? `#${cssId}` : "No CSS ID"}
-            </p>
+          <div className="flex flex-col gap-y-3">
+            {showCssId ? (
+              <div className="flex flex-col gap-y-1">
+                <PropHeader
+                  name="cssId"
+                  label="CSS ID"
+                  isModified={Boolean(cssId)}
+                  onReset={() => onCssIdChange?.("")}
+                />
+                <TextInput
+                  name="cssId"
+                  value={cssId}
+                  onChange={(next) =>
+                    onCssIdChange?.(normalizeCssId(next) ?? "")
+                  }
+                  placeholder="testimonials"
+                />
+                <p className="text-xs text-muted-foreground">
+                  {cssId ? `#${cssId}` : "No CSS ID"}
+                </p>
+              </div>
+            ) : null}
+            {showHtmlTag ? (
+              <div className="flex flex-col gap-y-1">
+                <PropHeader
+                  name="htmlTag"
+                  label="HTML tag"
+                  isModified={selectedHtmlTag !== "default"}
+                  onReset={() => onHtmlTagChange?.("default")}
+                />
+                <Select
+                  value={selectedHtmlTag}
+                  onValueChange={(next) => onHtmlTagChange?.(next)}
+                >
+                  <PanelSelectTrigger id="htmlTag" className="w-full">
+                    <SelectValue />
+                  </PanelSelectTrigger>
+                  <SelectContent>
+                    {htmlTagOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
           </div>
         </>
       ) : null}

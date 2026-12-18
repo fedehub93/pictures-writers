@@ -1,6 +1,7 @@
 import { LayoutDashboardIcon } from "lucide-react";
 import { createUsePuck } from "@puckeditor/core";
 
+import { parseHtmlTagChoice } from "@/puck/lib/html-tag";
 import { withAccordionField } from "@/puck/utils/with-accordion-field";
 
 import { getViewportKey } from "@/puck/utils/viewports";
@@ -56,12 +57,18 @@ interface LayoutFieldOptions {
    * The document root is not a link destination, so it excludes the CSS ID.
    */
   showCssId?: boolean;
+  /**
+   * Only the Container may become another HTML element, so the HTML tag
+   * control is opt-in per block.
+   */
+  showHtmlTag?: boolean;
 }
 
 const createLayoutGroupField = ({
   showContainerControls = true,
   allowHidden = true,
   showCssId = true,
+  showHtmlTag = false,
 }: LayoutFieldOptions = {}) =>
   withAccordionField(
     "Layout",
@@ -113,6 +120,19 @@ const createLayoutGroupField = ({
         });
       };
 
+      const updateHtmlTag = (next: string) => {
+        const nextState: LayoutValue = { ...state };
+        const stored = parseHtmlTagChoice(next);
+
+        if (stored) {
+          nextState.htmlTag = stored;
+        } else {
+          delete nextState.htmlTag;
+        }
+
+        onChange(nextState);
+      };
+
       return (
         <LayoutView
           currentValues={currentValues}
@@ -124,9 +144,12 @@ const createLayoutGroupField = ({
           onCssIdChange={(nextCssId) =>
             onChange({ ...state, cssId: nextCssId || undefined })
           }
+          htmlTag={state.htmlTag}
+          onHtmlTagChange={updateHtmlTag}
           showContainerControls={showContainerControls}
           allowHidden={allowHidden}
           showCssId={showCssId}
+          showHtmlTag={showHtmlTag}
         />
       );
     },
@@ -137,6 +160,14 @@ const createLayoutGroupField = ({
  * Top bar slot): display, flex and grid controls.
  */
 export const layoutGroupField = createLayoutGroupField();
+
+/**
+ * Layout accordion for the Container: the shared container controls plus the
+ * optional HTML tag choice.
+ */
+export const containerLayoutGroupField = createLayoutGroupField({
+  showHtmlTag: true,
+});
 
 /**
  * Layout accordion for leaf blocks: the display control only, so responsive
