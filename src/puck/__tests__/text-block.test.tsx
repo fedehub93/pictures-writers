@@ -41,7 +41,7 @@ afterEach(() => {
 function publicDocument(node: {
   type: "Text" | "Heading";
   id: string;
-  text: string;
+  text: unknown;
 }): Data {
   return {
     root: { props: {} },
@@ -58,7 +58,7 @@ function publicDocument(node: {
   };
 }
 
-function publicTextDocument(text: string) {
+function publicTextDocument(text: unknown) {
   return publicDocument({ type: "Text", id: "text", text });
 }
 
@@ -69,7 +69,7 @@ function publicTextDocument(text: string) {
  * raw text. happy-dom gives the client render the DOM Tiptap needs; the editor
  * canvas path is Puck's own component.
  */
-async function renderPublicContainer(text: string) {
+async function renderPublicContainer(text: unknown) {
   return mountPublicRoot(publicTextDocument(text));
 }
 
@@ -90,7 +90,7 @@ async function mountPublicRoot(data: ReturnType<typeof publicDocument>) {
   return container as HTMLElement;
 }
 
-async function renderPublicText(text: string) {
+async function renderPublicText(text: unknown) {
   const container = await renderPublicContainer(text);
 
   return container.innerHTML;
@@ -180,6 +180,47 @@ describe("public Text rich-text renderer", () => {
 
     expect(html).toBe("<p>Click</p>");
     expect(html).not.toContain("<a");
+  });
+
+  it("strips scripts, handlers and control-character links from stored HTML", async () => {
+    const html = await renderPublicText(
+      '<p>Safe<script>alert(1)</script><img src="x" onerror="alert(1)">' +
+        '<a href="\u0001javascript:alert(1)">Click</a></p>',
+    );
+
+    expect(html).toBe("<p>SafeClick</p>");
+  });
+
+  it("drops an unsafe stored link mark", async () => {
+    const linkedDoc = {
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            {
+              type: "text",
+              text: "Click",
+              marks: [
+                { type: "link", attrs: { href: "\u0001javascript:alert(1)" } },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const linked = await renderPublicContainer(linkedDoc);
+
+    expect(linked.innerHTML).toBe("<p><span>Click</span></p>");
+  });
+
+  it("publishes malformed stored content as an empty root", async () => {
+    const malformed = await renderPublicContainer({
+      type: "doc",
+      content: [{ type: "not-a-node" }],
+    });
+
+    expect(malformed.innerHTML).toBe("");
   });
 
   it("keeps headings and lists inside Text content", async () => {

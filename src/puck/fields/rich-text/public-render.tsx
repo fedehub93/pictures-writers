@@ -115,8 +115,16 @@ export function renderPublicRichText({
 }: FieldTransformFnParams<Field | ({ type: string } & BaseField)>) {
   const richtextField = field as RichtextField;
   const extensions = extensionsFor(richtextField);
-  const normalized = normalizeRichText(value as StoredRichText, extensions);
-  const html = generateHTML(normalized, extensions);
+
+  let html = "";
+
+  try {
+    const normalized = normalizeRichText(value as StoredRichText, extensions);
+    html = generateHTML(normalized, extensions);
+  } catch {
+    // Malformed stored content must not take the published page down. Fall
+    // back to empty rich text; the schema never lets raw stored markup through.
+  }
 
   if (richtextField === richTextDescriptors.text) {
     return createPublicRichTextHtml(html);
