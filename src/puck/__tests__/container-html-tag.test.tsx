@@ -149,8 +149,10 @@ async function mount(node: React.ReactNode) {
   return container;
 }
 
+const TAG_ELEMENTS = HTML_TAGS.filter((tag) => tag !== "a");
+
 describe("Container HTML tag render", () => {
-  it.each(HTML_TAGS)(
+  it.each(TAG_ELEMENTS)(
     "renders <%s> as the single root in both render paths",
     (tag) => {
       const props = {
@@ -170,6 +172,25 @@ describe("Container HTML tag render", () => {
       expect(publicHtml).toBe(editorHtml);
     },
   );
+
+  it("keeps the native div root for an anchor tag with no link", () => {
+    const props = {
+      styles: stylesWithLayout({ htmlTag: "a" }),
+      animation: { preset: "bounce" },
+    };
+
+    const editorHtml = renderToStaticMarkup(
+      renderContainer(props, CANVAS_PUCK, true),
+    );
+    const publicHtml = renderToStaticMarkup(
+      renderContainer(props, PUBLIC_PUCK, false),
+    );
+
+    assertSingleRoot(editorHtml, "div");
+    assertSingleRoot(publicHtml, "div");
+    expect(publicHtml).toBe(editorHtml);
+    expect(publicHtml).not.toContain("<a");
+  });
 
   it("renders byte-identically for absent, default and unknown tags", () => {
     const withoutTag = { styles: STYLES };

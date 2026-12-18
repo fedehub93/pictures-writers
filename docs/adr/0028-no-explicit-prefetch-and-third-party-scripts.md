@@ -15,3 +15,4 @@ We decided to remove the explicit `prefetch` prop and rely on the App Router def
 - Default App Router prefetching still warms static routes and supports hover prefetch.
 - GTM keeps its `afterInteractive` timing; Iubenda's consent behaviour moved from `settings.scripts` to the Integration, still ahead of GTM and now under ADR 0031.
 - If bandwidth becomes more important than navigation latency, individual links can opt out with `prefetch={false}`; the default is intentionally left intact.
+- Revision: the shared `InlineSmartLink` anchor (Button, NavbarBlock entries, Link list, Copyright and an anchored Container) keeps `prefetch={false}` because a SmartLink stores its destination abstractly and is resolved server-side; that is the one per-link opt-out this ADR allows.

@@ -171,6 +171,43 @@ describe("Draft preview links", () => {
     expect(html).toContain(">Pagina pubblicata</a>");
   });
 
+  it("renders a Container's resolved top-level link as its anchor root", async () => {
+    const target = await createPage({
+      title: "Pagina pubblicata",
+      status: ContentStatus.PUBLISHED,
+      published: true,
+    });
+    const source = await createPage({
+      title: "Bozza",
+      puckData: {
+        root: {},
+        content: [
+          {
+            type: "Container",
+            props: {
+              id: "linked-container",
+              link: { type: "page", pageId: target.root.id },
+              styles: { base: { layout: { htmlTag: "a" } } },
+              items: [
+                {
+                  type: "Heading",
+                  props: { id: "linked-heading", text: "<p>Vai</p>" },
+                },
+              ],
+            },
+          },
+        ],
+      },
+    });
+
+    const page = await getDraftPageBySlug(source.slug);
+    const html = renderDocument(page!.puckData);
+
+    expect((html.match(/<a\b/g) ?? []).length).toBe(1);
+    expect(html).toContain(`href="/${target.slug}"`);
+    expect(html).toContain("Vai");
+  });
+
   it("keeps a target without a live version as plain text", async () => {
     const draftTarget = await createPage({ title: "Pagina in bozza" });
     const source = await createPage({

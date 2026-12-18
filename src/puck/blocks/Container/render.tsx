@@ -32,6 +32,7 @@ import type { ContainerBlockProps } from "./types";
  */
 export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
   items: Items,
+  link,
   puck,
   styles,
   animation,
@@ -64,6 +65,8 @@ export const renderContainerBlock: PuckComponent<ContainerBlockProps> = ({
       animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
       rootTag={getLayoutHtmlTag(layout)}
+      link={link}
+      editing={puck?.isEditing}
       dragRef={puck?.dragRef}
     />
   );

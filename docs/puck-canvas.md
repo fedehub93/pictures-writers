@@ -37,11 +37,12 @@ runs before that listener and still reaches the browser; `next/link` bails on
 `defaultPrevented`.
 
 `getInertAnchorProps(editing)` is the shared implementation. Every block whose root can be an
-anchor spreads it: `InlineSmartLink` for the Button block and the NavbarBlock entries,
-`ImageBlockUi` for a linked image. The Footer's server-rendered blocks (Link list, Copyright)
-reach the same handler through an editor-only render: their `index.tsx` passes
-`puck.isEditing`, while the public entry keeps calling the shared server-safe render (Copyright
-through its server renderer), so the published footer still ships no JavaScript for them.
+anchor spreads it: `InlineSmartLink` for the Button block, the NavbarBlock entries and a
+Container whose HTML tag is `a` with a resolved Smart link, `ImageBlockUi` for a linked image.
+The Footer's server-rendered blocks (Link list, Copyright) reach the same handler through an
+editor-only render: their `index.tsx` passes `puck.isEditing`, while the public entry keeps
+calling the shared server-safe render (Copyright through its server renderer), so the
+published footer still ships no JavaScript for them.
 
 ## Canvas and page emit the same markup
 
@@ -73,6 +74,13 @@ published page, and the published selectors do not match a canvas block or a
 target-less Button's text fallback. Blocks whose Decoration paints a child
 surface (Image) keep their base-only Decoration group instead of opting into
 root Hover.
+
+Hover stays per element, with no ancestor or group-hover state. An anchored
+Container's Typography base and Hover colours are inherited by a child Icon
+that authors no colour of its own, while a sibling Heading badge changes its
+background through its own Decoration Hover state. Hovering only the icon
+therefore changes the inherited icon colour but leaves the badge background
+unchanged; an ancestor/group hover state is not provided.
 
 ## Animation presets
 
