@@ -232,10 +232,10 @@
   margin-top: 1em;
 }
 
-/* Not a direct-child selector: Puck's editor wrapper sits between the block
-   root and the authored paragraphs, in both the canvas and the published
-   render. The descendant form reaches the first and last content element
-   through that wrapper. */
+/* Not a direct-child selector: on the published page a Text block's paragraphs
+   sit directly under the block root, while in the canvas Puck's editor wrapper
+   sits between the root and the authored paragraphs. The descendant form
+   reaches the first and last content element in both paths. */
 .puck-rich-text :first-child {
   margin-top: 0;
 }
@@ -320,10 +320,12 @@
    caret has a line to sit on in the editor. The published page has no caret,
    and a cleared block must not reserve a blank line. The rule is scoped to a
    paragraph that is the only child - the cleared block - so an authored blank
-   line between two paragraphs keeps its height. In the canvas the paragraph at
-   the caret carries `data-placeholder` and keeps the hint above, and an empty
-   ProseMirror block holds a `<br>` so it is not `:empty` at all. */
-.puck-rich-text .rich-text p:empty:only-child:not([data-placeholder])::before {
+   line between two paragraphs keeps its height. It is not tied to `.rich-text`:
+   on the public page that wrapper is gone and the paragraph is a direct child
+   of the block root. In the canvas the paragraph at the caret carries
+   `data-placeholder` and keeps the hint above, and an empty ProseMirror block
+   holds a `<br>` so it is not `:empty` at all. */
+.puck-rich-text p:empty:only-child:not([data-placeholder])::before {
   content: none;
 }
 

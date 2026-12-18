@@ -8,6 +8,7 @@ import {
 import "@puckeditor/core/puck.css";
 
 import { richTextDescriptors } from "./fields/rich-text/presets";
+import { renderPublicRichText } from "./fields/rich-text/public-render";
 
 import { mergePropsWithDefaults } from "./lib/merge-props";
 import {
@@ -244,6 +245,17 @@ export const pageRenderConfig: Config<any, RootProps> = {
   root: rootRenderConfig,
 };
 
+/**
+ * Field transforms installed only on the public `<Render>`.
+ *
+ * The editor config and its richtext transform stay untouched: the canvas
+ * keeps Puck's editor wrapper, while the published page resolves the stored
+ * HTML through the shared schema and emits clean markup.
+ */
+export const publicFieldTransforms = {
+  richtext: renderPublicRichText,
+};
+
 export type PuckEditorProps = {
   initialData: Data;
   /**
@@ -258,5 +270,11 @@ export function PuckRender({
   initialData,
   config = pageRenderConfig,
 }: PuckEditorProps) {
-  return <Render config={config} data={initialData} />;
+  return (
+    <Render
+      config={config}
+      data={initialData}
+      fieldTransforms={publicFieldTransforms}
+    />
+  );
 }

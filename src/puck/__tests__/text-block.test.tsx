@@ -1,9 +1,9 @@
 // @vitest-environment happy-dom
-import { Render, type PuckContext } from "@puckeditor/core";
+import type { Data, PuckContext } from "@puckeditor/core";
 import { act } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { config } from "../config";
 import { renderTextBlock } from "../blocks/Text/render";
@@ -13,7 +13,7 @@ import {
   RICH_TEXT_PLACEHOLDERS,
   richTextDescriptors,
 } from "../fields/rich-text/presets";
-import { pageRenderConfig } from "../render-config";
+import { pageRenderConfig, PuckRender } from "../render-config";
 
 import { declarations, readPuckBaseRules } from "./helpers/css-rules";
 import { installPuckBaseStyles } from "./helpers/puck-base-css";
@@ -38,27 +38,48 @@ afterEach(() => {
   host = null;
 });
 
+function publicDocument(node: {
+  type: "Text" | "Heading";
+  id: string;
+  text: string;
+}): Data {
+  return {
+    root: { props: {} },
+    content: [
+      {
+        type: node.type,
+        props: {
+          id: node.id,
+          ...(node.type === "Heading" ? { level: "h2" } : {}),
+          text: node.text,
+        },
+      },
+    ],
+  };
+}
+
+function publicTextDocument(text: string) {
+  return publicDocument({ type: "Text", id: "text", text });
+}
+
 /**
- * Render the stored value through the public Puck config, the way the page
- * does: the rich text field resolves the string into content, so a plain value
- * becomes a paragraph instead of raw text. happy-dom gives the client render
- * the DOM Tiptap needs; the editor canvas path is Puck's own component.
+ * Render the stored value through the public Puck `<PuckRender>` path, the way
+ * the page does: the public-only rich-text transform resolves the string
+ * through the shared schema, so a plain value becomes a paragraph instead of
+ * raw text. happy-dom gives the client render the DOM Tiptap needs; the editor
+ * canvas path is Puck's own component.
  */
 async function renderPublicContainer(text: string) {
+  return mountPublicRoot(publicTextDocument(text));
+}
+
+async function mountPublicRoot(data: ReturnType<typeof publicDocument>) {
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
 
   await act(async () => {
-    root!.render(
-      <Render
-        config={pageRenderConfig}
-        data={{
-          root: { props: {} },
-          content: [{ type: "Text", props: { id: "text", text } }],
-        }}
-      />,
-    );
+    root!.render(<PuckRender initialData={data} />);
   });
   await act(async () => {});
 
@@ -66,16 +87,40 @@ async function renderPublicContainer(text: string) {
 
   if (!container) throw new Error("public render has no rich text container");
 
-  return container;
+  return container as HTMLElement;
 }
 
 async function renderPublicText(text: string) {
   const container = await renderPublicContainer(text);
-  const richText = container.querySelector(".rich-text");
 
-  if (!richText) throw new Error("public render resolved no rich text value");
+  return container.innerHTML;
+}
 
-  return richText.innerHTML;
+async function hydratePublicRoot(data: ReturnType<typeof publicDocument>) {
+  host = document.createElement("div");
+  document.body.append(host);
+
+  const serverMarkup = renderToStaticMarkup(<PuckRender initialData={data} />);
+  host.innerHTML = serverMarkup;
+
+  const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+  try {
+    root = hydrateRoot(host, <PuckRender initialData={data} />);
+    await act(async () => {});
+  } finally {
+    errors.mockRestore();
+  }
+
+  return { serverMarkup, hydratedMarkup: host.innerHTML };
+}
+
+function expectCleanPublicText(container: HTMLElement) {
+  expect(container.classList.contains("puck-rich-text")).toBe(true);
+  expect(container.querySelector(".rich-text")).toBeNull();
+  expect(container.querySelector("[class*='RichTextEditor']")).toBeNull();
+  expect(container.querySelector("[contenteditable]")).toBeNull();
+  expect(container.querySelector("[data-placeholder]")).toBeNull();
 }
 
 describe("public rich text highlight", () => {
@@ -94,6 +139,98 @@ describe("public rich text highlight", () => {
     );
     expect(highlighted?.textContent).toBe("La nostra missione");
     expect(highlighted?.getAttribute("data-highlight-variant")).toBeNull();
+  });
+});
+
+describe("public Text rich-text renderer", () => {
+  it("emits paragraphs directly under the block root with no editor wrappers", async () => {
+    const container = await renderPublicContainer("Hello");
+
+    expectCleanPublicText(container);
+    expect(container.outerHTML).toBe(
+      '<div class="block puck-dim puck-typo puck-block-root puck-rich-text"><p>Hello</p></div>',
+    );
+  });
+
+  it("keeps multiple paragraphs, bold/italic marks, links and highlights", async () => {
+    const container = await renderPublicContainer(
+      '<p>One <strong>bold</strong> <em>italic</em> <a href="/blog/">link</a></p>' +
+        '<p>Two <mark style="background-color: var(--accent)">highlight</mark></p>',
+    );
+    const paragraphs = [...container.children];
+
+    expectCleanPublicText(container);
+    expect(paragraphs.map((paragraph) => paragraph.tagName)).toEqual([
+      "P",
+      "P",
+    ]);
+    expect(paragraphs[0]!.innerHTML).toBe(
+      'One <strong>bold</strong> <em>italic</em> <a href="/blog/">link</a>',
+    );
+    expect(paragraphs[1]!.querySelector("mark")?.textContent).toBe("highlight");
+    expect(
+      paragraphs[1]!.querySelector("mark")?.getAttribute("style"),
+    ).toContain("background-color: var(--accent)");
+  });
+
+  it("degrades an unsafe stored link through the shared allow-list", async () => {
+    const html = await renderPublicText(
+      '<p><a href="javascript:alert(1)">Click</a></p>',
+    );
+
+    expect(html).toBe("<p>Click</p>");
+    expect(html).not.toContain("<a");
+  });
+
+  it("keeps headings and lists inside Text content", async () => {
+    const html = await renderPublicText(
+      '<h3>Title</h3><ul><li><p>Item</p></li></ul>',
+    );
+
+    expect(html).toContain("<h3>Title</h3>");
+    expect(html).toContain("<ul><li><p>Item</p></li></ul>");
+  });
+
+  it("publishes empty content as an empty root and an empty paragraph as a paragraph", async () => {
+    const empty = await renderPublicContainer("");
+
+    expectCleanPublicText(empty);
+    expect(empty.innerHTML).toBe("");
+
+    const emptyParagraph = await renderPublicContainer("<p></p>");
+
+    expectCleanPublicText(emptyParagraph);
+    expect(emptyParagraph.innerHTML).toBe("<p></p>");
+  });
+
+  it("emits identical markup on the server and after hydration", async () => {
+    const data = publicTextDocument(
+      '<p>Hello <strong>bold</strong> <a href="/blog/">link</a> <mark style="background-color: var(--accent)">hi</mark></p><p>Second</p>',
+    );
+    const { serverMarkup, hydratedMarkup } = await hydratePublicRoot(data);
+
+    expect(serverMarkup).toContain(
+      '<p>Hello <strong>bold</strong> <a href="/blog/">link</a> <mark style="background-color: var(--accent);">hi</mark></p><p>Second</p>',
+    );
+    expect(serverMarkup).not.toContain('class="rich-text"');
+    expect(serverMarkup).not.toContain("RichTextEditor");
+    expect(hydratedMarkup).toBe(serverMarkup);
+  });
+
+  it("leaves Heading on Puck's static rich-text shell until the Heading ticket", () => {
+    const html = renderToStaticMarkup(
+      <PuckRender
+        initialData={publicDocument({
+          type: "Heading",
+          id: "heading",
+          text: "<p>Heading</p>",
+        })}
+      />,
+    );
+
+    expect(html).toContain("<h2 ");
+    expect(html).toContain('<div class="_RichTextEditor_5wzos_1">');
+    expect(html).toContain('<div class="rich-text"><p>Heading</p></div>');
   });
 });
 
