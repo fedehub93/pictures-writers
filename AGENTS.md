@@ -24,7 +24,7 @@ Commands live in `package.json`; environment variables in `docs/self-hosting/app
 
 ### Local databases
 
-Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the in-process pump runs in development too and fires real cron triggers, drains automations and prunes terminal history every five minutes. The test database is PostgreSQL 16 on `localhost:5433`.
+Point local development at the dedicated container on `localhost:5434` — PostgreSQL 18, the same major as production, so a production dump can be restored locally. Never point it at production: the in-process pump runs in development too and fires real cron triggers, drains automations and prunes terminal history every five minutes. The test database is PostgreSQL 16 on `localhost:5433`; `docker-compose.test.yml` keeps its data in RAM (tmpfs) and disables fsync/synchronous_commit/full_page_writes, so it is disposable and reinitialised when the container restarts.
 
 Both `docker-compose.test.yml` and `docker-compose.dev.yml` publish these ports on `127.0.0.1` only. A bare `5434:5432` also opens an IPv6 listener, and Docker Desktop on Windows accepts IPv6 connections it never forwards, so clients that resolve `localhost` to `::1` hang instead of failing. Both `src/lib/db.ts` and `src/shared/lib/db.ts` set a connect timeout for the same reason — a wedged connection must surface as an error, not as a `next build` that never finishes — and they must stay aligned, like the two auth files (gotcha 6).
 
@@ -38,9 +38,9 @@ A failed compile or crashed request in development shows up in `.next/dev/logs/n
 
 ### Tests
 
-Tests use Vitest (`vitest.config.ts`) and live beside the source or in `__tests__/`. They run only against the database in `.env.test`: `tests/test-db.ts` refuses to start if the file is missing or its `DATABASE_URL` matches the one in `.env`, and `tests/global-setup.ts` runs `prisma migrate deploy` against it. Keep that database disposable — tests run migrations and can wipe data.
+Tests use Vitest (`vitest.config.ts`) and live beside the source or in `__tests__/`. They run only against the database in `.env.test` and its per-worker clones: `tests/test-db.ts` refuses to start if the file is missing or its `DATABASE_URL` matches the one in `.env`. `tests/global-setup.ts` resets the base `public` schema, runs `prisma migrate deploy`, seeds the Installation Settings row, then creates one `pictures_writers_test_wN` clone per Vitest worker; `tests/setup.ts` points each worker's `DATABASE_URL` at its clone (`VITEST_POOL_ID`), so test files run in parallel. `maxWorkers` defaults to 4 (or fewer on smaller machines); `VITEST_MAX_WORKERS` or `--maxWorkers` overrides it capped at the machine's available cores. Keep the database disposable — setup wipes its schema on every run, the cloning role needs `CREATEDB` (the compose and CI `postgres` user has it), and while a suite is running connect to a worker clone, not the base database. A test file shares its worker's clone with other files in that worker, so restore any singleton row (such as Settings) it mutates.
 
-`npm run db:doctor` reports whether the test and agent databases are reachable and on the PostgreSQL major the compose files pin (16 and 18), naming the command that fixes what is down. `tests/global-setup.ts` refuses a server older than 16, so a substituted database cannot produce a green run. `npm run test:unit -- <path>` runs the tests that never touch the database, without the migration step.
+`npm run db:doctor` reports whether the test and agent databases are reachable and on the PostgreSQL major the compose files pin (16 and 18), naming the command that fixes what is down. `tests/global-setup.ts` refuses a server older than 16, so a substituted database cannot produce a green run. `npm run test:unit -- <path>` runs the tests that never touch the database, without the migration and cloning step.
 
 `generated/prisma` is gitignored. When schema changes don't show up, run `npx prisma generate`: a stale client makes tests fail with "column does not exist".
 

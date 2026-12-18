@@ -1,30 +1,37 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { db } from "@/shared/lib/db";
 
 import { CopyrightServer } from "../blocks/Copyright/server";
 import type { CopyrightBlockProps } from "../blocks/Copyright/types";
+import { acquireSettingsFixture, type SettingsFixture } from "./settings-fixture";
 
-async function setSiteName(siteName: string) {
-  const settings = await db.settings.findFirst({ select: { id: true } });
+let fixture: SettingsFixture;
 
-  if (settings) {
-    await db.settings.update({
-      where: { id: settings.id },
-      data: { siteName },
-    });
-    return;
-  }
+beforeAll(async () => {
+  fixture = await acquireSettingsFixture();
+});
 
-  await db.settings.create({ data: { siteName } });
-}
+beforeEach(async () => {
+  await db.settings.update({
+    where: { id: fixture.id },
+    data: { siteName: "Acme Test Site" },
+  });
+});
+
+afterAll(async () => {
+  await fixture.restore();
+});
 
 describe("Copyright server render", () => {
-  beforeEach(async () => {
-    await setSiteName("Acme Test Site");
-  });
-
   it("reads the site name from Settings", async () => {
     const element = await CopyrightServer({ content: { showYear: true } });
 

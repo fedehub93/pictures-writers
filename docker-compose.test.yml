@@ -16,18 +16,28 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: pictures_writers_test
+    # The database is disposable and the suite is write-heavy: keeping its
+    # data in RAM and skipping disk flushes removes fsync latency from every
+    # insert, update and delete. An empty data directory is initialised on
+    # start; `tests/global-setup.ts` runs `prisma migrate deploy` on every test
+    # run, so losing the data on a container restart costs no state.
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+    tmpfs:
+      - /var/lib/postgresql/data
     # Loopback and IPv4 only, for the same reason as the development database
     # (see docker-compose.dev.yml): an [::]:5433 listener can black-hole
     # connections that Node opens against `localhost`.
     ports:
       - "127.0.0.1:5433:5432"
-    volumes:
-      - pictures-writers-test-db:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d pictures_writers_test"]
       interval: 5s
       timeout: 5s
       retries: 10
-
-volumes:
-  pictures-writers-test-db:

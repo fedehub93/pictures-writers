@@ -56,8 +56,8 @@ the test one.
 - **PowerShell here-strings interpolate.** A `@\"…\"@` block turns `\"key\"` into an escape error;
   use a single-quoted `@'…'@` block or, better, a `.sql` file.
 - **The scratch database is disposable; the test database is not.** Keep the two names apart:
-  `pictures_writers_migration_check` is dropped at the end, `pictures_writers_test` is what the
-  test suite migrates.
+  `pictures_writers_migration_check` is dropped at the end, `pictures_writers_test` is the suite's
+  base database that `tests/global-setup.ts` resets and migrates before cloning it per worker.
 - **A rollback is part of the check.** For an expand/contract migration, run the old code against
   the migrated database once (the tests are enough) — the rolling deploy keeps the previous
   container alive while the new one builds.
