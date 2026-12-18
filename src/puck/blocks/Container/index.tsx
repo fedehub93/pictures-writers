@@ -1,5 +1,10 @@
-import { type ComponentConfig } from "@puckeditor/core";
+import { type ComponentConfig, type Fields } from "@puckeditor/core";
 
+import {
+  hasDescendantAnchor,
+  linkHasResolvableTarget,
+} from "@/puck/editor/nested-links";
+import { NestedLinkWarningField } from "@/puck/editor/nested-link-warning";
 import { AnimationField } from "@/puck/fields/animation";
 import { decorationGroupField } from "@/puck/fields/decoration";
 import { containerLayoutGroupField } from "@/puck/fields/layout";
@@ -37,6 +42,13 @@ const CONTAINER_FIELDS_WITHOUT_LINK = (() => {
   return fields;
 })();
 
+const { animation: _animation, ...CONTAINER_FIELDS_BEFORE_WARNING } =
+  CONTAINER_FIELDS;
+
+type ContainerFields = Fields<ContainerBlockProps> & {
+  nestedLinkWarning?: typeof NestedLinkWarningField;
+};
+
 export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
   // Puck's `inline` branch is the only supported way to skip the per-block
   // wrapper `div`; the render attaches `puck.dragRef` to the slot root. See
@@ -44,11 +56,26 @@ export const ContainerBlock: ComponentConfig<ContainerBlockProps> = {
   inline: true,
   fields: CONTAINER_FIELDS,
   // The whole-block link only exists on an anchor root, so the Link field is
-  // hidden while the HTML tag is the default/another tag.
-  resolveFields: ({ props }) =>
-    getLayoutHtmlTag(props.styles?.base?.layout) === "a"
-      ? CONTAINER_FIELDS
-      : CONTAINER_FIELDS_WITHOUT_LINK,
+  // hidden while the HTML tag is the default/another tag. A linked anchor
+  // Container whose subtree contains another anchor also gets the
+  // editor-only nested-link warning before its Animations field.
+  resolveFields: ({ props }): ContainerFields => {
+    if (getLayoutHtmlTag(props.styles?.base?.layout) !== "a") {
+      return CONTAINER_FIELDS_WITHOUT_LINK;
+    }
+
+    const hasNestedLink =
+      linkHasResolvableTarget(props.link) &&
+      hasDescendantAnchor(props.items);
+
+    if (!hasNestedLink) return CONTAINER_FIELDS;
+
+    return {
+      ...CONTAINER_FIELDS_BEFORE_WARNING,
+      nestedLinkWarning: NestedLinkWarningField,
+      animation: CONTAINER_FIELDS.animation,
+    };
+  },
   defaultProps: CONTAINER_DEFAULT_PROPS,
   render: renderContainerBlock,
 };

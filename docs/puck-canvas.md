@@ -44,6 +44,18 @@ editor-only render: their `index.tsx` passes `puck.isEditing`, while the public 
 calling the shared server-safe render (Copyright through its server renderer), so the
 published footer still ships no JavaScript for them.
 
+## Nested-link warning
+
+A Container whose HTML tag is `a` with a link target (external URL or entity Smart link) and a
+descendant that renders its own anchor (Button with a link, Image with an href, Link list,
+Copyright, Navbar entries, LatestPosts collection cards, an anchored nested Container, or a safe
+rich-text inline link in Heading/Text) shows a non-blocking warning in its properties panel: a
+link inside a linked Container is a nested link. The warning is resolved in the Container's editor
+fields (`resolveFields`), comes from a custom panel field that only the editor config exposes, and
+adds nothing to the block render. It does not block editing, saving or publishing, and the
+published markup stays exactly what the composition renders, nested anchors included; no runtime
+span/link degradation is introduced.
+
 ## Canvas and page emit the same markup
 
 `puck.isEditing` may change behaviour, never markup. `render-pipeline.test.tsx` compares the
