@@ -50,8 +50,8 @@ A Container whose HTML tag is `a` with a link target (external URL or entity Sma
 descendant that renders its own anchor (Button with a link, Image with an href, Link list,
 Copyright, Navbar entries, LatestPosts collection cards, an anchored nested Container, or a safe
 rich-text inline link in Heading/Text) shows a non-blocking warning in its properties panel: a
-link inside a linked Container is a nested link. The warning is resolved in the Container's editor
-fields (`resolveFields`), comes from a custom panel field that only the editor config exposes, and
+link inside a linked Container is a nested link. The warning is rendered by the Container's
+editor-only inline link section inside the Layout group, directly under the Smart link fields, and
 adds nothing to the block render. It does not block editing, saving or publishing, and the
 published markup stays exactly what the composition renders, nested anchors included; no runtime
 span/link degradation is introduced.

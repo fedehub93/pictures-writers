@@ -1,8 +1,10 @@
-import { Icon } from "@/shared/ui/icon-picker";
 import { cn } from "@/shared/lib/utils";
 
 import type { IconProps } from "@/puck/fields/icon";
+import { resolveIconStrokeWidth } from "@/puck/fields/icon/constants";
 import type { BlockDragRef } from "@/puck/types";
+
+import { IconGlyph } from "./icon-glyph";
 
 export const IconBlockUi = ({
   icon,
@@ -28,14 +30,17 @@ export const IconBlockUi = ({
     animationClassName,
   );
 
+  const strokeWidth = resolveIconStrokeWidth(icon?.strokeWidth);
+
   // The icon *is* the block: the ref goes on the rendered `<svg>`, which is the
   // box the parent lays out, not on a wrapper around it.
   if (!icon?.name) {
     return (
-      <Icon
+      <IconGlyph
         id={cssId}
         ref={dragRef}
         name="circle-question-mark"
+        strokeWidth={strokeWidth}
         className={className}
         style={styleVars}
       />
@@ -43,10 +48,11 @@ export const IconBlockUi = ({
   }
 
   return (
-    <Icon
+    <IconGlyph
       id={cssId}
       ref={dragRef}
       name={icon.name}
+      strokeWidth={strokeWidth}
       className={className}
       style={styleVars}
     />

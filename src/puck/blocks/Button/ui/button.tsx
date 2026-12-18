@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@/shared/ui/icon-picker";
+import { resolveIconStrokeWidth } from "@/puck/fields/icon/constants";
 import type { BlockDragRef } from "@/puck/types";
 import {
   getLinkText,
@@ -41,6 +42,7 @@ export const ButtonBlockUi = ({
 }) => {
   const link: LinkProps | LegacyLinkProps | undefined = button?.link;
   const iconName = button?.icon?.name;
+  const iconStrokeWidth = resolveIconStrokeWidth(button?.icon?.strokeWidth);
   const hasIcon = Boolean(iconName);
   const iconPosition =
     button?.iconPosition ?? BUTTON_ICON_DEFAULT_POSITION;
@@ -56,6 +58,7 @@ export const ButtonBlockUi = ({
   const icon = hasIcon ? (
     <Icon
       name={iconName!}
+      strokeWidth={iconStrokeWidth}
       aria-hidden="true"
       focusable="false"
       className="size-[1em] shrink-0"

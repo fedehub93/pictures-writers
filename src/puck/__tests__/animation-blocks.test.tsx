@@ -9,11 +9,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 /**
- * The Icon block's glyph is a lazy DynamicIcon; a plain svg keeps the static
- * markup focused on the block's own single root.
+ * The Icon block's glyph loads lazily; a plain svg keeps the static markup
+ * focused on the block's own single root.
  */
-vi.mock("@/shared/ui/icon-picker", () => ({
-  Icon: ({
+vi.mock("@/puck/blocks/Icon/ui/icon-glyph", () => ({
+  IconGlyph: ({
     name: _name,
     ...props
   }: { name?: string } & React.SVGProps<SVGSVGElement>) => <svg {...props} />,

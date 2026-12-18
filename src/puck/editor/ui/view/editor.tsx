@@ -10,6 +10,7 @@ import { PuckBuilder } from "./builder";
 import { BuilderHeader } from "./header";
 import { ElementsPanel } from "./sidebar";
 import { EditorRootEntry } from "../components/editor-root-entry";
+import { PanelAccordions } from "../components/panel-accordions";
 import { useEditorRootEntry } from "../components/use-editor-root-entry";
 
 export type EditorHeaderProps = {
@@ -63,7 +64,9 @@ export const Editor = ({
             <EditorRootEntry rootLabel={rootLabel} {...rootEntry} />
             {/* The panel header stays pinned: the field list is the only scroller. */}
             <div className="min-h-0 flex-1 overflow-y-auto">
-              <Puck.Fields />
+              <PanelAccordions>
+                <Puck.Fields />
+              </PanelAccordions>
             </div>
           </div>
         </div>

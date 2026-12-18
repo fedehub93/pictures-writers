@@ -23,6 +23,7 @@ import { IconView } from "@/puck/fields/icon/ui/view/icon-view";
 import { LinkView } from "@/puck/fields/link/ui/view/link-view";
 import { normalizeLinkProps, type LinkProps } from "@/puck/fields/link/types";
 
+import { NAVBAR_ICON_DEFAULT_STROKE_WIDTH } from "../defaults";
 import { createColumnChild } from "../lib/menu";
 import type {
   NavItem,
@@ -178,7 +179,8 @@ const MenuLinkEditor = ({
  * Icon control shared by `card` items and `column` children.
  *
  * It reuses the same `IconView` as the standalone Icon field, so the picker and
- * the stored `{ name }` shape stay identical. Top-level `link` and `cta` items
+ * the stored icon shape stay identical. Its existing icons default to a stroke
+ * width of 1 when the author has not set one. Top-level `link` and `cta` items
  * deliberately have no icon.
  */
 const MenuIconEditor = ({
@@ -190,7 +192,11 @@ const MenuIconEditor = ({
 }) => (
   <div className="flex flex-col gap-1">
     <span className="text-xs text-muted-foreground">Icon</span>
-    <IconView state={value} onUpdate={onChange} />
+    <IconView
+      state={value}
+      onUpdate={onChange}
+      defaultStrokeWidth={NAVBAR_ICON_DEFAULT_STROKE_WIDTH}
+    />
   </div>
 );
 

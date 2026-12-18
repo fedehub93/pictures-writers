@@ -113,52 +113,62 @@ export const ButtonContentView = ({
         <PropHeader
           name="icon"
           label="Icon"
-          isModified={value.icon?.name !== undefined}
+          isModified={
+            value.icon?.name !== undefined ||
+            value.icon?.strokeWidth !== undefined
+          }
           onReset={() => reset("icon")}
         />
-        <IconView
-          state={value.icon}
-          onUpdate={(icon) => update("icon", icon)}
-        />
-      </div>
+        <div
+          data-button-icon-section=""
+          className="flex flex-col gap-y-4 rounded bg-muted/60 p-2"
+        >
+          <div className="flex flex-col gap-y-1">
+            <IconView
+              state={value.icon}
+              onUpdate={(icon) => update("icon", icon)}
+            />
+          </div>
 
-      <div className="flex flex-col gap-y-1">
-        <PropHeader
-          name="iconPosition"
-          label="Icon position"
-          isModified={
-            value.iconPosition !== undefined &&
-            value.iconPosition !== BUTTON_ICON_DEFAULT_POSITION
-          }
-          onReset={() => reset("iconPosition")}
-        />
-        <SegmentedControl<ButtonIconPosition>
-          name="iconPosition"
-          value={value.iconPosition ?? BUTTON_ICON_DEFAULT_POSITION}
-          onChange={(position) => update("iconPosition", position)}
-          items={[
-            { value: "before", title: "Before" },
-            { value: "after", title: "After" },
-          ]}
-        />
-      </div>
+          <div className="flex flex-col gap-y-1">
+            <PropHeader
+              name="iconPosition"
+              label="Icon position"
+              isModified={
+                value.iconPosition !== undefined &&
+                value.iconPosition !== BUTTON_ICON_DEFAULT_POSITION
+              }
+              onReset={() => reset("iconPosition")}
+            />
+            <SegmentedControl<ButtonIconPosition>
+              name="iconPosition"
+              value={value.iconPosition ?? BUTTON_ICON_DEFAULT_POSITION}
+              onChange={(position) => update("iconPosition", position)}
+              items={[
+                { value: "before", title: "Before" },
+                { value: "after", title: "After" },
+              ]}
+            />
+          </div>
 
-      <div className="flex flex-col gap-y-1">
-        <PropHeader
-          name="iconSpacing"
-          label="Icon spacing"
-          isModified={value.iconSpacing !== undefined}
-          onReset={() => reset("iconSpacing")}
-        />
-        <ValueUnitInput
-          name="iconSpacing"
-          value={value.iconSpacing ?? ""}
-          onChange={(spacing) =>
-            spacing ? update("iconSpacing", spacing) : reset("iconSpacing")
-          }
-          placeholder={BUTTON_ICON_DEFAULT_SPACING}
-          defaultUnit="em"
-        />
+          <div className="flex flex-col gap-y-1">
+            <PropHeader
+              name="iconSpacing"
+              label="Icon spacing"
+              isModified={value.iconSpacing !== undefined}
+              onReset={() => reset("iconSpacing")}
+            />
+            <ValueUnitInput
+              name="iconSpacing"
+              value={value.iconSpacing ?? ""}
+              onChange={(spacing) =>
+                spacing ? update("iconSpacing", spacing) : reset("iconSpacing")
+              }
+              placeholder={BUTTON_ICON_DEFAULT_SPACING}
+              defaultUnit="em"
+            />
+          </div>
+        </div>
       </div>
     </div>
   );

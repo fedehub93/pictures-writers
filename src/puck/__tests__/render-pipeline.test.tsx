@@ -114,11 +114,6 @@ type SharedCase = {
   props: Record<string, unknown>;
   /** Palette to use; page blocks leave it empty. */
   region?: "HEADER" | "FOOTER";
-  /**
-   * DynamicIcon renders lazily, so Icon has no static markup to assert on; it
-   * is still compared for equality between the two configs.
-   */
-  nonEmpty?: boolean;
 };
 
 const SHARED_CASES: SharedCase[] = [
@@ -152,7 +147,6 @@ const SHARED_CASES: SharedCase[] = [
   },
   {
     name: "Icon",
-    nonEmpty: false,
     props: {
       icon: { name: "star" },
       styles: {
@@ -342,12 +336,9 @@ function pathsOf({ editorHtml, publicHtml }: ReturnType<typeof renderCase>) {
 
 describe("consolidated Puck render pipeline", () => {
   const assertParity = (testCase: SharedCase) => {
-    const { nonEmpty = true } = testCase;
     const { editorHtml, publicHtml } = renderCase(testCase);
 
-    if (nonEmpty) {
-      expect(editorHtml).not.toBe("");
-    }
+    expect(editorHtml).not.toBe("");
     expect(publicHtml).toBe(editorHtml);
   };
 
@@ -430,7 +421,6 @@ describe("consolidated Puck render pipeline", () => {
     },
     {
       name: "Icon",
-      nonEmpty: false,
       props: {},
     },
     {
@@ -529,13 +519,8 @@ describe("consolidated Puck render pipeline", () => {
    * descendants. Puck sets `position: relative` on that node while editing, so
    * the published page needs the declaration too; otherwise the same child
    * resolves against a different box in each path.
-   *
-   * Icon is skipped: its `DynamicIcon` has no static markup, so the computed
-   * style is asserted by the DOM test in `inline-roots.test.tsx` instead.
    */
-  const MARKUP_CASES = SHARED_CASES.filter((entry) => entry.nonEmpty !== false);
-
-  it.each(MARKUP_CASES)(
+  it.each(SHARED_CASES)(
     "$name block root is position: relative in the canvas and on the page",
     (testCase) => {
       for (const [path, markup] of pathsOf(renderCase(testCase))) {
@@ -737,12 +722,9 @@ describe("consolidated Puck render pipeline", () => {
 
   /**
    * The CSS ID is carried by the Layout value and lands on the block's real
-   * root. The Icon is skipped here because its lazy `DynamicIcon` has no
-   * static markup; `css-id-icon.test.tsx` asserts that root by rendering it.
+   * root, including the Icon's synchronous svg shell.
    */
-  const CSS_ID_CASES = SHARED_CASES.filter((entry) => entry.nonEmpty !== false);
-
-  it.each(CSS_ID_CASES)(
+  it.each(SHARED_CASES)(
     "$name applies an authored CSS ID to the same root in both configs",
     (testCase) => {
       const existingStyles = testCase.props.styles as

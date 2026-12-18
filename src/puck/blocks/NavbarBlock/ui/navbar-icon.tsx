@@ -2,8 +2,11 @@
 import "client-only";
 
 import type { IconProps } from "@/puck/fields/icon";
+import { clampIconStrokeWidth } from "@/puck/fields/icon/constants";
 import { cn } from "@/shared/lib/utils";
 import { Icon } from "@/shared/ui/icon-picker";
+
+import { NAVBAR_ICON_DEFAULT_STROKE_WIDTH } from "../defaults";
 
 /**
  * Shared rendering of a menu icon.
@@ -30,7 +33,18 @@ export const NavbarIcon = ({
         className,
       )}
     >
-      <Icon name={icon.name} strokeWidth={1} className="size-full" />
+      <Icon
+        name={icon.name}
+        strokeWidth={
+          icon.strokeWidth === undefined
+            ? NAVBAR_ICON_DEFAULT_STROKE_WIDTH
+            : clampIconStrokeWidth(
+                icon.strokeWidth,
+                NAVBAR_ICON_DEFAULT_STROKE_WIDTH,
+              )
+        }
+        className="size-full"
+      />
     </span>
   );
 };

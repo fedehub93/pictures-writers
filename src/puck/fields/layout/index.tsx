@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LayoutDashboardIcon } from "lucide-react";
 import { createUsePuck } from "@puckeditor/core";
 
@@ -62,13 +63,19 @@ interface LayoutFieldOptions {
    * control is opt-in per block.
    */
   showHtmlTag?: boolean;
+  /**
+   * Extra controls rendered inside the Layout group directly under the HTML
+   * tag select while the chosen tag is the anchor (the Container's Smart link).
+   */
+  renderAfterHtmlTag?: () => ReactNode;
 }
 
-const createLayoutGroupField = ({
+export const createLayoutGroupField = ({
   showContainerControls = true,
   allowHidden = true,
   showCssId = true,
   showHtmlTag = false,
+  renderAfterHtmlTag,
 }: LayoutFieldOptions = {}) =>
   withAccordionField(
     "Layout",
@@ -150,6 +157,7 @@ const createLayoutGroupField = ({
           allowHidden={allowHidden}
           showCssId={showCssId}
           showHtmlTag={showHtmlTag}
+          renderAfterHtmlTag={renderAfterHtmlTag}
         />
       );
     },
@@ -160,14 +168,6 @@ const createLayoutGroupField = ({
  * Top bar slot): display, flex and grid controls.
  */
 export const layoutGroupField = createLayoutGroupField();
-
-/**
- * Layout accordion for the Container: the shared container controls plus the
- * optional HTML tag choice.
- */
-export const containerLayoutGroupField = createLayoutGroupField({
-  showHtmlTag: true,
-});
 
 /**
  * Layout accordion for leaf blocks: the display control only, so responsive

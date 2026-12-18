@@ -270,12 +270,9 @@ async function mount(node: React.ReactNode) {
 }
 
 /**
- * Wait until the editor's ref callback has been invoked.
- *
- * Most blocks attach the ref on mount, so this returns immediately. The Icon
- * block is the exception: it renders a `DynamicIcon`, which keeps no DOM until
- * its glyph chunk resolves, so the callback only fires once the `<svg>` exists.
- * Waiting keeps this table honest against the real component instead of a stub.
+ * Wait until the editor's ref callback has been invoked. Every block now has
+ * its root on mount, so this returns immediately; the loop keeps the table
+ * honest against the real component instead of a stub.
  */
 async function waitForDragRef(dragRef: ReturnType<typeof vi.fn>) {
   for (let attempt = 0; attempt < 100 && !dragRef.mock.calls.length; attempt += 1) {

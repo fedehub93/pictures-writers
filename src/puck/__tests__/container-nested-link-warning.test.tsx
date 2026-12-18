@@ -1,15 +1,46 @@
 // @vitest-environment happy-dom
-import type {
-  CustomField,
-  Field,
-  PuckContext,
-  SlotComponent,
-} from "@puckeditor/core";
+import type { PuckContext, SlotComponent } from "@puckeditor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const warningPuckMock = vi.hoisted(() => ({
+  state: {
+    selectedItem: null as {
+      type: string;
+      props: Record<string, unknown>;
+    } | null,
+    dispatch: vi.fn(),
+    getSelectorForId: vi.fn(() => ({
+      zone: "root:default-zone",
+      index: 0,
+    })),
+    appState: { ui: { viewports: { current: { width: 1280 } } } },
+  },
+}));
+
+vi.mock("@puckeditor/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@puckeditor/core")>();
+
+  return {
+    ...actual,
+    createUsePuck: () => (selector: (state: unknown) => unknown) =>
+      selector(warningPuckMock.state),
+    useGetPuck: () => () => warningPuckMock.state,
+  };
+});
+
+vi.mock("@/puck/fields/link/ui/view/link-view", async () => {
+  const React = await import("react");
+
+  return {
+    LinkView: () =>
+      React.createElement("div", { "data-link-view": "" }),
+  };
+});
 
 import { renderButtonBlock } from "../blocks/Button/render";
+import { ContainerLinkEditor } from "../blocks/Container/ui/container-link-editor";
 import { CONTAINER_DEFAULT_PROPS } from "../blocks/defaults";
 import { editorComponentConfigs } from "../config";
 import type { LinkProps } from "../fields/link/types";
@@ -41,30 +72,6 @@ const ANCHORED_STYLES = {
   },
 };
 
-const BASE_FIELD_NAMES = new Set(["styles", "items", "link", "animation"]);
-
-function resolveContainerFields(
-  props: Record<string, unknown> = {},
-): Record<string, Field> {
-  const resolveFields = editorComponentConfigs.Container?.resolveFields;
-
-  if (!resolveFields) throw new Error("Container has no resolveFields");
-
-  return resolveFields(
-    {
-      type: "Container",
-      props: {
-        id: "container",
-        items: [],
-        styles: ANCHORED_STYLES,
-        link: EXTERNAL_LINK,
-        ...props,
-      },
-    } as never,
-    {} as never,
-  ) as Record<string, Field>;
-}
-
 function linkedAnchorContainer(items: unknown[]) {
   return {
     styles: ANCHORED_STYLES,
@@ -74,37 +81,31 @@ function linkedAnchorContainer(items: unknown[]) {
 }
 
 /**
- * Render the panel fields the Container adds beyond its fixed fields. This is
- * what an author sees in the properties panel, so the tests assert on that
- * markup instead of a private field name.
+ * Render the inline link section the Layout group mounts under HTML tag `a`.
+ * The Container's fields are read from the selected item in the editor panel,
+ * so this is the panel seam the warning is visible at.
  */
-function renderPanelAdditions(props: Record<string, unknown>): string {
-  return Object.entries(resolveContainerFields(props))
-    .filter(([name]) => !BASE_FIELD_NAMES.has(name))
-    .map(([name, field]) => {
-      const custom = field as CustomField<unknown>;
+function renderLinkEditor(props: Record<string, unknown>): string {
+  warningPuckMock.state.selectedItem = {
+    type: "Container",
+    props: {
+      id: "container",
+      styles: ANCHORED_STYLES,
+      link: EXTERNAL_LINK,
+      items: [],
+      ...props,
+    },
+  };
 
-      if (custom.type !== "custom") return "";
-
-      return renderToStaticMarkup(
-        custom.render({
-          field: custom,
-          name,
-          id: name,
-          value: undefined,
-          onChange: () => undefined,
-        }),
-      );
-    })
-    .join("");
+  return renderToStaticMarkup(<ContainerLinkEditor />);
 }
 
 function hasWarning(props: Record<string, unknown>) {
-  return renderPanelAdditions(props).includes("data-puck-nested-link-warning");
+  return renderLinkEditor(props).includes("data-puck-nested-link-warning");
 }
 
 function renderWarning(props: Record<string, unknown>) {
-  const html = renderPanelAdditions(props);
+  const html = renderLinkEditor(props);
 
   expect(html, "the nested-link warning is missing").toContain(
     "data-puck-nested-link-warning",
@@ -140,7 +141,7 @@ describe("the nested-link warning in the Container panel", () => {
     ]);
 
     expect(hasWarning(props)).toBe(false);
-    expect(resolveContainerFields(props).link).toBeDefined();
+    expect(renderLinkEditor(props)).toContain("data-link-view");
   });
 
   it("does not warn when the Container has no resolvable link", () => {

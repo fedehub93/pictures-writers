@@ -5,11 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 
 /**
- * Lucide's `DynamicIcon` loads lazily, so static markup would have no root to
- * assert on. A plain `svg` keeps the assertion on the element the block owns.
+ * The glyph loads lazily, so static markup would only have the empty svg
+ * shell. A plain `svg` keeps the assertion on the element the block owns.
  */
-vi.mock("@/shared/ui/icon-picker", () => ({
-  Icon: ({
+vi.mock("@/puck/blocks/Icon/ui/icon-glyph", () => ({
+  IconGlyph: ({
     name: _name,
     ...props
   }: { name?: string } & React.SVGProps<SVGSVGElement>) => <svg {...props} />,
