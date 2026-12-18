@@ -504,6 +504,28 @@ describe("rich text container stylesheet", () => {
     );
   });
 
+  it("keeps authored whitespace visible without the editor wrapper", () => {
+    expect(declaration(".puck-rich-text", "white-space")).toBe("pre-wrap");
+  });
+
+  it("keeps an authored empty paragraph between paragraphs from collapsing", () => {
+    expect(declaration(".puck-rich-text p:empty::before", "content")).toBe(
+      '"\\00a0"',
+    );
+
+    const clearedIndex = rules.findIndex(
+      (rule) =>
+        !rule.media &&
+        rule.selector ===
+          ".puck-rich-text p:empty:only-child:not([data-placeholder])::before",
+    );
+    const emptyIndex = rules.findIndex(
+      (rule) => !rule.media && rule.selector === ".puck-rich-text p:empty::before",
+    );
+
+    expect(clearedIndex).toBeGreaterThan(emptyIndex);
+  });
+
   it("restores the list indent and gives lists the paragraph rhythm", () => {
     expect(declaration(".puck-rich-text ul", "padding-inline-start")).toBe(
       "1.5em",

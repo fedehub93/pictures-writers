@@ -165,6 +165,17 @@ The editor is a descendant of the block root, never the root:
   browsers do not repair it, SSR keeps the element intact and crawlers read the heading text.
   It is the price of a real heading with inline editing; ADR-0041 records the trade-off.
 
+On the published page the block does not use Puck's static rich-text shell. The public render
+config installs a public-only `richtext` field transform (`src/puck/fields/rich-text/public-render.tsx`)
+that resolves the stored value through the shared schema and places clean HTML on the block root.
+`Text` emits its paragraphs directly under its `<div>`, with no `_RichTextEditor_` CSS-module wrapper,
+no `.rich-text` wrapper and no `contenteditable`; the shared `.puck-rich-text` rules in `puck-base.css`
+carry the paragraph rhythm, empty-paragraph and whitespace behaviour so the page keeps the canvas
+spacing. The canvas keeps the overlay portal, `.ProseMirror`, `.rich-text` and the wrapper because
+selection, Text editing mode and the action bar toolbar depend on them. Heading's phrasing-content
+output is the follow-up that extends the same transform; until then Heading still renders through
+Puck's static shell.
+
 The toolbar is part of the action bar, which Puck portals into the canvas iframe. The link and
 both colour panels must portal there too: `getRichTextMenuPortalContainer(editor)` returns the
 body of the editor's document, and every panel carries `data-puck-rte-menu`, the marker Puck

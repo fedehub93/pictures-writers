@@ -244,6 +244,20 @@
   margin-bottom: 0;
 }
 
+/* Puck's editor wrapper supplied these on the published page while the shell
+   was still there. A published Text block has no wrapper, so the shared
+   rich-text root carries them: authored whitespace and line breaks stay
+   visible, and an empty paragraph between two paragraphs keeps its line height
+   through the same non-breaking space the editor draws. The cleared-block rule
+   below removes it when the empty paragraph is the only content. */
+.puck-rich-text {
+  white-space: pre-wrap;
+}
+
+.puck-rich-text p:empty::before {
+  content: "\00a0";
+}
+
 /* Lists: Tailwind's preflight strips both the marker and the indent, so an
    authored `<ul>`/`<ol>` needs them back. The top margin mirrors the
    paragraph rhythm; the first/last-child rules above remove the outer edges. */
