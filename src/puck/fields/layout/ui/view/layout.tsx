@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { Separator } from "@/shared/ui/separator";
 import {
   Select,
@@ -69,6 +71,8 @@ interface LayoutViewProps {
   onHtmlTagChange?: (value: string) => void;
   /** Only the Container opts into the HTML tag control. */
   showHtmlTag?: boolean;
+  /** Content rendered directly under the HTML tag control when the tag is `a`. */
+  renderAfterHtmlTag?: () => ReactNode;
 }
 
 export const LayoutView = ({
@@ -85,6 +89,7 @@ export const LayoutView = ({
   htmlTag,
   onHtmlTagChange,
   showHtmlTag = false,
+  renderAfterHtmlTag,
 }: LayoutViewProps) => {
   const currentDisplay = renderValues.display ?? "block";
   const PropsComponent = showContainerControls
@@ -188,6 +193,9 @@ export const LayoutView = ({
                 </Select>
               </div>
             ) : null}
+            {showHtmlTag && selectedHtmlTag === "a" && renderAfterHtmlTag
+              ? renderAfterHtmlTag()
+              : null}
           </div>
         </>
       ) : null}

@@ -30,7 +30,11 @@ export const NavbarIcon = ({
         className,
       )}
     >
-      <Icon name={icon.name} strokeWidth={1} className="size-full" />
+      <Icon
+        name={icon.name}
+        strokeWidth={icon.strokeWidth ?? 1}
+        className="size-full"
+      />
     </span>
   );
 };

@@ -127,6 +127,25 @@ describe("Button content section", () => {
     expect(html).toContain("Icon spacing");
   });
 
+  it("groups the icon picker, position and spacing in one muted section", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderStatic({
+      link: { type: "external", url: "https://example.com/", label: "Start" },
+      icon: { name: "play" },
+    });
+
+    const section = host.querySelector<HTMLElement>(
+      "[data-button-icon-section]",
+    );
+    expect(section).not.toBeNull();
+    expect(section!.className).toContain("bg-muted/60");
+    expect(section!.className).toContain("rounded");
+    expect(section!.className).toContain("p-2");
+    expect(section!.querySelector('[data-testid="icon-view"]')).not.toBeNull();
+    expect(section!.querySelector('[id="iconPosition"]')).not.toBeNull();
+    expect(section!.querySelector('[id="iconSpacing"]')).not.toBeNull();
+  });
+
   it("states in one line where the unset style values come from", () => {
     const html = renderStatic();
 

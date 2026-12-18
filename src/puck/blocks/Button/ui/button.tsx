@@ -56,6 +56,7 @@ export const ButtonBlockUi = ({
   const icon = hasIcon ? (
     <Icon
       name={iconName!}
+      strokeWidth={button?.icon?.strokeWidth}
       aria-hidden="true"
       focusable="false"
       className="size-[1em] shrink-0"

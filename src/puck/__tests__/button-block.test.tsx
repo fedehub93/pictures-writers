@@ -29,15 +29,18 @@ vi.mock("@/shared/ui/icon-picker", () => ({
   Icon: ({
     name,
     className,
+    strokeWidth,
     "aria-hidden": ariaHidden,
   }: {
     name?: string;
     className?: string;
+    strokeWidth?: number;
     "aria-hidden"?: "true" | "false" | boolean;
   }) => (
     <svg
       data-icon={name}
       className={className}
+      strokeWidth={strokeWidth}
       aria-hidden={ariaHidden}
       data-testid="button-icon"
     />
@@ -67,6 +70,15 @@ function renderUi(button?: ButtonContentProps) {
 }
 
 describe("Button block", () => {
+  it("forwards the authored icon stroke width", () => {
+    const html = renderUi({
+      link: LINK,
+      icon: { name: "play", strokeWidth: 2.5 },
+    });
+
+    expect(html).toContain('stroke-width="2.5"');
+  });
+
   it("renders an external smart link as an anchor", () => {
     const html = renderUi({ link: LINK });
 

@@ -36,6 +36,7 @@ export const IconBlockUi = ({
         id={cssId}
         ref={dragRef}
         name="circle-question-mark"
+        strokeWidth={icon?.strokeWidth}
         className={className}
         style={styleVars}
       />
@@ -47,6 +48,7 @@ export const IconBlockUi = ({
       id={cssId}
       ref={dragRef}
       name={icon.name}
+      strokeWidth={icon.strokeWidth}
       className={className}
       style={styleVars}
     />

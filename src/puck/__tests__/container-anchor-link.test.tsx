@@ -1,10 +1,35 @@
 // @vitest-environment happy-dom
 import type { CustomField, Field, PuckContext, SlotComponent } from "@puckeditor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, useState } from "react";
+import { act, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const puckMock = vi.hoisted(() => ({
+  state: {
+    selectedItem: null as {
+      type: string;
+      props: Record<string, unknown>;
+    } | null,
+    dispatch: vi.fn(),
+    getSelectorForId: vi.fn(() => ({
+      zone: "root:default-zone",
+      index: 0,
+    })),
+    appState: { ui: { viewports: { current: { width: 1280 } } } },
+  },
+}));
+
+vi.mock("@puckeditor/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@puckeditor/core")>();
+
+  return {
+    ...actual,
+    createUsePuck: () => (selector: (state: unknown) => unknown) =>
+      selector(puckMock.state),
+  };
+});
 
 /**
  * The link editor only needs the tRPC hook to build its entity-picker query
@@ -63,14 +88,16 @@ vi.mock("@/shared/ui/icon-picker", () => ({
 }));
 
 import { CONTAINER_DEFAULT_PROPS } from "../blocks/defaults";
-import { ContainerLinkField } from "../blocks/Container/field";
+import { ContainerLinkEditor } from "../blocks/Container/ui/container-link-editor";
 import { renderContainerBlock } from "../blocks/Container/render";
 import type { ContainerBlockProps } from "../blocks/Container/types";
 import { config as pageEditorConfig, editorComponentConfigs } from "../config";
 import { gateEditorConfig } from "../editor/text-edit-mode/text-edit-gate";
+import type { HtmlTagChoice } from "../lib/html-tag";
 import { mergePropsWithDefaults } from "../lib/merge-props";
 import type { LinkProps } from "../fields/link/types";
 import { PuckRender, renderComponentConfigs } from "../render-config";
+import { AccordionCoordinator } from "../utils/accordion-coordinator";
 import type { PuckStyles } from "../utils/style-tree";
 
 const PUBLIC_PUCK: PuckContext = {
@@ -141,25 +168,48 @@ function renderContainer(
   );
 }
 
-function resolvedFields(htmlTag?: unknown) {
-  const resolveFields = editorComponentConfigs.Container?.resolveFields;
+function setSelectedContainer(props: Record<string, unknown>) {
+  puckMock.state.selectedItem = {
+    type: "Container",
+    props: {
+      id: "container",
+      items: [],
+      ...props,
+    },
+  };
+}
 
-  if (!resolveFields) throw new Error("Container has no resolveFields");
+async function mountContainerStyles(htmlTag?: HtmlTagChoice) {
+  const layout = htmlTag ? { htmlTag } : {};
+  const styles: PuckStyles = { base: { layout } };
+  setSelectedContainer({ styles, link: undefined });
 
-  const layout = htmlTag === undefined ? {} : { htmlTag };
+  const field = editorComponentConfigs.Container?.fields?.styles as Field;
+  const FieldComponent = (field as CustomField<PuckStyles>).render as unknown as
+    ComponentType<Record<string, unknown>>;
 
-  // Puck's documented field-resolution hook decides which fields the
-  // properties panel mounts for a block, so this is the panel seam.
-  return resolveFields(
-    {
-      props: {
-        id: "container",
-        items: [],
-        styles: { base: { layout } },
-      },
-    } as never,
-    {} as never,
-  ) as Record<string, Field>;
+  const host = await mount(
+    <AccordionCoordinator>
+      <FieldComponent
+        field={field}
+        name="styles"
+        id="styles"
+        value={styles}
+        onChange={vi.fn()}
+      />
+    </AccordionCoordinator>,
+  );
+
+  const trigger = host.querySelector<HTMLButtonElement>(
+    '[data-accordion-field="layout"]',
+  );
+  if (!trigger) throw new Error("Layout accordion trigger is missing");
+
+  act(() => {
+    trigger.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+
+  return host;
 }
 
 const LEGACY_COMPOSITION = {
@@ -274,38 +324,44 @@ async function mount(node: React.ReactNode) {
   return container;
 }
 
-describe("Container link field", () => {
-  it("is offered only while the HTML tag is the anchor", () => {
-    expect(resolvedFields("a")).toHaveProperty("link");
-    expect(resolvedFields("a").link).toBe(ContainerLinkField);
+describe("Container link editor", () => {
+  it("is not a top-level panel field and has no Link accordion", () => {
+    const fields = editorComponentConfigs.Container?.fields ?? {};
 
-    for (const htmlTag of [undefined, "default", "div", "section", "nav", "marquee", 7]) {
-      const fields = resolvedFields(htmlTag);
+    expect(fields).not.toHaveProperty("link");
+    expect(fields).not.toHaveProperty("nestedLinkWarning");
+    expect(Object.keys(fields)).toEqual(["styles", "items", "animation"]);
+  });
 
-      expect(fields, `tag ${String(htmlTag)} must not offer the link`).not.toHaveProperty(
-        "link",
-      );
-      expect(fields).toHaveProperty("styles");
-      expect(fields).toHaveProperty("animation");
-    }
+  it("renders the link fields inline under HTML tag only while the tag is a", async () => {
+    const anchorHost = await mountContainerStyles("a");
+    const htmlTag = anchorHost.querySelector<HTMLElement>("#htmlTag");
+    const linkType = anchorHost.querySelector<HTMLElement>("#type");
+    const url = anchorHost.querySelector<HTMLElement>("#url");
+
+    expect(htmlTag).not.toBeNull();
+    expect(linkType).not.toBeNull();
+    expect(url).not.toBeNull();
+    expect(anchorHost.querySelector('[data-accordion-field="link"]')).toBeNull();
+    expect(
+      htmlTag!.compareDocumentPosition(linkType!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(anchorHost.querySelector('[id="label"]')).toBeNull();
+    expect(anchorHost.textContent).not.toContain("Label");
+
+    const sectionHost = await mountContainerStyles("section");
+    expect(sectionHost.querySelector("#htmlTag")).not.toBeNull();
+    expect(sectionHost.querySelector("#type")).toBeNull();
+    expect(sectionHost.querySelector("#url")).toBeNull();
   });
 
   it("offers the shared Smart link control without its label field", async () => {
-    const field = ContainerLinkField as CustomField<LinkProps | undefined>;
+    setSelectedContainer({
+      styles: { base: { layout: { htmlTag: "a" } } },
+    });
 
-    function Harness() {
-      const [value, setValue] = useState<LinkProps | undefined>(undefined);
-
-      return field.render({
-        field,
-        name: "link",
-        id: "link",
-        value,
-        onChange: (next) => setValue(next as LinkProps | undefined),
-      });
-    }
-
-    const host = await mount(<Harness />);
+    const host = await mount(<ContainerLinkEditor />);
 
     expect(host.querySelector('[id="type"]')).not.toBeNull();
     expect(host.querySelector('[id="url"]')).not.toBeNull();
@@ -315,26 +371,13 @@ describe("Container link field", () => {
   });
 
   it("stores the target as a sparse top-level Smart link without a label", async () => {
-    const field = ContainerLinkField as CustomField<LinkProps | undefined>;
-    const onChange = vi.fn();
+    setSelectedContainer({
+      styles: { base: { layout: { htmlTag: "a" } } },
+      items: [],
+    });
+    puckMock.state.dispatch.mockClear();
 
-    function Harness() {
-      const [value, setValue] = useState<LinkProps | undefined>(undefined);
-
-      return field.render({
-        field,
-        name: "link",
-        id: "link",
-        value,
-        onChange: (next) => {
-          const link = next as LinkProps | undefined;
-          setValue(link);
-          onChange(link);
-        },
-      });
-    }
-
-    const host = await mount(<Harness />);
+    const host = await mount(<ContainerLinkEditor />);
     const input = host.querySelector<HTMLInputElement>('[id="url"]')!;
     const setValue = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -346,10 +389,27 @@ describe("Container link field", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
 
-    expect(onChange.mock.calls.at(-1)?.[0]).toEqual({
-      type: "external",
-      url: "https://example.com/",
+    expect(puckMock.state.dispatch).toHaveBeenCalledWith({
+      type: "replace",
+      destinationIndex: 0,
+      destinationZone: "root:default-zone",
+      data: expect.objectContaining({
+        props: expect.objectContaining({
+          link: { type: "external", url: "https://example.com/" },
+        }),
+      }),
     });
+  });
+
+  it("renders nothing when the selected Container is not an anchor", async () => {
+    setSelectedContainer({
+      styles: { base: { layout: { htmlTag: "section" } } },
+    });
+
+    const host = await mount(<ContainerLinkEditor />);
+
+    expect(host.querySelector("#type")).toBeNull();
+    expect(host.children).toHaveLength(0);
   });
 });
 

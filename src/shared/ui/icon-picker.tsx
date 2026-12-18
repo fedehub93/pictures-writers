@@ -6,8 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/shared/ui/popover";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { cn } from "@/shared/lib/utils";
-import { LucideProps, LucideIcon } from 'lucide-react';
-import { DynamicIcon, dynamicIconImports, IconName } from 'lucide-react/dynamic';
+import { Icon as LucideIconBase, LucideProps, LucideIcon, LucideIconData } from 'lucide-react';
+import { dynamicIconImports, IconName } from 'lucide-react/dynamic';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/shared/ui/tooltip";
 import { iconsData } from "./icons-data";
 import { useVirtualizer, VirtualItem } from '@tanstack/react-virtual';
@@ -434,7 +434,42 @@ const Icon = React.forwardRef<
   React.ComponentRef<LucideIcon>,
   IconProps
 >(({ name, ...props }, ref) => {
-  return <DynamicIcon name={name} {...props} ref={ref} />;
+  const [loaded, setLoaded] = useState<{
+    name: IconName;
+    data: LucideIconData;
+  }>();
+
+  useEffect(() => {
+    let ignore = false;
+    const loader = dynamicIconImports[name];
+
+    if (!loader) return;
+
+    loader()
+      .then((module) => {
+        if (!ignore) {
+          setLoaded({ name, data: module.__iconData });
+        }
+      })
+      .catch((error) => {
+        console.error(error);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [name]);
+
+  // Keep a real <svg> root on the first render, before the glyph chunk
+  // resolves: Puck captures the editor portal container from that root once on
+  // mount, and a block that renders null leaves the overlay outside the canvas.
+  return (
+    <LucideIconBase
+      ref={ref}
+      {...props}
+      icon={loaded?.name === name ? loaded.data : { name, node: [] }}
+    />
+  );
 });
 Icon.displayName = "Icon";
 

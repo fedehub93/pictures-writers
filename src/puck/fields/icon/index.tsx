@@ -7,6 +7,8 @@ import { IconView } from "./ui/view/icon-view";
 
 export interface IconProps {
   name?: IconName;
+  /** Lucide stroke width; absent keeps the block's existing default. */
+  strokeWidth?: number;
 }
 
 export const IconField = withAccordionField(

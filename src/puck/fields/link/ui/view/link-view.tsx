@@ -62,6 +62,8 @@ interface LinkViewProps {
    * must stay unique inside the properties panel.
    */
   idPrefix?: string;
+  /** Optional spacing overrides when the link editor is embedded in a group. */
+  className?: string;
 }
 
 export const LinkView = ({
@@ -70,6 +72,7 @@ export const LinkView = ({
   showLabel = true,
   defaultLabel,
   idPrefix = "",
+  className,
 }: LinkViewProps) => {
   const trpc = useTRPC();
   const [search, setSearch] = useDebounceValue("", 300);
@@ -156,7 +159,7 @@ export const LinkView = ({
   };
 
   return (
-    <div className="grid grid-cols-1 gap-y-4 p-1">
+    <div className={cn("grid grid-cols-1 gap-y-4 p-1", className)}>
       <div className="flex flex-col gap-y-1">
         <PropHeader
           name={fieldId("type")}

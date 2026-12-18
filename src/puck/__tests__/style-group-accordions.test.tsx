@@ -4,6 +4,7 @@ import { act, type ComponentType, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { AnimationField } from "../fields/animation";
 import { decorationGroupField } from "../fields/decoration";
 import { displayOnlyLayoutGroupField } from "../fields/layout";
 import { sizeGroupField } from "../fields/size";
@@ -11,6 +12,7 @@ import { spacingGroupField } from "../fields/spacing";
 import { createStylesField } from "../fields/styles";
 import { typographyGroupField } from "../fields/typography";
 import { RootEditor } from "../root";
+import { AccordionCoordinator } from "../utils/accordion-coordinator";
 import { withContentField } from "../utils/with-content-field";
 import type { PuckStyles } from "../utils/style-tree";
 
@@ -60,6 +62,7 @@ function mount(
   options: {
     value?: PuckStyles;
     id?: string;
+    panelKey?: string;
     extra?: (field: Field) => ReactNode;
   } = {},
 ) {
@@ -69,9 +72,12 @@ function mount(
   root = createRoot(container);
 
   const FieldComponent = fieldComponent(field);
-  const renderPanel = (id = options.id ?? "styles") =>
+  const renderPanel = (
+    id = options.id ?? "styles",
+    panelKey = options.panelKey ?? "block",
+  ) =>
     root!.render(
-      <>
+      <AccordionCoordinator panelKey={panelKey}>
         <FieldComponent
           field={field}
           name="styles"
@@ -80,7 +86,7 @@ function mount(
           onChange={vi.fn()}
         />
         {options.extra?.(field)}
-      </>,
+      </AccordionCoordinator>,
     );
 
   act(() => {
@@ -88,9 +94,9 @@ function mount(
   });
 
   return {
-    rerender: (id: string) =>
+    rerender: (id: string, panelKey?: string) =>
       act(() => {
-        renderPanel(id);
+        renderPanel(id, panelKey);
       }),
   };
 }
@@ -121,6 +127,26 @@ function click(label: string) {
       new MouseEvent("click", { bubbles: true, cancelable: true }),
     );
   });
+}
+
+function triggerByField(accordionValue: string) {
+  const trigger = container!.querySelector<HTMLButtonElement>(
+    `[data-accordion-field="${accordionValue}"]`,
+  );
+  if (!trigger) throw new Error(`No accordion field "${accordionValue}"`);
+  return trigger;
+}
+
+function clickField(accordionValue: string) {
+  act(() => {
+    triggerByField(accordionValue).dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true }),
+    );
+  });
+}
+
+function isFieldOpen(accordionValue: string) {
+  return triggerByField(accordionValue).getAttribute("aria-expanded") === "true";
 }
 
 function expectOpenState(states: Record<string, boolean>) {
@@ -211,32 +237,82 @@ describe("exclusive style-group accordions", () => {
     });
   });
 
-  it("keeps the content accordion independent from the style groups", () => {
+  it("keeps at most one accordion open across the whole panel", () => {
     mountWithContent();
 
     click("Size");
-    expectOpenState({ Size: true, [CONTENT_LABEL]: true });
-
-    click(CONTENT_LABEL);
     expectOpenState({ Size: true, [CONTENT_LABEL]: false });
 
     click(CONTENT_LABEL);
-    expectOpenState({ Size: true, [CONTENT_LABEL]: true });
+    expectOpenState({ Size: false, [CONTENT_LABEL]: true });
+
+    click(CONTENT_LABEL);
+    expectOpenState({ Size: false, [CONTENT_LABEL]: false });
 
     click("Size");
     click("Decoration");
-    expectOpenState({ Size: false, Decoration: true, [CONTENT_LABEL]: true });
+    expectOpenState({
+      Layout: false,
+      Size: false,
+      Spacing: false,
+      Typography: false,
+      Decoration: true,
+      [CONTENT_LABEL]: false,
+    });
 
-    expect(container!.querySelector('[data-testid="content-body"]')).not.toBeNull();
+    expect(container!.querySelector('[data-testid="content-body"]')).toBeNull();
+  });
+
+  it("excludes the content accordion and Animations from each other", () => {
+    const content = contentField();
+    const animation = AnimationField as unknown as Field;
+    const ContentComponent = fieldComponent(content);
+    const AnimationComponent = fieldComponent(animation);
+
+    mount(fullStylesField(), {
+      extra: () => (
+        <>
+          <ContentComponent
+            field={content}
+            name="content"
+            id="content"
+            value={{}}
+            onChange={vi.fn()}
+          />
+          <AnimationComponent
+            field={animation}
+            name="animation"
+            id="animation"
+            value={undefined}
+            onChange={vi.fn()}
+          />
+        </>
+      ),
+    });
+
+    expect(isFieldOpen("animations")).toBe(false);
+    expectOpenState({ [CONTENT_LABEL]: true });
+
+    clickField("animations");
+    expect(isFieldOpen("animations")).toBe(true);
+    expectOpenState({ [CONTENT_LABEL]: false });
+
+    click(CONTENT_LABEL);
+    expect(isFieldOpen("animations")).toBe(false);
+    expectOpenState({ [CONTENT_LABEL]: true });
+
+    click("Size");
+    expect(isFieldOpen("animations")).toBe(false);
+    expectOpenState({ Size: true, [CONTENT_LABEL]: false });
   });
 
   it("starts closed again after the selected block or root changes", () => {
     const { rerender } = mountWithContent();
 
     click("Size");
-    expectOpenState({ Size: true });
+    expectOpenState({ Size: true, [CONTENT_LABEL]: false });
 
-    rerender("styles_other-block");
+    rerender("styles_other-block", "other-block");
     expectOpenState({
       Layout: false,
       Size: false,
