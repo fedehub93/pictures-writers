@@ -106,13 +106,20 @@ Puck's editor wrapper. The public `<Render>` now installs a public-only `richtex
 (`src/puck/fields/rich-text/public-render.tsx`) that parses and serializes the stored value through
 the shared rich-text schema and hands the clean HTML to the block root. `Text` publishes its
 paragraphs directly under its `<div>`, with no `_RichTextEditor_` CSS-module wrapper, no `.rich-text`
-wrapper and no `contenteditable`; the shared stylesheet carries the paragraph rhythm, empty-paragraph
-and whitespace behaviour on `.puck-rich-text` so the published text matches the canvas spacing. The
-editor canvas keeps the overlay portal, `.ProseMirror`, `.rich-text` and the wrapper because
+wrapper and no `contenteditable`. `Heading` publishes only phrasing content inside its `<hN>`:
+paragraphs are flattened to inline content and later paragraphs are separated by `<br>`, so the
+default `<p>Heading</p>` becomes `<h2>Heading</h2>` and two paragraphs become
+`<h2>First<br>Second</h2>`. Marks, allow-listed inline links and highlights are preserved and empty
+content publishes an empty root with no wrapper or placeholder in both blocks. The shared stylesheet
+carries the paragraph rhythm, empty-paragraph and whitespace behaviour on `.puck-rich-text` so the
+published text matches the canvas spacing.
+
+The editor canvas keeps the overlay portal, `.ProseMirror`, `.rich-text` and the wrapper because
 selection, text editing mode and the formatting toolbar still depend on them, so the canvas and the
-page intentionally differ in that wrapper only.
+page intentionally differ in that wrapper only. Published Heading and Text markup is clean and
+public-only; the old trade-off of paying for inline editing with editor wrappers on the published
+page is retired.
 
 The server and client both resolve the value through the same schema before rendering, so no raw
-stored-HTML path remains and hydration matches the server markup. Heading's phrasing-content output
-is the follow-up that extends the same transform; until then Heading still renders through Puck's
-static rich-text shell.
+stored-HTML path remains and hydration matches the server markup. The stored Heading document still
+keeps its paragraphs; they are flattened only at public render time, so no migration is needed.

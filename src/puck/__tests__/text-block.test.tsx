@@ -258,7 +258,7 @@ describe("public Text rich-text renderer", () => {
     expect(hydratedMarkup).toBe(serverMarkup);
   });
 
-  it("leaves Heading on Puck's static rich-text shell until the Heading ticket", () => {
+  it("publishes Heading through the clean public rich-text renderer", () => {
     const html = renderToStaticMarkup(
       <PuckRender
         initialData={publicDocument({
@@ -269,9 +269,10 @@ describe("public Text rich-text renderer", () => {
       />,
     );
 
-    expect(html).toContain("<h2 ");
-    expect(html).toContain('<div class="_RichTextEditor_5wzos_1">');
-    expect(html).toContain('<div class="rich-text"><p>Heading</p></div>');
+    expect(html).toContain(">Heading</h2>");
+    expect(html).not.toContain("RichTextEditor");
+    expect(html).not.toContain('class="rich-text"');
+    expect(html).not.toContain("<p>");
   });
 });
 

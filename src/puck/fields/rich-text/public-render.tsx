@@ -13,16 +13,6 @@ import { createPublicRichTextHtml } from "@/puck/lib/public-rich-text";
 import { richTextDescriptors } from "./presets";
 
 /**
- * The CSS-module class name Puck 0.24.2 gives its static rich-text shell.
- *
- * Heading still uses Puck's current renderer between this ticket and the
- * Heading phrasing-content ticket. The class is reproduced here so that a
- * published Heading keeps exactly the wrapper it shipped with; it goes away
- * with the Heading branch.
- */
-const PUCK_RICH_TEXT_SHELL_CLASS = "_RichTextEditor_5wzos_1";
-
-/**
  * Build the same Tiptap schema the editor and Puck's built-in renderer use:
  * Puck's base rich-text options (mirrored through StarterKit) followed by the
  * descriptor's shared extensions. The editor-only editor plugins in StarterKit
@@ -101,13 +91,56 @@ function normalizeRichText(
 }
 
 /**
+ * A Heading only accepts phrasing content, while the stored document is a
+ * sequence of paragraphs. Flatten every paragraph's inline nodes into one
+ * paragraph, with a hard break between consecutive paragraphs, so the shared
+ * schema serializes tags, marks, links and highlights exactly as it does for
+ * Text.
+ */
+function serializeHeadingRichText(
+  doc: JSONContent,
+  extensions: ReturnType<typeof extensionsFor>,
+): string {
+  const inline: JSONContent[] = [];
+  let paragraphCount = 0;
+
+  for (const node of doc.content ?? []) {
+    if (node.type !== "paragraph") {
+      continue;
+    }
+
+    if (paragraphCount > 0) {
+      inline.push({ type: "hardBreak" });
+    }
+
+    paragraphCount += 1;
+    inline.push(...(node.content ?? []));
+  }
+
+  if (inline.length === 0) {
+    return "";
+  }
+
+  const html = generateHTML(
+    {
+      type: "doc",
+      content: [{ type: "paragraph", content: inline }],
+    },
+    extensions,
+  );
+
+  return html.startsWith("<p>") && html.endsWith("</p>")
+    ? html.slice(3, -4)
+    : html;
+}
+
+/**
  * The public-only rich-text field transform installed on Puck's `<Render>`.
  *
  * It replaces Puck's lazy static shell (whose SSR fallback injects the stored
  * HTML raw) with a schema-normalised serialization computed synchronously on
  * both the server and the client. Text hands the clean paragraphs to its root;
- * Heading keeps Puck's current wrapper until the Heading phrasing-content
- * ticket adds its branch here.
+ * Heading hands phrasing-only inline content to the heading element.
  */
 export function renderPublicRichText({
   value,
@@ -120,19 +153,14 @@ export function renderPublicRichText({
 
   try {
     const normalized = normalizeRichText(value as StoredRichText, extensions);
-    html = generateHTML(normalized, extensions);
+    html =
+      richtextField === richTextDescriptors.heading
+        ? serializeHeadingRichText(normalized, extensions)
+        : generateHTML(normalized, extensions);
   } catch {
     // Malformed stored content must not take the published page down. Fall
     // back to empty rich text; the schema never lets raw stored markup through.
   }
 
-  if (richtextField === richTextDescriptors.text) {
-    return createPublicRichTextHtml(html);
-  }
-
-  return (
-    <div className={PUCK_RICH_TEXT_SHELL_CLASS}>
-      <div className="rich-text" dangerouslySetInnerHTML={{ __html: html }} />
-    </div>
-  );
+  return createPublicRichTextHtml(html);
 }
