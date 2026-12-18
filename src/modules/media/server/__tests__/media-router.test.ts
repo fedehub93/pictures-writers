@@ -505,6 +505,94 @@ describe("mediaRouter", () => {
     it("rejects a page size above the limit", async () => {
       await expect(caller.getMany({ pageSize: 101 })).rejects.toThrow();
     });
+
+    it("filters by Media type before paging and counts only matching rows", async () => {
+      const marker = `Type filter ${randomUUID()}`;
+      const imageIds: string[] = [];
+      for (const tail of ["delta", "alpha", "charlie"]) {
+        const image = await createMedia({
+          name: `${marker} ${tail}`,
+          type: MediaType.IMAGE,
+        });
+        imageIds.push(image.id);
+      }
+      const videoIds: string[] = [];
+      for (const tail of ["bravo", "echo"]) {
+        const video = await createMedia({
+          name: `${marker} ${tail}`,
+          type: MediaType.VIDEO,
+        });
+        videoIds.push(video.id);
+      }
+
+      const unfiltered = await caller.getMany({
+        search: marker,
+        pageSize: 2,
+      });
+      expect(unfiltered.total).toBe(5);
+      expect(unfiltered.totalPages).toBe(3);
+      expect(unfiltered.items).toHaveLength(2);
+
+      const first = await caller.getMany({
+        search: marker,
+        type: MediaType.IMAGE,
+        pageSize: 2,
+      });
+      expect(first.total).toBe(3);
+      expect(first.totalPages).toBe(2);
+      expect(first.items).toHaveLength(2);
+      expect(first.items.every((item) => item.type === MediaType.IMAGE)).toBe(
+        true,
+      );
+
+      const second = await caller.getMany({
+        search: marker,
+        type: MediaType.IMAGE,
+        pageSize: 2,
+        page: 2,
+      });
+      expect(second.total).toBe(3);
+      expect(second.totalPages).toBe(2);
+      expect(second.items).toHaveLength(1);
+      expect(second.items[0]?.type).toBe(MediaType.IMAGE);
+
+      const pagedIds = [...first.items, ...second.items].map((item) => item.id);
+      expect(new Set(pagedIds)).toEqual(new Set(imageIds));
+      expect(pagedIds.some((id) => videoIds.includes(id))).toBe(false);
+    });
+
+    it("applies the Media type filter to the name order too", async () => {
+      const marker = `Type name ${randomUUID()}`;
+      const zebra = await createMedia({
+        name: `${marker} Zebra`,
+        type: MediaType.IMAGE,
+      });
+      const apple = await createMedia({
+        name: `${marker} apple`,
+        type: MediaType.IMAGE,
+      });
+      await createMedia({
+        name: `${marker} Banana`,
+        type: MediaType.FILE,
+      });
+
+      const result = await caller.getMany({
+        search: marker,
+        type: MediaType.IMAGE,
+        sort: "name",
+        pageSize: 10,
+      });
+
+      expect(result.total).toBe(2);
+      expect(result.totalPages).toBe(1);
+      expect(result.items.map((item) => item.id)).toEqual([apple.id, zebra.id]);
+    });
+
+    it("rejects an unknown Media type filter", async () => {
+      await expect(
+        caller.getMany({ type: "NOT_A_TYPE" as never }),
+      ).rejects.toThrow();
+    });
   });
 
   describe("getMeta", () => {

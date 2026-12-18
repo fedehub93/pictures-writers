@@ -195,7 +195,21 @@ link opens the same list; each parameter is cleared when it holds its default.
 `recent` stays in the server enum because the Media picker and the Recent box read it as the
 flat, newest-first active list. An old `?view=recent` URL is normalized to My Drive on the client
 so it lands on the active view with the Recent preview showing; it does not render an error or an
-empty page.
+empty page. `media.getMany` also accepts an optional `type` filter validated against the Media
+type enum; it is applied before paging and counting, so the shared picker restricted to images
+receives full image pages and image-only totals, while callers that omit it keep the unfiltered
+list. The shared Media picker takes that optional image restriction through its modal data, so
+the Image block's picker lists only images while callers that omit it keep their current listing.
+
+The picker also uploads directly inside its dialog. An **Upload image** button opens a native
+chooser that accepts `image/*`, and dropping an image file over the dialog uploads it the same
+way. The upload control is shown only with the media-create permission and disabled while an
+upload is in flight; the picker posts to `POST /api/media` with the file's name as the default
+name, no alt text and the My Drive root, and invalidates the library queries on success. A
+successful upload passes the returned Media to the picker's callback and closes the dialog; a
+duplicate conflict selects the existing Media from the response the same way, while any other
+error keeps the dialog open with the server's message and allows a retry. The full Create Media
+modal remains the Media library's upload form and is not opened from inside the picker.
 
 Media change folders through `media.moveMedia`, which takes one or many ids and a target
 `folderId` (null is the My Drive root). The target is checked before anything is written, and every

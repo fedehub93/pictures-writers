@@ -12,6 +12,7 @@ import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
 import type { ImageBlockProps } from "./types";
+import { getImageSizes } from "./image-sizes";
 import { ImageBlockUi } from "./ui/image";
 
 /**
@@ -45,6 +46,7 @@ export const renderImageBlock: PuckComponent<ImageBlockProps> = ({
       })}
       animationClassName={getAnimationClassName(animation)}
       cssId={getLayoutCssId(layout)}
+      sizes={getImageSizes(size)}
       editing={puck?.isEditing}
       dragRef={puck?.dragRef}
     />

@@ -9,8 +9,8 @@ import { Button } from "@/shared/ui/button";
 import { useModal } from "@/app/(admin)/_hooks/use-modal-store";
 
 /**
- * The library's upload action. The picker renders the same component, so the
- * two surfaces cannot drift — including their create-permission gate.
+ * The library's upload action. It opens the full Create Media modal, which
+ * remains the library's upload form; the picker uploads directly instead.
  */
 export const MediaCreateAction = ({
   className,

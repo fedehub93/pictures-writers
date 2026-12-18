@@ -1,5 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 
+import type { MediaType } from "@/generated/prisma";
+
 import { useTRPC, useTRPCClient } from "@/trpc/client";
 
 import { DEFAULT_PAGE, MEDIA_PICKER_PAGE_SIZE } from "../constants";
@@ -8,6 +10,8 @@ import { nextMediaPage } from "../lib/media-list";
 interface UseMediaInfiniteQueryProps {
   search: string;
   enabled: boolean;
+  /** Narrows the list to one Media type before paging. */
+  type?: MediaType;
 }
 
 /**
@@ -24,6 +28,7 @@ interface UseMediaInfiniteQueryProps {
 export const useMediaInfiniteQuery = ({
   search,
   enabled,
+  type,
 }: UseMediaInfiniteQueryProps) => {
   const trpc = useTRPC();
   const trpcClient = useTRPCClient();
@@ -32,6 +37,7 @@ export const useMediaInfiniteQuery = ({
     pageSize: MEDIA_PICKER_PAGE_SIZE,
     search,
     view: "recent" as const,
+    ...(type !== undefined ? { type } : {}),
   };
 
   return useInfiniteQuery({

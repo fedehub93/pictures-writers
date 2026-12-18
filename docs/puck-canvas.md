@@ -182,8 +182,8 @@ never writes it to the document. On the page the empty container has zero height
 ## Verify in a browser
 
 A happy-dom test that does not reproduce Puck's listener passes on broken code — the first
-canvas-link fix shipped that way. `mimicPuckSelection` in `canvas-link-inert.test.tsx`
-reproduces the listener for the unit tests; a real browser run is still what settles a canvas
+canvas-link fix shipped that way. `mimicPuckSelection` in
+`src/puck/__tests__/helpers/puck-selection.ts` reproduces the listener for the unit tests; a real browser run is still what settles a canvas
 change:
 
 ```
