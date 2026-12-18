@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Icon } from "@/shared/ui/icon-picker";
+import { IconGlyph } from "../blocks/Icon/ui/icon-glyph";
 
 /**
  * The Icon block is the editor's selection root, and Puck captures the portal
@@ -35,7 +35,7 @@ async function waitForGlyph(host: HTMLElement) {
   }
 }
 
-describe("the shared Icon root", () => {
+describe("the Icon block root", () => {
   it("renders an svg on the first commit and keeps the ref on it while the glyph loads", async () => {
     const ref = vi.fn();
     container = document.createElement("div");
@@ -44,7 +44,7 @@ describe("the shared Icon root", () => {
 
     act(() => {
       root!.render(
-        <Icon ref={ref} name="star" className="puck-dim puck-typo" />,
+        <IconGlyph ref={ref} name="star" className="puck-dim puck-typo" />,
       );
     });
 

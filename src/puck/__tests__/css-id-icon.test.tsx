@@ -4,12 +4,12 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * Lucide's `DynamicIcon` loads lazily, so static markup would have no root to
- * assert on. The Icon block only forwards props to this primitive; a plain
- * `svg` keeps the assertion on the element the block owns.
+ * The glyph loads lazily, so static markup would only have the empty svg
+ * shell. The Icon block only forwards props to this primitive; a plain `svg`
+ * keeps the assertion on the element the block owns.
  */
-vi.mock("@/shared/ui/icon-picker", () => ({
-  Icon: ({
+vi.mock("@/puck/blocks/Icon/ui/icon-glyph", () => ({
+  IconGlyph: ({
     name: _name,
     ...props
   }: { name?: string } & React.SVGProps<SVGSVGElement>) => <svg {...props} />,

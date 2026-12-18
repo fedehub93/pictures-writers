@@ -4,11 +4,11 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 /**
- * The Icon block's real glyph is a lazy DynamicIcon, so a plain `svg` keeps
- * the assertion on the single element the block owns.
+ * The Icon block's real glyph loads lazily, so a plain `svg` keeps the
+ * assertion on the single element the block owns.
  */
-vi.mock("@/shared/ui/icon-picker", () => ({
-  Icon: ({
+vi.mock("@/puck/blocks/Icon/ui/icon-glyph", () => ({
+  IconGlyph: ({
     name: _name,
     ...props
   }: { name?: string } & React.SVGProps<SVGSVGElement>) => <svg {...props} />,
@@ -73,6 +73,15 @@ describe("the Icon block's animation class", () => {
       }),
     );
     expect(authored).toContain('stroke-width="1.5"');
+
+    const clamped = renderToStaticMarkup(
+      renderIconBlock({
+        id: "icon",
+        icon: { name: "star", strokeWidth: 8 },
+        puck: PUCK,
+      }),
+    );
+    expect(clamped).toContain('stroke-width="4"');
 
     const fallback = renderToStaticMarkup(
       renderIconBlock({

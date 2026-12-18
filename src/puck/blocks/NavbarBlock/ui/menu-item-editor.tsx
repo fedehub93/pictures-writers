@@ -23,6 +23,7 @@ import { IconView } from "@/puck/fields/icon/ui/view/icon-view";
 import { LinkView } from "@/puck/fields/link/ui/view/link-view";
 import { normalizeLinkProps, type LinkProps } from "@/puck/fields/link/types";
 
+import { NAVBAR_ICON_DEFAULT_STROKE_WIDTH } from "../defaults";
 import { createColumnChild } from "../lib/menu";
 import type {
   NavItem,
@@ -191,7 +192,11 @@ const MenuIconEditor = ({
 }) => (
   <div className="flex flex-col gap-1">
     <span className="text-xs text-muted-foreground">Icon</span>
-    <IconView state={value} onUpdate={onChange} defaultStrokeWidth={1} />
+    <IconView
+      state={value}
+      onUpdate={onChange}
+      defaultStrokeWidth={NAVBAR_ICON_DEFAULT_STROKE_WIDTH}
+    />
   </div>
 );
 

@@ -26,6 +26,7 @@ vi.mock("@puckeditor/core", async (importOriginal) => {
     ...actual,
     createUsePuck: () => (selector: (state: unknown) => unknown) =>
       selector(warningPuckMock.state),
+    useGetPuck: () => () => warningPuckMock.state,
   };
 });
 

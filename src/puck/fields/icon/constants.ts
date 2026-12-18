@@ -23,6 +23,19 @@ export function clampIconStrokeWidth(
   );
 }
 
+/**
+ * Authored stroke width for the render paths: an unset value stays unset so
+ * existing content keeps its current markup and default, while an authored
+ * value is clamped to the same bounds the panel shows.
+ */
+export function resolveIconStrokeWidth(
+  value: unknown,
+): number | undefined {
+  if (value === undefined) return undefined;
+
+  return clampIconStrokeWidth(value);
+}
+
 export function formatIconStrokeWidth(value: number): string {
   return Number(value.toFixed(2)).toString();
 }

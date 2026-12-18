@@ -28,6 +28,7 @@ vi.mock("@puckeditor/core", async (importOriginal) => {
     ...actual,
     createUsePuck: () => (selector: (state: unknown) => unknown) =>
       selector(puckMock.state),
+    useGetPuck: () => () => puckMock.state,
   };
 });
 
@@ -74,12 +75,12 @@ vi.mock("next/link", () => ({
 }));
 
 /**
- * Lucide's `DynamicIcon` loads lazily, so static markup would keep no icon
- * element. The stub keeps the attributes the Icon block hands its root: the
- * classes, style variables and selection ref.
+ * The Icon block glyph loads lazily, so static markup would keep no glyph
+ * nodes. The stub keeps the attributes the block hands its root: the classes,
+ * style variables and selection ref.
  */
-vi.mock("@/shared/ui/icon-picker", () => ({
-  Icon: ({
+vi.mock("@/puck/blocks/Icon/ui/icon-glyph", () => ({
+  IconGlyph: ({
     name,
     ...props
   }: { name?: string } & React.SVGProps<SVGSVGElement>) => (

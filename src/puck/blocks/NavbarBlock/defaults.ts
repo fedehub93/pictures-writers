@@ -45,3 +45,6 @@ export const NAVBAR_BLOCK_DEFAULT_CONTENT = {
     },
   ],
 } satisfies NavbarBlockContent;
+
+/** Stroke width Navbar menu icons use when the author has not set one. */
+export const NAVBAR_ICON_DEFAULT_STROKE_WIDTH = 1;
