@@ -1,5 +1,12 @@
 import type { SlotComponent } from "@puckeditor/core";
 
+import { InlineSmartLink } from "@/puck/fields/link/ui/inline-link";
+import {
+  getLinkHref,
+  type LegacyLinkProps,
+  type LinkProps,
+} from "@/puck/fields/link/types";
+import { DEFAULT_HTML_TAG, type HtmlTag } from "@/puck/lib/html-tag";
 import type { BlockDragRef } from "@/puck/types";
 import { cn } from "@/shared/lib/utils";
 
@@ -14,6 +21,20 @@ export type SlotSurfaceProps = {
   animationClassName?: string;
   /** The block's CSS ID, if the author set one. */
   cssId?: string;
+  /**
+   * The element the slot surface resolves to. Puck's slot forwards `as` to the
+   * element it renders, so the root tag changes without adding a wrapper and
+   * the drag/selection ref stays on the same element.
+   */
+  rootTag?: HtmlTag;
+  /**
+   * The Container's whole-block destination. Only used when `rootTag` is `a`
+   * and the link resolves to an href; the slot root then renders through the
+   * shared Smart link anchor instead of a plain element.
+   */
+  link?: LinkProps | LegacyLinkProps;
+  /** Editor-only: the anchor root cancels navigation while the canvas is open. */
+  editing?: boolean;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */
   dragRef?: BlockDragRef;
 };
@@ -32,6 +53,11 @@ export type SlotSurfaceProps = {
  * Puck documents `inline` for rich-text nodes, so an upgrade has to be checked
  * against the narrow behaviour relied on here — skip the wrapper, hand over
  * `dragRef`, and keep forwarding a `ref` from the slot to its element.
+ *
+ * An anchor root reuses `InlineSmartLink` as the slot's `as` element: it stays
+ * the same single element carrying every class, style variable, CSS ID,
+ * animation and the drag ref, and the resolved link supplies the anchor
+ * attributes. A missing or unresolved link falls back to the native `div`.
  */
 export const SlotSurface = ({
   Items,
@@ -39,16 +65,42 @@ export const SlotSurface = ({
   layoutClassName,
   animationClassName,
   cssId,
+  rootTag = DEFAULT_HTML_TAG,
+  link,
+  editing,
   dragRef,
-}: SlotSurfaceProps) => (
-  <Items
-    id={cssId}
-    ref={dragRef}
-    className={cn(
-      "puck-layout puck-dim puck-typo puck-deco puck-block-root",
-      layoutClassName,
-      animationClassName,
-    )}
-    style={styleVars}
-  />
-);
+}: SlotSurfaceProps) => {
+  const anchorLink =
+    rootTag === "a" && link && getLinkHref(link) ? link : undefined;
+  const resolvedTag =
+    rootTag === "a" && !anchorLink ? DEFAULT_HTML_TAG : rootTag;
+  const className = cn(
+    "puck-layout puck-dim puck-typo puck-deco puck-block-root",
+    layoutClassName,
+    animationClassName,
+  );
+
+  if (anchorLink) {
+    return (
+      <Items
+        as={InlineSmartLink}
+        link={anchorLink}
+        editing={editing}
+        id={cssId}
+        ref={dragRef}
+        className={className}
+        style={styleVars}
+      />
+    );
+  }
+
+  return (
+    <Items
+      as={resolvedTag}
+      id={cssId}
+      ref={dragRef}
+      className={className}
+      style={styleVars}
+    />
+  );
+};

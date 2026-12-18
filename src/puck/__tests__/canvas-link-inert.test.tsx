@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import type { PuckContext } from "@puckeditor/core";
+import type { PuckContext, SlotComponent } from "@puckeditor/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,8 @@ vi.mock("next/link", () => ({
   default: (props: React.ComponentProps<"a">) => <a {...props} />,
 }));
 
-import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
+import { BLOCK_DEFAULT_PROPS, CONTAINER_DEFAULT_PROPS } from "../blocks/defaults";
+import { renderContainerBlock } from "../blocks/Container/render";
 import { renderCopyrightBlock } from "../blocks/Copyright/render";
 import { renderLinkListBlock } from "../blocks/LinkList/render";
 import { renderNavbarBlock } from "../blocks/NavbarBlock/render";
@@ -315,6 +316,36 @@ function mountPublishedLinkList() {
   );
 }
 
+/**
+ * Stand-in for the Container's slot: the real slot forwards its element props
+ * (including `as`) to the component it renders and draws the slot content as
+ * children. Here the anchor root itself is the assertion.
+ */
+const ContainerSlot = ((props?: {
+  as?: React.ElementType;
+  [key: string]: unknown;
+}) => {
+  const { as: As = "div", ...rest } = props ?? {};
+
+  return <As {...rest} />;
+}) as unknown as SlotComponent;
+
+function mountContainer(editing: boolean) {
+  return mount(
+    renderContainerBlock({
+      ...mergePropsWithDefaults(CONTAINER_DEFAULT_PROPS, {
+        id: "canvas-container",
+        items: ContainerSlot,
+        link: { type: "external", url: "#testimonianze" },
+        styles: {
+          base: { layout: { desktop: { display: "flex" }, htmlTag: "a" } },
+        },
+      }),
+      puck: { ...PUCK, isEditing: editing, dragRef: () => undefined },
+    }),
+  );
+}
+
 /** The element the server renderer produces, mounted without React handlers. */
 function mountStaticMarkup(markup: string) {
   container = document.createElement("div");
@@ -464,6 +495,40 @@ describe("Button block on the published path", () => {
     const host = await mountButton({ ...PUCK, isEditing: false });
     const anchor = host.querySelector("a")!;
 
+    expect(click(anchor).defaultPrevented).toBe(false);
+    expect(click(anchor, { ctrlKey: true }).defaultPrevented).toBe(false);
+    expect(middleClick(anchor).defaultPrevented).toBe(false);
+  });
+});
+
+describe("anchored Container block", () => {
+  it("keeps the anchor markup in the canvas and cancels its clicks", async () => {
+    const host = await mountContainer(true);
+    const anchor = host.querySelector("a")!;
+
+    expect(anchor).not.toBeNull();
+    expect(anchor.getAttribute("href")).toBe("#testimonianze");
+    expect(click(anchor).defaultPrevented).toBe(true);
+    expect(click(anchor, { ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(click(anchor, { metaKey: true }).defaultPrevented).toBe(true);
+    expect(middleClick(anchor).defaultPrevented).toBe(true);
+  });
+
+  it("cancels the click although Puck stops it at the Container root", async () => {
+    const host = await mountContainer(true);
+    const anchor = host.querySelector("a")!;
+
+    // The Container root *is* the anchor, exactly like the Button.
+    mimicPuckSelection(anchor);
+
+    expect(click(anchor).defaultPrevented).toBe(true);
+  });
+
+  it("leaves the published Container link navigating", async () => {
+    const host = await mountContainer(false);
+    const anchor = host.querySelector("a")!;
+
+    expect(anchor.getAttribute("href")).toBe("#testimonianze");
     expect(click(anchor).defaultPrevented).toBe(false);
     expect(click(anchor, { ctrlKey: true }).defaultPrevented).toBe(false);
     expect(middleClick(anchor).defaultPrevented).toBe(false);

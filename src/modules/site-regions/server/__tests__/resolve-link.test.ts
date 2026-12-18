@@ -493,6 +493,56 @@ describe("resolveSmartLinksInPuckData", () => {
     );
   });
 
+  it("resolves a Container's own top-level link prop", async () => {
+    const { root } = await createPage("Pagina del contenitore");
+    const external: LinkProps = {
+      type: "external",
+      url: "https://example.com/",
+      openInNewTab: true,
+    };
+    const pageLink: LinkProps = { type: "page", pageId: root.id };
+
+    const data = {
+      root: {},
+      content: [
+        {
+          type: "Container",
+          props: {
+            id: "linked-container",
+            link: external,
+            items: [
+              {
+                type: "Container",
+                props: {
+                  id: "nested-linked-container",
+                  link: pageLink,
+                  items: [],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    };
+
+    const resolved = await resolveSmartLinksInPuckData(data);
+
+    expect(resolved.content[0]!.props.link).toEqual({
+      label: "https://example.com/",
+      href: "https://example.com/",
+      openInNewTab: true,
+    });
+    expect(
+      resolved.content[0]!.props.items[0]!.props.link,
+    ).toEqual({
+      label: "Pagina del contenitore",
+      href: `/${root.slug}/`,
+      openInNewTab: undefined,
+    });
+    // The stored document keeps its Smart link props.
+    expect(data.content[0]!.props.link).toEqual(external);
+  });
+
   it("resolves links stored in nested array props such as LinkList.content.links", async () => {
     const { root } = await createPage("Pagina del footer");
 

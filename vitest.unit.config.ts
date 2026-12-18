@@ -21,9 +21,9 @@ export default defineConfig({
     environment: "node",
     setupFiles: ["./tests/setup.ts"],
     testTimeout: 30000,
-    // The full suite runs one file at a time because the tests share a single
-    // test database. Nothing in this lane touches the database, so the files
-    // are free to run concurrently.
+    // The full suite gives each worker its own clone of the test database and
+    // shares it across the files of that worker. Nothing in this lane touches
+    // the database, so its files run concurrently without a clone.
     fileParallelism: true,
     exclude: ["node_modules", ".reference/**", ".next/**"],
   },

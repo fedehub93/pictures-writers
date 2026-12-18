@@ -84,8 +84,19 @@ describe("Puck rich text link mark", () => {
     ]);
     expect(isSafeRichTextHref("https://example.com")).toBe(true);
     expect(isSafeRichTextHref("mailto:hello@example.com")).toBe(true);
+    expect(isSafeRichTextHref("tel:+390212345678")).toBe(true);
     expect(isSafeRichTextHref("/blog/")).toBe(true);
+    expect(isSafeRichTextHref("#section")).toBe(true);
     expect(isSafeRichTextHref("ftp://example.com/file")).toBe(false);
+    // Protocol-relative and backslash-spelled network paths are external.
+    expect(isSafeRichTextHref("//evil.example")).toBe(false);
+    expect(isSafeRichTextHref("\\evil.example")).toBe(false);
+    expect(isSafeRichTextHref("\\\\evil.example")).toBe(false);
+    expect(isSafeRichTextHref("/\\evil.example")).toBe(false);
+    // Browsers trim leading C0 controls and resolve these as javascript:.
+    expect(isSafeRichTextHref("\u0001javascript:alert(1)")).toBe(false);
+    expect(isSafeRichTextHref("java\u0001script:alert(1)")).toBe(false);
+    expect(isSafeRichTextHref(" javascript:alert(1)")).toBe(false);
     expect(RichTextLinkMark.options.HTMLAttributes).toEqual({
       target: null,
       rel: null,
@@ -134,18 +145,20 @@ describe("Puck rich text link mark", () => {
     );
   });
 
-  it("keeps target and rel when they were authored", () => {
+  it("keeps target and rel when they were authored and drops a stored class", () => {
     const html = generateHTML(
       linkedParagraph({
         href: "https://example.com/lab",
         target: "_blank",
         rel: "noopener noreferrer",
+        class: "site-button",
       }),
       withBase(editorField.tiptap?.extensions),
     );
 
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).not.toContain("class=");
   });
 
   it("sets, edits and removes a link through the editor commands", () => {
@@ -195,6 +208,9 @@ describe("Puck rich text link mark", () => {
       "javascript:alert(1)",
       "data:text/html,<p>x</p>",
       "ftp://example.com/file",
+      "\u0001javascript:alert(1)",
+      "java\u0001script:alert(1)",
+      "//evil.example",
     ]) {
       const parsed = generateJSON(
         `<p><a href="${href}">Click</a></p>`,
@@ -206,12 +222,17 @@ describe("Puck rich text link mark", () => {
     }
 
     // A mark that already sits in stored JSON must not render as an anchor.
-    const stored = generateHTML(
-      linkedParagraph({ href: "javascript:alert(1)" }),
-      extensions,
-    );
-    expect(stored).not.toContain("<a");
-    expect(stored).toContain("Scopri il Laboratorio →");
+    for (const href of [
+      "javascript:alert(1)",
+      "\u0001javascript:alert(1)",
+      "//evil.example",
+      "\\evil.example",
+    ]) {
+      const stored = generateHTML(linkedParagraph({ href }), extensions);
+
+      expect(stored, href).not.toContain("<a");
+      expect(stored).toContain("Scopri il Laboratorio →");
+    }
 
     const editor = makeEditor(extensions, {
       type: "doc",

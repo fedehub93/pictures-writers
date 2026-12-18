@@ -80,8 +80,8 @@ tests pass.
 - A test states its invariant in its name and asserts what an editor or visitor observes — emitted
   variables, a report entry, rendered markup — not a private helper.
 - A bug fix arrives with a test that fails without the fix.
-- Tests run only against `.env.test`, guarded by `tests/test-db.ts`; a test that reads the
-  development database is a finding.
+- Tests run only against `.env.test` and the per-worker clones created from it, guarded by `tests/test-db.ts`; a test that reads the development database is a finding.
+- A test file shares its worker's cloned database with the other files that worker runs: restore or delete any singleton row, such as Settings, that the file mutates.
 - When a contract has two paths, the test compares them: `src/puck/__tests__/render-pipeline.test.tsx`
   compares the editor and render configs on one tree.
 

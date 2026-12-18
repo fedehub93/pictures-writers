@@ -170,7 +170,7 @@ describe("empty block placeholder stylesheet", () => {
     // caret has a line. On the page that leaves a blank 24px line where the
     // ticket asks for nothing visible.
     const selector =
-      ".puck-rich-text .rich-text p:empty:only-child:not([data-placeholder])::before";
+      ".puck-rich-text p:empty:only-child:not([data-placeholder])::before";
     const rule = readPuckBaseRules().find(
       (candidate) => candidate.selector === selector && !candidate.media,
     );

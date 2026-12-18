@@ -1,30 +1,37 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
 
 import { db } from "@/shared/lib/db";
 
 import { BrandServer } from "../blocks/Brand/server";
 import type { BrandBlockProps } from "../blocks/Brand/types";
+import { acquireSettingsFixture, type SettingsFixture } from "./settings-fixture";
 
-async function setBrand(siteName: string, logoUrl: string) {
-  const settings = await db.settings.findFirst({ select: { id: true } });
+let fixture: SettingsFixture;
 
-  if (settings) {
-    await db.settings.update({
-      where: { id: settings.id },
-      data: { siteName, logoUrl },
-    });
-    return;
-  }
+beforeAll(async () => {
+  fixture = await acquireSettingsFixture();
+});
 
-  await db.settings.create({ data: { siteName, logoUrl } });
-}
+beforeEach(async () => {
+  await db.settings.update({
+    where: { id: fixture.id },
+    data: { siteName: "Acme Test Site", logoUrl: "/acme-logo.png" },
+  });
+});
+
+afterAll(async () => {
+  await fixture.restore();
+});
 
 describe("Brand server render", () => {
-  beforeEach(async () => {
-    await setBrand("Acme Test Site", "/acme-logo.png");
-  });
-
   it("reads the site name and logo from Settings", async () => {
     const element = await BrandServer({});
 

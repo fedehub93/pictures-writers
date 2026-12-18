@@ -1,8 +1,20 @@
 import { resolveTestDatabaseUrl } from "./test-db";
+import { resolveTestWorkerDatabaseUrl } from "./test-workers";
+
+const testDatabaseUrl = resolveTestDatabaseUrl();
 
 // Override the DATABASE_URL used by every worker (src/shared/lib/db.ts reads
-// process.env.DATABASE_URL) with the dedicated test database from .env.test.
-process.env.DATABASE_URL = resolveTestDatabaseUrl();
+// process.env.DATABASE_URL). The full suite sets VITEST_WORKER_DB from
+// vitest.config.ts and points each worker at its own clone of the migrated
+// test database, created by tests/global-setup.ts. The database-free lane does
+// not set the flag and keeps the base URL without needing the clones.
+process.env.DATABASE_URL =
+  process.env.VITEST_WORKER_DB === "1"
+    ? resolveTestWorkerDatabaseUrl(
+        testDatabaseUrl,
+        process.env.VITEST_POOL_ID,
+      )
+    : testDatabaseUrl;
 
 // React 19 only treats act() as a test-environment primitive when this flag is
 // set. Without it every state update inside act() logs "The current testing

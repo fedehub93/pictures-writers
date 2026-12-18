@@ -60,8 +60,25 @@ const eslintConfig = defineConfig([
     ".reference/**",
   ]),
   {
+    plugins: {
+      import: compatPlugins.import,
+    },
+    settings: {
+      "import/resolver": {
+        node: {
+          extensions: [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx"],
+        },
+      },
+    },
     rules: {
       "no-restricted-syntax": ["error", ...rawSqlRestrictions],
+      // A package imported from shipped source must be declared in
+      // package.json. Depending on a transitive package works locally and can
+      // break when npm hoisting changes.
+      "import/no-extraneous-dependencies": [
+        "error",
+        { packageDir: ".", devDependencies: false },
+      ],
       "@typescript-eslint/no-namespace": [
         "error",
         {
@@ -87,6 +104,27 @@ const eslintConfig = defineConfig([
     files: ["**/*.cjs"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
+    // Tests, probe scripts and repo-level tooling configs may import
+    // devDependencies; shipped source may not.
+    files: [
+      "scripts/**",
+      "tests/**",
+      "src/**/__tests__/**",
+      "**/*.test.{ts,tsx}",
+      "eslint.config.mjs",
+      "next.config.mjs",
+      "prisma.config.ts",
+      "vitest.config.ts",
+      "vitest.unit.config.ts",
+    ],
+    rules: {
+      "import/no-extraneous-dependencies": [
+        "error",
+        { packageDir: ".", devDependencies: true },
+      ],
     },
   },
   {

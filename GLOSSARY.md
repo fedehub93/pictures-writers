@@ -532,7 +532,7 @@ A link target stored by identity rather than by URL — a Page, Post, Product or
 _Avoid_: internal link, dynamic link, permalink.
 
 **Button block**:
-A Puck block that renders an anchor carrying a text, an optional icon and a target, styled as a call to action; it is the only block that authors a standalone Smart link outside a list or the NavbarBlock.
+A Puck block that renders an anchor carrying a text, an optional icon and a target, styled as a call to action; it authors a standalone Smart link outside a list or the NavbarBlock, as a Container does when its HTML tag is the anchor.
 _Avoid_: link block (its former name), CTA (a NavbarBlock menu item), button when a form's submit control is meant.
 
 **Link list**:
@@ -657,6 +657,10 @@ _Avoid_: animation class, custom CSS animation, transition, interaction, state.
 **CSS ID**:
 An optional, normalized fragment stored beside the breakpoints of a block's Layout value. It is the Block root's `id`, so the block becomes an in-page destination such as `#testimonials`; it is not responsive, and one saved Page or Site region version cannot give two blocks the same fragment.
 _Avoid_: anchor when referring to the attribute (anchors are links), CSS class, selector.
+
+**HTML tag**:
+An optional element chosen for a Container's Block root, authored in the Layout group beside its CSS ID. *Default* keeps the native `div`; any other choice replaces the root element while keeping the same box and styles. Choosing the anchor turns the Container into one link around its whole content, carrying an optional Smart link; without a resolvable link the Container falls back to its native root. A link authored inside a linked Container is a nested link: the editor flags it rather than blocking it. Only the Container has an HTML tag; it is not responsive and has no states.
+_Avoid_: wrapper tag, semantic wrapper, anchor option, HTML tag on leaf blocks.
 
 ## FAQ
 

@@ -1,6 +1,6 @@
 # Inline text editing in the Puck text blocks
 
-**Status**: accepted (revised - drag and the caret corrected by [0042](./0042-text-editing-mode-and-the-canvas-lock.md))
+**Status**: accepted (revised - drag and the caret corrected by [0042](./0042-text-editing-mode-and-the-canvas-lock.md); public rich-text rendering revised below)
 
 The text of a block used to be authored in the sidebar: `Text` was a plain `textarea` rendered
 with `whitespace-pre-line`, and `Heading` was already a rich text field but with
@@ -98,3 +98,28 @@ this decision does not reproduce.
   ADR-0040 is referenced, not superseded.
 - Terminology: `GLOSSARY.md` → "Inline text editing", "Content field", "Block toolbar", "Heading
   level", alongside "Block root" and "Live source of truth".
+
+## Revision: public-only rich-text renderer
+
+The earlier rejection of a custom field transform applied when the published page had to share
+Puck's editor wrapper. The public `<Render>` now installs a public-only `richtext` field transform
+(`src/puck/fields/rich-text/public-render.tsx`) that parses and serializes the stored value through
+the shared rich-text schema and hands the clean HTML to the block root. `Text` publishes its
+paragraphs directly under its `<div>`, with no `_RichTextEditor_` CSS-module wrapper, no `.rich-text`
+wrapper and no `contenteditable`. `Heading` publishes only phrasing content inside its `<hN>`:
+paragraphs are flattened to inline content and later paragraphs are separated by `<br>`, so the
+default `<p>Heading</p>` becomes `<h2>Heading</h2>` and two paragraphs become
+`<h2>First<br>Second</h2>`. Marks, allow-listed inline links and highlights are preserved and empty
+content publishes an empty root with no wrapper or placeholder in both blocks. The shared stylesheet
+carries the paragraph rhythm, empty-paragraph and whitespace behaviour on `.puck-rich-text` so the
+published text matches the canvas spacing.
+
+The editor canvas keeps the overlay portal, `.ProseMirror`, `.rich-text` and the wrapper because
+selection, text editing mode and the formatting toolbar still depend on them, so the canvas and the
+page intentionally differ in that wrapper only. Published Heading and Text markup is clean and
+public-only; the old trade-off of paying for inline editing with editor wrappers on the published
+page is retired.
+
+The server and client both resolve the value through the same schema before rendering, so no raw
+stored-HTML path remains and hydration matches the server markup. The stored Heading document still
+keeps its paragraphs; they are flattened only at public render time, so no migration is needed.

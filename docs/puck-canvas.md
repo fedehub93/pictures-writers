@@ -37,20 +37,35 @@ runs before that listener and still reaches the browser; `next/link` bails on
 `defaultPrevented`.
 
 `getInertAnchorProps(editing)` is the shared implementation. Every block whose root can be an
-anchor spreads it: `InlineSmartLink` for the Button block and the NavbarBlock entries,
-`ImageBlockUi` for a linked image. The Footer's server-rendered blocks (Link list, Copyright)
-reach the same handler through an editor-only render: their `index.tsx` passes
-`puck.isEditing`, while the public entry keeps calling the shared server-safe render (Copyright
-through its server renderer), so the published footer still ships no JavaScript for them.
+anchor spreads it: `InlineSmartLink` for the Button block, the NavbarBlock entries and a
+Container whose HTML tag is `a` with a resolved Smart link, `ImageBlockUi` for a linked image.
+The Footer's server-rendered blocks (Link list, Copyright) reach the same handler through an
+editor-only render: their `index.tsx` passes `puck.isEditing`, while the public entry keeps
+calling the shared server-safe render (Copyright through its server renderer), so the
+published footer still ships no JavaScript for them.
+
+## Nested-link warning
+
+A Container whose HTML tag is `a` with a link target (external URL or entity Smart link) and a
+descendant that renders its own anchor (Button with a link, Image with an href, Link list,
+Copyright, Navbar entries, LatestPosts collection cards, an anchored nested Container, or a safe
+rich-text inline link in Heading/Text) shows a non-blocking warning in its properties panel: a
+link inside a linked Container is a nested link. The warning is resolved in the Container's editor
+fields (`resolveFields`), comes from a custom panel field that only the editor config exposes, and
+adds nothing to the block render. It does not block editing, saving or publishing, and the
+published markup stays exactly what the composition renders, nested anchors included; no runtime
+span/link degradation is introduced.
 
 ## Canvas and page emit the same markup
 
 `puck.isEditing` may change behaviour, never markup. `render-pipeline.test.tsx` compares the
 editor config and the render config on the same tree; `canvas-link-inert.test.tsx` compares the
 canvas against the published and server-rendered output for the blocks that carry editor state.
-The published page has no editor attributes and no wrapper. `data-text-editing` is the same kind of
-attribute: it names the one block in text editing mode and is written only in the canvas, so at
-rest a text block's markup is the page's.
+The published page has no editor attributes. Rich-text blocks are the one difference inside the
+block root: the canvas keeps Puck's editor wrapper for inline editing, while the public rich-text
+transform emits clean root-owned markup (see Inline text editing). `data-text-editing` is the same
+kind of attribute: it names the one block in text editing mode and is written only in the canvas,
+so at rest a text block's markup is the page's.
 
 ## Style state preview
 
@@ -73,6 +88,13 @@ published page, and the published selectors do not match a canvas block or a
 target-less Button's text fallback. Blocks whose Decoration paints a child
 surface (Image) keep their base-only Decoration group instead of opting into
 root Hover.
+
+Hover stays per element, with no ancestor or group-hover state. An anchored
+Container's Typography base and Hover colours are inherited by a child Icon
+that authors no colour of its own, while a sibling Heading badge changes its
+background through its own Decoration Hover state. Hovering only the icon
+therefore changes the inherited icon colour but leaves the badge background
+unchanged; an ancestor/group hover state is not provided.
 
 ## Animation presets
 
@@ -161,9 +183,25 @@ The editor is a descendant of the block root, never the root:
   authored paragraphs.
 - `Heading`'s root is the real `<hN>`, and in the canvas Puck's wrapper
   (`<div data-puck-overlay-portal>` around its editor container and a `.rich-text` box) lands
-  inside it with a `<p>` around the text. That is outside a heading's content model, but
-  browsers do not repair it, SSR keeps the element intact and crawlers read the heading text.
-  It is the price of a real heading with inline editing; ADR-0041 records the trade-off.
+  inside it with a `<p>` around the text. That editor-only markup is outside a heading's content
+  model, but browsers do not repair it, SSR keeps the element intact and crawlers read the heading
+  text. It is the price of inline editing in the canvas, not of a real heading: published Heading
+  and Text markup is clean and public-only, and ADR-0041 records the distinction.
+
+On the published page the block does not use Puck's static rich-text shell. The public render
+config installs a public-only `richtext` field transform (`src/puck/fields/rich-text/public-render.tsx`)
+that resolves the stored value through the shared schema and places clean HTML on the block root.
+`Text` emits its paragraphs directly under its `<div>`, with no `_RichTextEditor_` CSS-module wrapper,
+no `.rich-text` wrapper and no `contenteditable`. `Heading` emits only phrasing content inside its
+`<hN>`: paragraphs are flattened to inline content and later paragraphs are separated by `<br>`, so
+the default `<p>Heading</p>` publishes `<h2>Heading</h2>` and `<p>First</p><p>Second</p>` publishes
+`<h2>First<br>Second</h2>`. In both blocks marks, allow-listed inline links and highlights survive,
+empty content publishes an empty root, and the server and hydrated markup match. The shared
+`.puck-rich-text` rules in `puck-base.css` carry the paragraph rhythm, empty-paragraph and
+whitespace behaviour so the page keeps the canvas spacing. The canvas keeps the overlay portal,
+`.ProseMirror`, `.rich-text` and the wrapper because selection, Text editing mode and the action bar
+toolbar depend on them; the old "wrapper on the published page is the price of inline editing"
+trade-off is retired.
 
 The toolbar is part of the action bar, which Puck portals into the canvas iframe. The link and
 both colour panels must portal there too: `getRichTextMenuPortalContainer(editor)` returns the

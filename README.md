@@ -26,7 +26,7 @@ npm run test:run
 npm run test:db:down
 ```
 
-`.env.test` must point at a dedicated test database; Vitest refuses to run against the dev or production database.
+`.env.test` must point at a dedicated test database; Vitest refuses to run against the dev or production database. The test container keeps its data in RAM (tmpfs, fsync off), and each Vitest run resets its schema, seeds Settings and gives every worker its own cloned database (`maxWorkers` defaults to 4; override with `VITEST_MAX_WORKERS` or `--maxWorkers`, capped at the available cores).
 
 ## Useful commands
 

@@ -1,6 +1,6 @@
 # Test suite speed
 
-**Status:** needs-triage
+**Status:** done
 
 The full suite (`npm run test:run`) takes roughly five minutes, and almost none of that time is assertions. On 2026-12-03, with `vitest@4.1.12` and 305 test files, the run reported:
 
@@ -60,3 +60,9 @@ The database-free lane (`vitest.unit.config.ts`) already runs in parallel as of 
 - `vitest.config.ts` is loaded as CommonJS while using ESM syntax; Vite's future `configLoader: 'native'` will require `.mts` or `"type": "module"`.
 
 Both are separate tickets if they are worth doing at all.
+
+## Outcome (2026-12-18)
+
+Implemented **one cloned database per Vitest worker** (`CREATE DATABASE ... TEMPLATE`) instead of schema-per-worker: it isolates advisory locks too, and it leaves intact the migrations that qualify `"public".` explicitly. `tests/global-setup.ts` resets the base `public` schema, runs `prisma migrate deploy`, seeds the Installation Settings row through `getSettings()`, then recreates `pictures_writers_test_wN` clones for the run's worker budget. `tests/setup.ts` points each worker at its own clone via `VITEST_POOL_ID`; `vitest.config.ts` runs files in parallel with `maxWorkers` defaulting to 4, capped at `availableParallelism()` (override with `VITEST_MAX_WORKERS` or `--maxWorkers`). The local test container runs on tmpfs with fsync/synchronous_commit/full_page_writes disabled; CI keeps its own service container. Tests that mutate the singleton Settings row now restore it through `src/puck/__tests__/settings-fixture.ts`, so file order inside a worker does not matter.
+
+Measured on Windows, Node 24.18.0, 364 files / 3417 tests, all passing: baseline 534.6s; default 4 workers 163.3s (final code); `VITEST_MAX_WORKERS=8` 133.4s (measured before the final schema-reset and clamp additions). `isolate: false`, Vitest project splitting and CI container changes were left out.

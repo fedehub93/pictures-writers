@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -41,6 +41,8 @@ export const InlineSmartLink = ({
   onClick,
   editing = false,
   dragRef,
+  ref,
+  ...rest
 }: {
   link?: LinkProps | LegacyLinkProps;
   /** The owning block's CSS ID; set only by the block root. */
@@ -54,21 +56,35 @@ export const InlineSmartLink = ({
   editing?: boolean;
   /** Editor-only: Puck's selection ref, attached to the rendered element. */
   dragRef?: BlockDragRef;
+  /**
+   * A slot that uses this component as its root element forwards its own
+   * `ref` here (and may pass data attributes); both reach the anchor.
+   */
+  ref?: Ref<HTMLAnchorElement>;
 }) => {
   if (!link) return null;
 
   const href = getLinkHref(link);
   const content = children ?? getLinkText(link);
 
+  /**
+   * The slot root forwards its own `ref` (the editor combines it with Puck's
+   * drag ref); standalone callers pass `dragRef`. When neither exists no ref
+   * is created, so the server-rendered public page never hands a function ref
+   * across the client boundary.
+   */
+  const setRef = ref ?? dragRef ?? undefined;
+
   if (!content) return null;
   if (!href) {
     return (
       <span
+        {...rest}
         id={id}
         className={className}
         style={style}
         onClick={editing ? undefined : onClick}
-        ref={dragRef}
+        ref={setRef as Ref<HTMLSpanElement> | undefined}
       >
         {content}
       </span>
@@ -90,16 +106,21 @@ export const InlineSmartLink = ({
 
   return (
     <Link
+      {...rest}
       id={id}
       href={href as Route}
       className={className}
       style={style}
       onClick={editing ? undefined : onClick}
       {...inertAnchorHandlers}
+      // SmartLink anchors keep prefetch off: the destination is stored
+      // abstractly and resolved server-side, so this is the per-link
+      // opt-out ADR-0028 allows (Button, Navbar, footer links and an
+      // anchored Container share it through this one component).
       prefetch={false}
       target={openInNewTab ? "_blank" : undefined}
       rel={openInNewTab ? "noreferrer" : undefined}
-      ref={dragRef}
+      ref={setRef as Ref<HTMLAnchorElement> | undefined}
     >
       {content}
     </Link>
