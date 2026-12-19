@@ -13,6 +13,7 @@ import { createStylesField } from "../fields/styles";
 import { typographyGroupField } from "../fields/typography";
 import { RootEditor } from "../root";
 import { AccordionCoordinator } from "../utils/accordion-coordinator";
+import { withAccordionField } from "../utils/with-accordion-field";
 import { withContentField } from "../utils/with-content-field";
 import type { PuckStyles } from "../utils/style-tree";
 
@@ -193,6 +194,25 @@ function mountWithContent(field = fullStylesField()) {
 }
 
 describe("exclusive style-group accordions", () => {
+  it("mounts an accordion's content as its own component only while open", () => {
+    const renderContent = vi.fn(() => <div data-testid="lazy-body" />);
+    const lazyField = withAccordionField(
+      "Lazy",
+      null,
+      renderContent,
+    ) as unknown as Field;
+
+    mount(lazyField);
+
+    expect(renderContent).not.toHaveBeenCalled();
+    expect(container!.querySelector('[data-testid="lazy-body"]')).toBeNull();
+
+    click("Lazy");
+
+    expect(renderContent).toHaveBeenCalled();
+    expect(container!.querySelector('[data-testid="lazy-body"]')).not.toBeNull();
+  });
+
   it("starts every style group closed while the content accordion keeps its default open", () => {
     mountWithContent();
 
