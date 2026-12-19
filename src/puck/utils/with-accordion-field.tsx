@@ -1,4 +1,9 @@
-import { ReactNode, useState } from "react";
+import {
+  createElement,
+  type ComponentType,
+  type ReactNode,
+  useState,
+} from "react";
 
 import { CustomField, Field } from "@puckeditor/core";
 
@@ -52,6 +57,15 @@ function AccordionFieldContent({
     }
   };
 
+  // Render the callbacks as components rather than calling them during this
+  // render. Several groups call hooks (for example `usePuck`) in their content
+  // renderer; under React Compiler a cached callback call skips those hooks
+  // when the accordion toggles and throws "Rendered fewer hooks than expected".
+  const Content = renderContent as ComponentType<CustomFieldRenderProps>;
+  const Summary = renderSummary as
+    | ComponentType<CustomFieldRenderProps>
+    | undefined;
+
   return (
     <Accordion
       type="single"
@@ -70,11 +84,11 @@ function AccordionFieldContent({
               {labelIcon && labelIcon}
               {label}
             </div>
-            {renderSummary ? renderSummary(fieldProps) : null}
+            {Summary ? createElement(Summary, fieldProps) : null}
           </div>
         </AccordionTrigger>
         <AccordionContent className="pt-4 pb-2">
-          {renderContent(fieldProps)}
+          {createElement(Content, fieldProps)}
         </AccordionContent>
       </AccordionItem>
     </Accordion>
