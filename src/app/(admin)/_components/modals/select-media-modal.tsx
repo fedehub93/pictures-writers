@@ -174,7 +174,7 @@ export const SelectMediaModal = () => {
   return (
     <Dialog open={isModalOpen} onOpenChange={handleClose}>
       <DialogContent
-        className="bg-white text-black p-0 overflow-hidden max-w-4xl relative"
+        className="bg-white text-black p-0 overflow-hidden max-w-4xl"
         onDragEnter={handleDragEnter}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
