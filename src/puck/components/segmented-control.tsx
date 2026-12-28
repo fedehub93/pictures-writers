@@ -9,7 +9,8 @@ import { PANEL_CONTROL } from "@/puck/components/panel-control";
 
 interface SegmentedControlProps<T extends string> {
   name: string;
-  value: T;
+  /** Empty string shows no selection, for a custom or mixed value. */
+  value: T | "";
   onChange: (val: T) => void;
   items: { value: T; icon?: ComponentType<LucideProps>; title: string }[];
 }

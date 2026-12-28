@@ -153,6 +153,40 @@ function quickReset(label: string) {
   return button;
 }
 
+function quickButton(label: string) {
+  const button = container!.querySelector<HTMLButtonElement>(
+    `[data-style-group="quick"] button[aria-label="${label}"]`,
+  );
+
+  if (!button) throw new Error(`No quick button "${label}"`);
+
+  return button;
+}
+
+function click(element: Element) {
+  act(() => {
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  });
+}
+
+function customAlignmentHint() {
+  return (
+    Array.from(
+      container!.querySelectorAll<HTMLElement>(
+        '[data-style-group="quick"] span',
+      ),
+    ).find((element) => element.textContent?.trim() === "Custom") ?? null
+  );
+}
+
+function expectNoAlignmentSelected() {
+  expect(
+    (["Left", "Center", "Right"] as const).every(
+      (label) => quickButton(label).getAttribute("data-state") === "off",
+    ),
+  ).toBe(true);
+}
+
 function mountControlledField(
   field: Field,
   initialValue: PuckStyles | undefined,
@@ -648,7 +682,7 @@ describe("style base field availability", () => {
 describe("Separator quick controls", () => {
   const field = editorComponentConfigs.Separator?.fields?.styles as Field;
 
-  it("renders Width, Color and Weight with the existing defaults as placeholders", () => {
+  it("renders Width, Alignment, Color, Weight and Gap in order with the existing defaults as placeholders", () => {
     mountField(field, { base: {} });
 
     expect(styleGroupKeys()).toEqual([
@@ -668,13 +702,25 @@ describe("Separator quick controls", () => {
       "width",
       "color",
       "weight",
+      "gap",
     ]);
+    expect(
+      Array.from(
+        container!.querySelectorAll<HTMLLabelElement>(
+          '[data-style-group="quick"] label',
+        ),
+      ).map((element) => element.textContent?.trim()),
+    ).toEqual(["Width", "Alignment", "Color", "Weight", "Gap"]);
     expect(groupInput("quick", "width").value).toBe("");
     expect(groupInput("quick", "width").placeholder).toBe("100%");
+    expect(quickButton("Left").getAttribute("data-state")).toBe("on");
+    expect(customAlignmentHint()).toBeNull();
     expect(groupInput("quick", "color").value).toBe("");
     expect(groupInput("quick", "color").placeholder).toBe("var(--border)");
     expect(groupInput("quick", "weight").value).toBe("");
     expect(groupInput("quick", "weight").placeholder).toBe("2px");
+    expect(groupInput("quick", "gap").value).toBe("");
+    expect(groupInput("quick", "gap").placeholder).toBe("0");
   });
 
   it("writes Width to size.width at the selected Breakpoint and preserves siblings and states", () => {
@@ -922,5 +968,279 @@ describe("Separator quick controls", () => {
         },
       },
     });
+  });
+
+  it("shows Gap mixed for differing effective margins and edits both vertical margins at the current Breakpoint", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: {
+            marginTop: "8px",
+            marginBottom: "8px",
+            marginLeft: "12px",
+            paddingTop: "4px",
+          },
+          tablet: { marginTop: "20px" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    expect(groupInput("quick", "gap").value).toBe("");
+    expect(groupInput("quick", "gap").placeholder).toBe("Mixed");
+
+    type(groupInput("quick", "gap"), "24");
+    pressEnter(groupInput("quick", "gap"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        spacing: {
+          desktop: styles.base?.spacing?.desktop,
+          tablet: { marginTop: "24px", marginBottom: "24px" },
+        },
+      },
+    });
+  });
+
+  it("resets Gap by clearing both vertical margins at the current Breakpoint", () => {
+    const styles: PuckStyles = {
+      base: {
+        layout: { desktop: { display: "flex" }, cssId: "rule" },
+        spacing: {
+          desktop: { marginTop: "8px", marginBottom: "8px" },
+          tablet: {
+            marginTop: "20px",
+            marginBottom: "20px",
+            paddingTop: "4px",
+          },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    click(quickReset("Gap"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        spacing: {
+          desktop: { marginTop: "8px", marginBottom: "8px" },
+          tablet: { paddingTop: "4px" },
+        },
+      },
+    });
+  });
+
+  it("writes Left, Center and Right as explicit horizontal margin pairs at every Breakpoint", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: {
+            marginTop: "8px",
+            marginLeft: "10px",
+            marginRight: "20px",
+            paddingLeft: "4px",
+          },
+          mobile: { marginTop: "12px" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+
+    const cases = [
+      { button: "Left", marginLeft: "0px", marginRight: "0px" },
+      { button: "Center", marginLeft: "auto", marginRight: "auto" },
+      { button: "Right", marginLeft: "auto", marginRight: "0px" },
+    ] as const;
+    const viewports = [
+      { width: 1280, key: "desktop" },
+      { width: 768, key: "tablet" },
+      { width: 360, key: "mobile" },
+    ] as const;
+
+    for (const alignment of cases) {
+      for (const viewport of viewports) {
+        const { onChange } = mountField(field, styles, vi.fn(), {
+          viewportWidth: viewport.width,
+        });
+
+        click(quickButton(alignment.button));
+
+        const spacing = styles.base?.spacing ?? {};
+        expect(onChange).toHaveBeenLastCalledWith({
+          ...styles,
+          base: {
+            spacing: {
+              ...spacing,
+              [viewport.key]: {
+                ...(spacing[viewport.key] ?? {}),
+                marginLeft: alignment.marginLeft,
+                marginRight: alignment.marginRight,
+              },
+            },
+          },
+        });
+      }
+    }
+  });
+
+  it("inherits a wider alignment and writes explicit zero margins when Left overrides it at a narrower Breakpoint", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: { marginLeft: "auto", marginRight: "auto" },
+          tablet: { paddingTop: "4px" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    expect(quickButton("Center").getAttribute("data-state")).toBe("on");
+    expect(quickButton("Left").getAttribute("data-state")).toBe("off");
+
+    click(quickButton("Left"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        spacing: {
+          desktop: { marginLeft: "auto", marginRight: "auto" },
+          tablet: {
+            marginLeft: "0px",
+            marginRight: "0px",
+            paddingTop: "4px",
+          },
+        },
+      },
+    });
+  });
+
+  it("resets Alignment by clearing both horizontal margins at the current Breakpoint so wider values apply", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: {
+            marginLeft: "auto",
+            marginRight: "auto",
+            marginTop: "8px",
+          },
+          tablet: {
+            marginLeft: "0px",
+            marginRight: "0px",
+            paddingTop: "4px",
+          },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { getValue } = mountControlledField(field, styles, {
+      viewportWidth: 768,
+    });
+
+    expect(quickButton("Left").getAttribute("data-state")).toBe("on");
+
+    click(quickReset("Alignment"));
+
+    expect(getValue()).toEqual({
+      ...styles,
+      base: {
+        spacing: {
+          desktop: styles.base?.spacing?.desktop,
+          tablet: { paddingTop: "4px" },
+        },
+      },
+    });
+    expect(quickButton("Center").getAttribute("data-state")).toBe("on");
+  });
+
+  it("shows a custom Alignment state without rewriting margins until the author chooses", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: { marginLeft: "12px", marginRight: "auto" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles);
+
+    expectNoAlignmentSelected();
+    expect(customAlignmentHint()).not.toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+
+    click(quickButton("Right"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        spacing: {
+          desktop: { marginLeft: "auto", marginRight: "0px" },
+        },
+      },
+    });
+  });
+
+  it("reflects quick Gap and Alignment edits in Spacing and vice versa, preserving state overrides", () => {
+    const styles: PuckStyles = {
+      base: {
+        spacing: {
+          desktop: {
+            marginTop: "12px",
+            marginBottom: "12px",
+            marginLeft: "auto",
+            marginRight: "auto",
+            paddingTop: "4px",
+          },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { getValue } = mountControlledField(field, styles);
+
+    expect(groupInput("spacing", "marginTop").value).toBe("12");
+    expect(groupInput("spacing", "marginBottom").value).toBe("12");
+    expect(groupInput("spacing", "marginLeft").value).toBe("auto");
+    expect(groupInput("quick", "gap").value).toBe("12");
+    expect(quickButton("Center").getAttribute("data-state")).toBe("on");
+
+    type(groupInput("quick", "gap"), "20");
+    pressEnter(groupInput("quick", "gap"));
+    expect(groupInput("spacing", "marginTop").value).toBe("20");
+    expect(groupInput("spacing", "marginBottom").value).toBe("20");
+    expect(getValue()?.states).toEqual(EXISTING_STYLES.states);
+
+    click(quickButton("Right"));
+    expect(groupInput("spacing", "marginLeft").value).toBe("auto");
+    expect(groupInput("spacing", "marginRight").value).toBe("0");
+
+    type(groupInput("spacing", "marginTop"), "30");
+    pressEnter(groupInput("spacing", "marginTop"));
+    expect(groupInput("quick", "gap").value).toBe("");
+    expect(groupInput("quick", "gap").placeholder).toBe("Mixed");
+
+    type(groupInput("spacing", "marginBottom"), "30");
+    pressEnter(groupInput("spacing", "marginBottom"));
+    expect(groupInput("quick", "gap").value).toBe("30");
+
+    type(groupInput("spacing", "marginLeft"), "12");
+    pressEnter(groupInput("spacing", "marginLeft"));
+    expect(customAlignmentHint()).not.toBeNull();
+    expectNoAlignmentSelected();
+
+    click(quickButton("Left"));
+    expect(groupInput("spacing", "marginLeft").value).toBe("0");
+    expect(groupInput("spacing", "marginRight").value).toBe("0");
+    expect(getValue()?.states).toEqual(EXISTING_STYLES.states);
   });
 });
