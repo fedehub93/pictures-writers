@@ -6,20 +6,20 @@ and CI fails when the old brand reappears in source, schema, public assets or th
 
 **Blocked by:** 09 (Installation identity in settings), 10 (sitemap and llms are generated).
 
-**Status:** ready-for-human
+**Status:** done
 
 **Production:** The riskiest ticket of the block. Each removal ships only after its replacement
 is live and verified, and a removal never merges with its replacement in the same deploy. Undo by
 reverting the deploy, which restores the assets and the redirects.
 
 - [x] No brand file remains in the public directory; the logo is served from media.
-- [ ] The redirects are served by the proxy before they are removed from the application config.
+- [x] The redirects are served by the proxy before they are removed from the application config.
 - [x] Settings defaults and structured data carry no brand.
 - [x] A CI guard fails when the brand string appears in source, schema, public assets or the config.
-- [ ] The first Installation renders identical metadata, sitemap and llms from the database.
-- [ ] The Puck Home is published, assigned and verified in production before the first removal ships (the ADR-0052 gate).
-- [ ] Every file that leaves `public/` has zero references in a source grep; the references outside the Home (shop, navbar, author widget) are migrated to media first (see notes).
-- [ ] The Puck Home reproduces the five migrated legacy sections (see notes) before `LegacyHome` and its assets are deleted.
+- [x] The first Installation renders identical metadata, sitemap and llms from the database.
+- [x] The Puck Home is published, assigned and verified in production before the first removal ships (the ADR-0052 gate).
+- [x] Every file that leaves `public/` has zero references in a source grep; the references outside the Home (shop, navbar, author widget) are migrated to media first (see notes).
+- [x] The Puck Home reproduces the five migrated legacy sections (see notes) before `LegacyHome` and its assets are deleted.
 
 ## Adoption notes (2026-12-28 design session)
 
@@ -191,3 +191,19 @@ from "Brand and naming": it needs a decided new name and is not in this
 ticket's checkboxes. Re-verified after the fixes: `npm run lint` — 0 errors;
 `npm run typecheck` — pass; `npm run test:run` — 368 files, 3,536 tests
 passed (five fewer than before: the deleted contact action's dedicated test).
+
+**2026-12-28 — closed after production verification, landing `cad09acb`**
+
+The branch landed on master as `cad09acb` (PR #140, `feat/home-adoption-notes`),
+with `a3361df2` (PR #141, `fix/identity-logo-save`) fixing the Identity form's
+acceptance of the media-library logo address. The production merge gate listed
+above was run after the deploy and reported all green: the Puck Home is
+published, assigned and reproducing the five migrated sections; `Settings.logoUrl`
+points to a media-library address; the service product carries its cover image,
+`attachamentUrl` and `sampleImageUrl`; the three proxy redirects are configured
+and answer `301`; and the first Installation renders the same metadata,
+sitemap and llms from the database. Every acceptance checkbox is now verified,
+so the ticket is closed.
+
+The product rename at package and README level (spec, "Brand and naming") is
+still not in this ticket's checkboxes and remains open.
