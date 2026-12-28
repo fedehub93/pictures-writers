@@ -5,7 +5,6 @@ import { getHomePage } from "@/modules/pages/server/queries";
 import { PuckRender } from "@/puck/render-config";
 
 import { getHomeMetadata } from "./_components/seo/home-metadata";
-import { LegacyHome } from "./_components/legacy-home";
 
 export const revalidate = 86400;
 
@@ -28,19 +27,17 @@ const EMPTY_HOME_DOCUMENT: Data = { root: {}, content: [] };
  * The Installation's front page.
  *
  * When a Home Page is assigned, `/` renders its live Puck document. While none
- * is assigned — or the assigned Page has no live version — the legacy Home is
- * the fallback, so a data problem never turns the front page into a 404
- * (ADR-0052). The internal slug is never a public URL; the normal page route
- * refuses to serve it.
+ * is assigned — or the assigned Page has no live version — the fallback is the
+ * empty document with the header and footer, never a 404 and never a Home the
+ * platform shipped: the hard-coded legacy Home was removed with the brand
+ * (installation-image, ticket 11), so an Installation without a Home shows an
+ * empty editorial page until an administrator assigns one. The internal slug
+ * is never a public URL; the normal page route refuses to serve it.
  */
 const HomePage = async () => {
   const home = await getHomePage();
 
-  if (home) {
-    return <PuckRender initialData={home.puckData ?? EMPTY_HOME_DOCUMENT} />;
-  }
-
-  return <LegacyHome />;
+  return <PuckRender initialData={home?.puckData ?? EMPTY_HOME_DOCUMENT} />;
 };
 
 export default HomePage;

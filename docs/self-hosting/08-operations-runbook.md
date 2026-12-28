@@ -1066,11 +1066,11 @@ spubblicare.
 4. La Page conserva lo slug interno `home` e resta pubblicata; riassegnarla
    richiede una nuova adozione, perché `assignHome` esige lo slot vuoto.
 
-**Scadenza della via d'emergenza:** esiste finché esiste la Home legacy
-(ADR-0052). Dopo la sua rimozione (installation-image, ticket 11) il
-fallback di `/` è il documento vuoto con header e footer: mai un 404, ma
-nemmeno la home di prima. Se quel ticket sta per partire, la Home Puck deve
-essere verificata *prima*.
+**Scadenza della via d'emergenza:** la Home legacy è stata rimossa con il ticket 11
+(installation-image): dall'immagine che la conteneva, il fallback di `/` dopo l'unassign è il
+**documento vuoto** con header e footer — mai un 404, ma nemmeno la home di prima. La via
+normale (pubblicare una revisione corretta) è quindi l'unica che ripristina un front page
+popolato: usala prima dell'SQL, sempre.
 
 ---
 
@@ -1148,3 +1148,54 @@ Non aggiungere repliche finché non hai una cache condivisa e una strategia per 
 - Registro deploy/incidenti (data, causa, fix).
 - Versione DB e data ultimo restore test.
 - Contatti provider (Stripe, Resend, Hetzner, registrar).
+
+---
+
+## 13. Redirect del proxy
+
+L'applicazione non serve più redirect: ogni redirect è una decisione sugli URL **di questa
+Installazione**, quindi vive nel proxy davanti al container (installazione-image, ticket 11).
+Il file `next.config.mjs` non ha più una funzione `redirects()`, e il rollback di un redirect è
+rimuovere l'etichetta dal proxy (o ripristinare l'immagine precedente al ticket 11, che li
+riporta nel codice).
+
+I tre redirect che l'applicazione serviva fino al ticket 11, pronti da incollare come etichette
+Traefik sul servizio dell'app (in Coolify: **Labels** del servizio; su un Host nudo: la sezione
+`labels` del servizio `app`). Sostituisci `<DOMAIN>` con l'origine canonica, senza slash finale:
+
+```yaml
+traefik.http.middlewares.r-sitemap-0.redirectregex.regex=^https?://[^/]+/sitemap-0\.xml/?$
+traefik.http.middlewares.r-sitemap-0.redirectregex.replacement=https://<DOMAIN>/sitemap.xml
+traefik.http.middlewares.r-sitemap-0.redirectregex.permanent=true
+
+traefik.http.middlewares.r-ebooks.redirectregex.regex=^https?://[^/]+/ebooks/(.*)$
+traefik.http.middlewares.r-ebooks.redirectregex.replacement=https://<DOMAIN>/shop/ebooks/$$1
+traefik.http.middlewares.r-ebooks.redirectregex.permanent=true
+
+traefik.http.middlewares.r-concorso.redirectregex.regex=^https?://[^/]+/concorso-tre-colori-2025/?$
+traefik.http.middlewares.r-concorso.redirectregex.replacement=https://<DOMAIN>/concorso-tre-colori-2026/
+traefik.http.middlewares.r-concorso.redirectregex.permanent=true
+```
+
+Poi collegali al router esistente: trova la riga `traefik.http.routers.<nome>.middlewares` tra
+le etichette generate (in Coolify il nome è visibile lì) e aggiungi i tre nomi
+`r-sitemap-0,r-ebooks,r-concorso` in coda ai middleware già presenti; se la riga non esiste,
+creala. Il `$$1` non è un errore: Compose trasforma `$$` in `$`, e Traefik espande `$1` con il
+gruppo catturato.
+
+Verifica (ogni risposta deve essere `301` con il `Location` giusto):
+
+```bash
+curl -sI https://<DOMAIN>/sitemap-0.xml | head -5
+curl -sI https://<DOMAIN>/ebooks/qualcosa | head -5
+curl -sI https://<DOMAIN>/concorso-tre-colori-2025/ | head -5
+```
+
+**Ordine con il deploy del ticket 11:** i redirect del proxy vanno configurati e verificati
+**prima** di mergiare il branch che li rimuove da `next.config.mjs`. Il periodo in cui proxy e
+applicazione servono entrambi lo stesso redirect è sicuro: chi risponde per primo vince, e la
+risposta è identica.
+
+**Rollback:** rimuovi le tre etichette (o commentale) e riapplica; i vecchi URL tornano a 404
+fintanto che l'etichetta manca. Ripristinare l'immagine pre-ticket-11 riporta i redirect nel
+codice, insieme agli asset e alla Home legacy.

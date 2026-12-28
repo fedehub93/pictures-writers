@@ -9,25 +9,11 @@ import {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  async redirects() {
-    return [
-      {
-        source: "/sitemap-0.xml",
-        destination: "/sitemap.xml",
-        permanent: true,
-      },
-      {
-        source: "/ebooks/:path*",
-        destination: "/shop/ebooks/:path*",
-        permanent: true,
-      },
-      {
-        source: "/concorso-tre-colori-2025/",
-        destination: "/concorso-tre-colori-2026/",
-        permanent: true,
-      },
-    ];
-  },
+  // No `redirects()`: a redirect belongs to the Installation, not to the
+  // application, so every redirect is served by the proxy in front of the
+  // container (operations runbook, "Redirect del proxy"). Keeping the config
+  // free of per-Installation values is what lets one image serve every
+  // Installation (installation-image, ticket 11).
   images: {
     // Media is delivered from the local volume by a pure loader: no
     // `/_next/image` route, no remote patterns and no on-VPS resizing. The
