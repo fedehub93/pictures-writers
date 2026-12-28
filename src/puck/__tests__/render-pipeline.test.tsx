@@ -708,6 +708,22 @@ describe("consolidated Puck render pipeline", () => {
       }
     });
 
+    it("keeps the default width and 2px weight when a size property is reset", () => {
+      const rendered = renderCase({
+        name: "Separator",
+        props: {
+          styles: { base: { size: { desktop: { width: "50%" } } } },
+        },
+      });
+
+      for (const [path, markup] of pathsOf(rendered)) {
+        const { root } = renderIntoDom(markup);
+
+        expect(root.style.getPropertyValue("--w-d"), path).toBe("50%");
+        expect(root.style.getPropertyValue("--h-d"), path).toBe("2px");
+      }
+    });
+
     it("computes the default line colour to the theme border and lets an authored colour win", () => {
       if (!styleHost) throw new Error("style host is not installed");
 

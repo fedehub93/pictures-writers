@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { CustomField, Field } from "@puckeditor/core";
-import { act, type ComponentType } from "react";
+import { act, useState, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -123,6 +123,74 @@ function input(name: string) {
   if (!element) throw new Error(`No input named "${name}"`);
 
   return element;
+}
+
+function groupInput(groupKey: string, name: string) {
+  const group = container!.querySelector<HTMLElement>(
+    `[data-style-group="${groupKey}"]`,
+  );
+  const element = group?.querySelector<HTMLInputElement>(
+    `input[name="${name}"], input#${name}`,
+  );
+
+  if (!element) throw new Error(`No input named "${name}" in "${groupKey}"`);
+
+  return element;
+}
+
+function quickReset(label: string) {
+  const labelElement = Array.from(
+    container!.querySelectorAll<HTMLLabelElement>(
+      '[data-style-group="quick"] label',
+    ),
+  ).find((element) => element.textContent?.trim() === label);
+  const button = labelElement?.parentElement?.querySelector<HTMLButtonElement>(
+    'button[title="Reset to default"]',
+  );
+
+  if (!button) throw new Error(`No reset button for "${label}"`);
+
+  return button;
+}
+
+function mountControlledField(
+  field: Field,
+  initialValue: PuckStyles | undefined,
+  options: { viewportWidth?: number } = {},
+) {
+  cleanup();
+  panelState.currentWidth = options.viewportWidth ?? 1280;
+  panelState.selectedProps = { id: "block" };
+  panelState.rootProps = {};
+
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+
+  const FieldComponent = (field as CustomField<PuckStyles | undefined>)
+    .render as unknown as ComponentType<Record<string, unknown>>;
+  let latest: PuckStyles | undefined = initialValue;
+
+  function Harness() {
+    const [value, setValue] = useState(initialValue);
+    latest = value;
+
+    return (
+      <FieldComponent
+        field={field}
+        name="styles"
+        id="styles"
+        value={value}
+        onChange={setValue}
+      />
+    );
+  }
+
+  act(() => {
+    root!.render(<Harness />);
+  });
+
+  return { getValue: () => latest };
 }
 
 function type(inputElement: HTMLInputElement, text: string) {
@@ -422,6 +490,7 @@ describe("style base fields", () => {
     });
 
     expect(styleGroupKeys()).toEqual([
+      "quick",
       "layout",
       "size",
       "spacing",
@@ -556,6 +625,7 @@ describe("style base field availability", () => {
     mountField(fields.styles as Field, { base: {} });
 
     expect(styleGroupKeys()).toEqual([
+      "quick",
       "layout",
       "size",
       "spacing",
@@ -572,5 +642,285 @@ describe("style base field availability", () => {
     expect(containerKeys.indexOf("styles")).toBeLessThan(
       containerKeys.indexOf("items"),
     );
+  });
+});
+
+describe("Separator quick controls", () => {
+  const field = editorComponentConfigs.Separator?.fields?.styles as Field;
+
+  it("renders Width, Color and Weight with the existing defaults as placeholders", () => {
+    mountField(field, { base: {} });
+
+    expect(styleGroupKeys()).toEqual([
+      "quick",
+      "layout",
+      "size",
+      "spacing",
+      "decoration",
+    ]);
+
+    const quickInputs = Array.from(
+      container!.querySelectorAll<HTMLInputElement>(
+        '[data-style-group="quick"] input',
+      ),
+    );
+    expect(quickInputs.map((element) => element.name)).toEqual([
+      "width",
+      "color",
+      "weight",
+    ]);
+    expect(groupInput("quick", "width").value).toBe("");
+    expect(groupInput("quick", "width").placeholder).toBe("100%");
+    expect(groupInput("quick", "color").value).toBe("");
+    expect(groupInput("quick", "color").placeholder).toBe("var(--border)");
+    expect(groupInput("quick", "weight").value).toBe("");
+    expect(groupInput("quick", "weight").placeholder).toBe("2px");
+  });
+
+  it("writes Width to size.width at the selected Breakpoint and preserves siblings and states", () => {
+    const { onChange } = mountField(field, EXISTING_STYLES, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    // The desktop width cascades down to tablet in the quick control too.
+    expect(groupInput("quick", "width").value).toBe("50");
+
+    type(groupInput("quick", "width"), "24");
+    pressEnter(groupInput("quick", "width"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...EXISTING_STYLES,
+      base: {
+        ...EXISTING_STYLES.base,
+        size: {
+          desktop: { width: "50%" },
+          tablet: { width: "24%" },
+        },
+      },
+    });
+  });
+
+  it("writes Weight to size.height, preserving width and the other breakpoints", () => {
+    const styles: PuckStyles = {
+      base: {
+        size: {
+          desktop: { width: "50%", height: "4px", maxWidth: "80%" },
+          mobile: { height: "1px" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles);
+
+    expect(groupInput("quick", "weight").value).toBe("4");
+
+    type(groupInput("quick", "weight"), "6");
+    pressEnter(groupInput("quick", "weight"));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        size: {
+          desktop: { width: "50%", height: "6px", maxWidth: "80%" },
+          mobile: { height: "1px" },
+        },
+      },
+    });
+  });
+
+  it("writes Color to decoration.backgroundColor and preserves decoration siblings and states", () => {
+    const styles: PuckStyles = {
+      base: {
+        decoration: {
+          desktop: { opacity: "0.8", backgroundColor: "#111111" },
+        },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles);
+
+    expect(groupInput("quick", "color").value).toBe("#111111");
+
+    type(groupInput("quick", "color"), "#00ff00");
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        decoration: {
+          desktop: { opacity: "0.8", backgroundColor: "#00ff00" },
+        },
+      },
+    });
+  });
+
+  it("writes each quick control at the mobile Breakpoint without touching the wider rungs", () => {
+    const styles: PuckStyles = {
+      base: {
+        size: { desktop: { width: "50%", height: "4px" } },
+        decoration: { desktop: { backgroundColor: "#111111" } },
+      },
+      states: EXISTING_STYLES.states,
+    };
+
+    const { onChange: onWidth } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 360,
+    });
+    // Desktop values cascade down to mobile in the quick controls.
+    expect(groupInput("quick", "width").value).toBe("50");
+    expect(groupInput("quick", "weight").value).toBe("4");
+    expect(groupInput("quick", "color").value).toBe("#111111");
+
+    type(groupInput("quick", "width"), "24");
+    pressEnter(groupInput("quick", "width"));
+    expect(onWidth).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        size: {
+          desktop: { width: "50%", height: "4px" },
+          mobile: { width: "24%" },
+        },
+      },
+    });
+
+    const { onChange: onWeight } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 360,
+    });
+    type(groupInput("quick", "weight"), "6");
+    pressEnter(groupInput("quick", "weight"));
+    expect(onWeight).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        size: {
+          desktop: { width: "50%", height: "4px" },
+          mobile: { height: "6px" },
+        },
+      },
+    });
+
+    const { onChange: onColor } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 360,
+    });
+    type(groupInput("quick", "color"), "#222222");
+    expect(onColor).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        decoration: {
+          desktop: { backgroundColor: "#111111" },
+          mobile: { backgroundColor: "#222222" },
+        },
+      },
+    });
+  });
+
+  it("shows shared Size and Decoration edits in the quick controls and quick edits in the shared groups", () => {
+    mountControlledField(field, EXISTING_STYLES);
+
+    expect(groupInput("size", "width").value).toBe("50");
+    expect(groupInput("quick", "width").value).toBe("50");
+    expect(groupInput("decoration", "backgroundColor").value).toBe("#111111");
+    expect(groupInput("quick", "color").value).toBe("#111111");
+
+    type(groupInput("size", "width"), "24");
+    pressEnter(groupInput("size", "width"));
+    expect(groupInput("quick", "width").value).toBe("24");
+
+    type(groupInput("decoration", "backgroundColor"), "#222222");
+    expect(groupInput("quick", "color").value).toBe("#222222");
+
+    type(groupInput("quick", "weight"), "6");
+    pressEnter(groupInput("quick", "weight"));
+    expect(groupInput("size", "height").value).toBe("6");
+
+    type(groupInput("quick", "color"), "#333333");
+    expect(groupInput("decoration", "backgroundColor").value).toBe("#333333");
+  });
+
+  it("resets only the current Breakpoint value", () => {
+    const styles: PuckStyles = {
+      base: {
+        layout: { desktop: { display: "flex" }, cssId: "rule" },
+        size: {
+          desktop: { width: "50%", height: "4px" },
+          tablet: { width: "24%", height: "6px" },
+        },
+        spacing: { desktop: { marginTop: "8px" } },
+      },
+      states: EXISTING_STYLES.states,
+    };
+    const { onChange } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    act(() => {
+      quickReset("Width").dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      );
+    });
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        size: {
+          desktop: { width: "50%", height: "4px" },
+          tablet: { height: "6px" },
+        },
+      },
+    });
+
+    const { onChange: onWeight } = mountField(field, styles, vi.fn(), {
+      viewportWidth: 768,
+    });
+
+    act(() => {
+      quickReset("Weight").dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      );
+    });
+
+    expect(onWeight).toHaveBeenLastCalledWith({
+      ...styles,
+      base: {
+        ...styles.base,
+        size: {
+          desktop: { width: "50%", height: "4px" },
+          tablet: { width: "24%" },
+        },
+      },
+    });
+
+    const stylesWithColor: PuckStyles = {
+      base: {
+        ...styles.base,
+        decoration: {
+          desktop: { backgroundColor: "#111111", opacity: "0.8" },
+          mobile: { backgroundColor: "#222222" },
+        },
+      },
+      states: styles.states,
+    };
+    const { onChange: onColor } = mountField(field, stylesWithColor, vi.fn(), {
+      viewportWidth: 360,
+    });
+
+    act(() => {
+      quickReset("Color").dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      );
+    });
+
+    expect(onColor).toHaveBeenLastCalledWith({
+      ...stylesWithColor,
+      base: {
+        ...stylesWithColor.base,
+        decoration: {
+          desktop: { backgroundColor: "#111111", opacity: "0.8" },
+          mobile: {},
+        },
+      },
+    });
   });
 });

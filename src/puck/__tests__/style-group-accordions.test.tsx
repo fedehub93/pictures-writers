@@ -4,6 +4,7 @@ import { act, type ComponentType, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { editorComponentConfigs } from "../config";
 import { AnimationField } from "../fields/animation";
 import { decorationGroupField } from "../fields/decoration";
 import { displayOnlyLayoutGroupField } from "../fields/layout";
@@ -361,6 +362,59 @@ describe("exclusive style-group accordions", () => {
 
     click("Spacing");
     expectOpenState({ Layout: false, Size: false, Spacing: false, Decoration: false });
+  });
+
+  it("opens the Separator quick accordion first by default and keeps it in the exclusive set", () => {
+    const field = editorComponentConfigs.Separator?.fields?.styles as Field;
+    const { rerender } = mount(field);
+
+    expectOpenState({
+      Separator: true,
+      Layout: false,
+      Size: false,
+      Spacing: false,
+      Decoration: false,
+    });
+
+    const rows = Array.from(
+      container!.querySelectorAll<HTMLElement>("[data-style-group]"),
+    );
+    expect(rows.map((row) => row.dataset.styleGroup)).toEqual([
+      "quick",
+      "layout",
+      "size",
+      "spacing",
+      "decoration",
+    ]);
+    for (const row of rows) {
+      expect(row.style.padding).toBe("var(--puck-space-4)");
+    }
+    expect(rows[0].style.borderTop).toBe("");
+    expect(rows[1].style.borderTopStyle).toBe("solid");
+    expect(triggerFor("Separator").querySelector("svg")).not.toBeNull();
+
+    click("Size");
+    expectOpenState({
+      Separator: false,
+      Layout: false,
+      Size: true,
+      Spacing: false,
+      Decoration: false,
+    });
+    expect(
+      container!.querySelector('[data-style-group="quick"] input[name="width"]'),
+    ).toBeNull();
+
+    // Changing the selected block while another group is open resets the
+    // panel to the defaults: the quick accordion open again.
+    rerender("styles_other-block", "other-block");
+    expectOpenState({
+      Separator: true,
+      Layout: false,
+      Size: false,
+      Spacing: false,
+      Decoration: false,
+    });
   });
 
   it("preserves the ticket 08 row presentation while groups are controlled", () => {

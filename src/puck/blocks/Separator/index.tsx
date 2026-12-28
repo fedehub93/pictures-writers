@@ -11,6 +11,7 @@ import { SEPARATOR_DEFAULT_PROPS } from "../defaults";
 
 import type { SeparatorBlockProps } from "./types";
 import { renderSeparatorBlock } from "./render";
+import { separatorQuickControlsField } from "./quick-controls-field";
 
 export type { SeparatorBlockProps };
 
@@ -21,6 +22,7 @@ export const SeparatorBlock: ComponentConfig<SeparatorBlockProps> = {
   inline: true,
   fields: {
     styles: createStylesField({
+      quick: separatorQuickControlsField,
       layout: displayOnlyLayoutGroupField,
       size: sizeGroupField,
       spacing: spacingGroupField,

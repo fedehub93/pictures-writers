@@ -11,7 +11,7 @@ import { getLayoutCssId } from "@/puck/lib/css-id";
 import { getAnimationClassName } from "@/puck/utils/animation";
 import { resolveStyleGroups } from "@/puck/utils/style-tree";
 
-import { SEPARATOR_DEFAULT_SIZE } from "./defaults";
+import { resolveSeparatorSize } from "./defaults";
 import type { SeparatorBlockProps } from "./types";
 import { SeparatorBlockUi } from "./ui/separator";
 
@@ -30,7 +30,7 @@ export const renderSeparatorBlock: PuckComponent<SeparatorBlockProps> = ({
     resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
-    ...getSizeVars(size ?? SEPARATOR_DEFAULT_SIZE),
+    ...getSizeVars(resolveSeparatorSize(size)),
     ...getSpacingVars(spacing),
   };
 
