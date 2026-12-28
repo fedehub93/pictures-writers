@@ -30,15 +30,35 @@ export type StyleBaseGroup = {
   field: Field;
 };
 
+export type StyleBaseFieldOptions = {
+  /**
+   * Block-specific quick-controls accordion placed before the shared groups.
+   * It receives the whole style tree and writes it back whole, because its
+   * controls alias values across groups instead of owning one base key.
+   */
+  quick?: Field;
+};
+
+type StyleFieldRow = {
+  key: StyleBaseGroupKey | "quick";
+  field: Field;
+  value: unknown;
+  onChange: (nextValue: unknown) => void;
+};
+
 /**
  * Build the `styles` panel field for the authored base groups a block exposes.
  *
  * Puck stores every field under the prop equal to its field name, so the
  * style groups live behind one `styles` prop. This adapter reads each group
  * from `styles.base` and writes changes back there, preserving sibling base
- * groups and authored state overrides.
+ * groups and authored state overrides. A leading quick-controls field, when
+ * provided, is rendered in the same padded rows before the shared groups.
  */
-export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
+export function createStyleBaseField(
+  groups: readonly StyleBaseGroup[],
+  options: StyleBaseFieldOptions = {},
+): Field {
   function StyleBaseFieldRender({
     name,
     id,
@@ -59,6 +79,26 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
       });
     };
 
+    const rows: StyleFieldRow[] = [
+      ...(options.quick
+        ? [
+            {
+              key: "quick" as const,
+              field: options.quick,
+              value: styles,
+              onChange: (nextValue: unknown) =>
+                onChange(nextValue as PuckStyles),
+            },
+          ]
+        : []),
+      ...groups.map((group) => ({
+        key: group.key,
+        field: group.field,
+        value: base[group.key],
+        onChange: (nextValue: unknown) => updateGroup(group.key, nextValue),
+      })),
+    ];
+
     // Every style group shares this one custom `styles` field, so Puck's
     // `.PuckFields-rows > *` rule pads and separates the whole field instead of
     // each group. Cancel that wrapper's padding and restore Puck's per-field
@@ -66,17 +106,16 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
     // group; the first group has no top separator.
     return (
       <div style={{ margin: "calc(var(--puck-space-4) * -1)" }}>
-        {groups.map((group, index) => {
-          const groupField = group.field as CustomField<unknown>;
+        {rows.map((row, index) => {
+          const groupField = row.field as CustomField<unknown>;
           const GroupComponent = groupField.render as unknown as ComponentType<
             GroupFieldRenderProps & StyleGroupFieldContextProps
           >;
-          const groupValue = base[group.key];
 
           return (
             <div
-              key={group.key}
-              data-style-group={group.key}
+              key={row.key}
+              data-style-group={row.key}
               style={{
                 padding: "var(--puck-space-4)",
                 ...(index > 0
@@ -90,14 +129,12 @@ export function createStyleBaseField(groups: readonly StyleBaseGroup[]): Field {
             >
               <GroupComponent
                 field={groupField}
-                name={`${name}.${group.key}`}
-                id={`${id}_${group.key}`}
-                value={groupValue}
-                onChange={(nextValue) =>
-                  updateGroup(group.key, nextValue as unknown)
-                }
+                name={`${name}.${row.key}`}
+                id={`${id}_${row.key}`}
+                value={row.value}
+                onChange={row.onChange}
                 readOnly={readOnly}
-                groupKey={group.key}
+                {...(row.key === "quick" ? {} : { groupKey: row.key })}
                 styles={styles}
                 onStylesChange={(nextStyles) => onChange(nextStyles)}
               />

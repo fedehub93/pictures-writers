@@ -633,6 +633,15 @@
   --bgc-h-d: var(--accent);
 }
 
+/* --- 4b. SEPARATOR STARTING LOOK (the line) ---
+   The Separator's visible rule is its Decoration surface, not the block root.
+   Its starting look follows the Button's rules above - variables only, desktop
+   rung, after the reset it outranks (ADR-0045, ADR-0056) - with the theme
+   border until an authored colour arrives inline. */
+.puck-separator-line {
+  --bgc-d: var(--border);
+}
+
 /* --- RESPONSIVE LOGIC (Desktop-First) --- */
 
 @media (max-width: 1023px) {

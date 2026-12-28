@@ -23,7 +23,7 @@ export interface SpacingProps {
   paddingLeft?: string;
 }
 
-const defaultSpacing: Record<Breakpoint, SpacingProps> = {
+export const defaultSpacing: Record<Breakpoint, SpacingProps> = {
   desktop: {},
   tablet: {},
   mobile: {},

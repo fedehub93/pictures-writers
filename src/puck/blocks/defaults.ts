@@ -50,13 +50,14 @@ import {
  * live here too, so their `index.tsx` does not have to restate what is already
  * a constant in the block's own `defaults` module.
  *
- * A block's starting look stays in `defaultProps`, with one exception. The
+ * A block's starting look stays in `defaultProps`, with two exceptions. The
  * Button's base box and its Variant live in `puck-button-box` and the variant
  * classes in `puck-base.css`, because a padding written as a default prop is
  * indistinguishable from an authored value and clearing the field would
- * collapse the Button (ADR-0045). The Top bar and the Separator are the
- * boundary and keep every default they have here; a block that wants a class
- * instead brings its own arguments.
+ * collapse the Button (ADR-0045). The Separator's line colour starts as a
+ * class variable (`puck-separator-line`) so an authored colour has no inline
+ * default to override; its box default stays here. The Top bar keeps every
+ * default it has here.
  */
 
 export const CONTAINER_DEFAULT_PROPS: ContainerBlockProps = {

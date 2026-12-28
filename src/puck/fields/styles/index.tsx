@@ -6,6 +6,8 @@ import {
 } from "@/puck/utils/style-base-field";
 
 export type BlockStyleFields = {
+  /** Block-specific quick-controls accordion shown before the shared groups. */
+  quick?: Field;
   layout: Field;
   size: Field;
   spacing: Field;
@@ -18,9 +20,11 @@ export type BlockStyleFields = {
  *
  * Every group keeps its own accordion and existing controls; the adapter
  * stores their values under `styles.base` in the canonical order Layout, Size,
- * Spacing, Typography and Decoration.
+ * Spacing, Typography and Decoration. A block may prepend a quick-controls
+ * accordion that aliases those same values.
  */
 export function createStylesField({
+  quick,
   layout,
   size,
   spacing,
@@ -41,5 +45,5 @@ export function createStylesField({
     groups.push({ key: "decoration", field: decoration });
   }
 
-  return createStyleBaseField(groups);
+  return createStyleBaseField(groups, quick ? { quick } : {});
 }

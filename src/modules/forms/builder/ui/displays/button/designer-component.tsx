@@ -9,7 +9,7 @@ export const ButtonDesignerComponent = ({
   const { label } = elementInstance.properties;
 
   return (
-    <Button type="submit" className="pointer-events-none self-end">
+    <Button type="submit" className="pointer-events-none">
       {label}
     </Button>
   );
