@@ -4,22 +4,24 @@ import type { FormRootInstance } from "@/modules/forms/builder/types/core";
 import { TextInputEnum } from "@/modules/forms/builder/types/properties";
 
 import {
-  DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+  defaultFreeDigitalDownloadFormContent,
   extractFreeDigitalDownloadFields,
   removeFreeDigitalDownloadSubmitButtons,
   resolveFreeDigitalDownloadFormContent,
 } from "../free-download-form";
 
+const SITE_NAME = "Acme";
+
 describe("free download form content", () => {
   it("provides the minimum lead-magnet fields (email, privacy)", () => {
-    const types =
-      DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT.children.map(
-        (node) => node.type,
-      );
+    const types = defaultFreeDigitalDownloadFormContent(
+      SITE_NAME,
+    ).children.map((node) => node.type);
 
     expect(types).toEqual(["TextField", "CheckboxField"]);
 
-    const [email, privacy] = DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT.children;
+    const [email, privacy] = defaultFreeDigitalDownloadFormContent(SITE_NAME)
+      .children;
 
     expect(email).toMatchObject({
       type: "TextField",
@@ -39,20 +41,30 @@ describe("free download form content", () => {
   });
 
   it("falls back to the default content when a legacy form has none", () => {
-    expect(resolveFreeDigitalDownloadFormContent(null)).toBe(
-      DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+    expect(resolveFreeDigitalDownloadFormContent(null, SITE_NAME)).toEqual(
+      defaultFreeDigitalDownloadFormContent(SITE_NAME),
     );
     expect(
-      resolveFreeDigitalDownloadFormContent({
-        ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
-        children: [],
-      }),
-    ).toBe(DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT);
+      resolveFreeDigitalDownloadFormContent(
+        { ...defaultFreeDigitalDownloadFormContent(SITE_NAME), children: [] },
+        SITE_NAME,
+      ),
+    ).toEqual(defaultFreeDigitalDownloadFormContent(SITE_NAME));
+  });
+
+  it("names the Installation in the fallback consent line", () => {
+    const withName = resolveFreeDigitalDownloadFormContent(null, SITE_NAME);
+    const withoutName = resolveFreeDigitalDownloadFormContent(null, null);
+
+    expect(JSON.stringify(withName)).toContain(` di ${SITE_NAME}.`);
+    expect(JSON.stringify(withName)).not.toContain(" del sito.");
+    expect(JSON.stringify(withoutName)).toContain(" del sito.");
+    expect(JSON.stringify(withoutName)).not.toContain(` di ${SITE_NAME}.`);
   });
 
   it("keeps richer form content untouched when it already has the minimum fields", () => {
     const richContent: FormRootInstance = {
-      ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+      ...defaultFreeDigitalDownloadFormContent(SITE_NAME),
       children: [
         {
           id: "custom-name",
@@ -67,16 +79,18 @@ describe("free download form content", () => {
             validation: { required: false },
           },
         },
-        ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT.children,
+        ...defaultFreeDigitalDownloadFormContent(SITE_NAME).children,
       ],
     };
 
-    expect(resolveFreeDigitalDownloadFormContent(richContent)).toBe(richContent);
+    expect(
+      resolveFreeDigitalDownloadFormContent(richContent, SITE_NAME),
+    ).toBe(richContent);
   });
 
   it("adds the minimum fields to richer content that omits one", () => {
     const content: FormRootInstance = {
-      ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+      ...defaultFreeDigitalDownloadFormContent(SITE_NAME),
       children: [
         {
           id: "nome",
@@ -111,7 +125,7 @@ describe("free download form content", () => {
       ],
     };
 
-    const resolved = resolveFreeDigitalDownloadFormContent(content);
+    const resolved = resolveFreeDigitalDownloadFormContent(content, SITE_NAME);
 
     expect(resolved.children.map((node) => node.id)).toEqual([
       "nome",
@@ -120,15 +134,16 @@ describe("free download form content", () => {
       "free-download-email",
       "free-download-privacy",
     ]);
+    expect(JSON.stringify(resolved)).toContain(` di ${SITE_NAME}.`);
   });
 });
 
 describe("removeFreeDigitalDownloadSubmitButtons", () => {
   it("removes submit buttons so the modal can render its own footer", () => {
     const content = {
-      ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+      ...defaultFreeDigitalDownloadFormContent(SITE_NAME),
       children: [
-        ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT.children,
+        ...defaultFreeDigitalDownloadFormContent(SITE_NAME).children,
         {
           id: "nested",
           isContainer: true as const,
@@ -155,14 +170,14 @@ describe("removeFreeDigitalDownloadSubmitButtons", () => {
   });
 
   it("keeps content without buttons untouched", () => {
-    const content = DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT;
+    const content = defaultFreeDigitalDownloadFormContent(SITE_NAME);
 
     expect(removeFreeDigitalDownloadSubmitButtons(content)).toBe(content);
   });
 });
 
 describe("extractFreeDigitalDownloadFields", () => {
-  const content = DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT;
+  const content = defaultFreeDigitalDownloadFormContent(SITE_NAME);
 
   it("reads the values produced by the standard fields", () => {
     expect(

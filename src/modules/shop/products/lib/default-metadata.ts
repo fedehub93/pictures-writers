@@ -43,6 +43,7 @@ export const getDefaultProductMetadata = (
         competitorPrice: 0,
         target: "",
         attachamentUrl: "",
+        sampleImageUrl: "",
         features: [],
       };
     default:

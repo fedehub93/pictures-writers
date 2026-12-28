@@ -4,6 +4,7 @@ import * as React from "react";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SquarePen } from "lucide-react";
 
 import {
   Sidebar,
@@ -14,7 +15,6 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/shared/ui/sidebar";
-import Logo from "@/shared/components/logo";
 import { hasPermission, PERMISSIONS } from "@/shared/lib/permissions";
 import { useMailboxCounts } from "@/modules/mails/conversations/hooks/use-mailbox-counts";
 
@@ -24,9 +24,15 @@ import { getNavBadges } from "./nav-badges";
 
 export function AppSidebar({
   permissionKeys,
+  siteName,
+  logoUrl,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
   permissionKeys: readonly string[];
+  /** The Installation's name, resolved on the server from settings. */
+  siteName: string | null;
+  /** The Installation's logo as an absolute address, or null when unset. */
+  logoUrl: string | null;
 }) {
   const pathname = usePathname();
   const visibleData = filterNavData(navData, permissionKeys);
@@ -45,10 +51,25 @@ export function AppSidebar({
             <SidebarMenuButton size="lg" asChild>
               <Link href="/admin">
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-secondary text-sidebar-primary-foreground">
-                  <Logo />
+                  {logoUrl ? (
+                    // The logo comes from Installation settings with unknown
+                    // dimensions, so next/image cannot infer width/height.
+                    // eslint-disable-next-line @next/next/no-img-element -- arbitrary settings URL
+                    <img
+                      src={logoUrl}
+                      alt={siteName ?? "Logo"}
+                      width={32}
+                      height={32}
+                      loading="eager"
+                      decoding="async"
+                      className="h-8 w-auto object-contain"
+                    />
+                  ) : (
+                    <SquarePen className="size-4" aria-hidden="true" />
+                  )}
                 </div>
                 <div className="flex flex-col gap-0.5 leading-none">
-                  <span className="font-semibold">Pictures Writers</span>
+                  <span className="font-semibold">{siteName ?? "Admin"}</span>
                 </div>
               </Link>
             </SidebarMenuButton>

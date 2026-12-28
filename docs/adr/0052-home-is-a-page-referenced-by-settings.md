@@ -39,7 +39,9 @@ The Home is a normal Page, referenced from the Installation settings.
   Home lifecycle, not to the reference itself.
 - `/` resolves `homePageId` to the root's **live** version and renders its
   Puck document. A null reference or a missing live version is a fallback
-  state, never a 404: `/` renders the legacy Home component.
+  state, never a 404: `/` renders the empty document — the header and footer
+  regions with no content (the legacy Home component held this seam until the
+  brand-removal ticket deleted it; see the revision in Consequences).
 - The internal slug of the Home is `home` and is treated as read-only. The
   normal page route excludes the root that is the Home, so its slug is never a
   second public URL.
@@ -105,9 +107,14 @@ content model.
   prebuild a single rule, and the remaining public contract work (metadata,
   sitemap and Smart link resolution) reads the same reference rather than a
   reserved slug.
-- The legacy Home component is the explicit fallback seam. It is not deleted
-  here; the brand-removal ticket replaces it once the first Installation has a
-  published, assigned and verified Home.
+- **Revision (2026-12-28) - the fallback seam is the empty document.** The
+  brand-removal ticket (installation-image, ticket 11) deleted the legacy Home
+  component once the first Installation had a published, assigned and verified
+  Home. A null reference or a missing live version now renders `/` as the
+  empty Puck document — the header and footer regions and no content — still
+  never a 404. The normal path out of that state is publishing a Home and
+  assigning it; the emergency SQL unassign documented in the operations
+  runbook (§7.12) leads here too.
 - Replacing an already-assigned Home is deliberately out of scope. A later
   change can enable it by writing the reference again, with its own
   confirmation and revalidation rules.

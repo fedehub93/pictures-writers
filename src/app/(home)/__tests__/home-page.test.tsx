@@ -15,10 +15,6 @@ vi.mock("@/puck/render-config", () => ({
   ),
 }));
 
-vi.mock("../_components/legacy-home", () => ({
-  LegacyHome: () => <div data-testid="legacy-home" />,
-}));
-
 vi.mock("../_components/seo/home-metadata", () => ({
   getHomeMetadata: async () => ({ title: "Home from the Page" }),
 }));
@@ -30,11 +26,14 @@ describe("/ renders the Installation Home", () => {
     state.home = null;
   });
 
-  it("falls back to the legacy Home when no Home is assigned", async () => {
+  it("falls back to the empty editorial page when no Home is assigned", async () => {
     const html = renderToStaticMarkup(await HomePage());
 
-    expect(html).toContain("legacy-home");
-    expect(html).not.toContain("puck");
+    // The legacy Home is gone (installation-image, ticket 11): with no
+    // assigned Home, `/` renders the empty document — header and footer, no
+    // content — and never another Installation's front page.
+    expect(html).toContain("puck");
+    expect(html).toContain("{&quot;root&quot;:{},&quot;content&quot;:[]}");
   });
 
   it("renders the live Home document when one is assigned", async () => {
@@ -46,7 +45,6 @@ describe("/ renders the Installation Home", () => {
 
     expect(html).toContain("puck");
     expect(html).toContain("Heading");
-    expect(html).not.toContain("legacy-home");
   });
 
   it("renders an empty editorial page when the live Home has no document", async () => {
@@ -55,7 +53,7 @@ describe("/ renders the Installation Home", () => {
     const html = renderToStaticMarkup(await HomePage());
 
     expect(html).toContain("puck");
-    expect(html).not.toContain("legacy-home");
+    expect(html).toContain("{&quot;root&quot;:{},&quot;content&quot;:[]}");
   });
 
   it("exports the Home metadata as the `/` document metadata", async () => {

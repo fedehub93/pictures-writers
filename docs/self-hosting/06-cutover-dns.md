@@ -242,7 +242,7 @@ Vercel non è più un rollback del database: punta a Neon, che non riceve più l
 
 - Il dominio è lo stesso: nessun cambio di canonical.
 - `trailingSlash: true` è già nel codice: Coolify/Traefik non deve rimuovere gli slash.
-- I redirect in `next.config.mjs` (`/ebooks/*`, `/sitemap-0.xml`, concorso 2025→2026) funzionano allo stesso modo.
+- I redirect non sono più nel codice: dal ticket 11 (installation-image) ogni redirect vive nel proxy davanti al container. Le tre regole pronte da incollare (con l'ordine rispetto al deploy) sono nel runbook, §13.
 - `sitemap.xml`, `llms.txt`, `llms-full.txt` e `robots.txt` sono generati a runtime dal DB: verifica che contengano il dominio corretto (dipende da `Settings.siteUrl`, non da una variabile `NEXT_PUBLIC_*`).
 - Se usi Cloudflare, non cachare `sitemap.xml`, `robots.txt`, `llms.txt`, `llms-full.txt`.
 - Non cambiare `Settings.siteUrl` durante la migrazione. Se il dominio resta lo stesso, non c'è nulla da aggiornare.

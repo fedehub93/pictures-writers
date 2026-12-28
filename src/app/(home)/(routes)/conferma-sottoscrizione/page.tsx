@@ -8,11 +8,13 @@ import { getSettings } from "@/data/settings";
 export async function generateMetadata(): Promise<Metadata | null> {
   const metadata = await getHeadMetadata();
 
-  const { siteUrl } = await getSettings();
+  const { siteUrl, siteName } = await getSettings();
 
   return {
     ...metadata,
-    title: "Pictures Writers | Conferma Sottoscrizione",
+    title: siteName
+      ? `${siteName} | Conferma Sottoscrizione`
+      : "Conferma Sottoscrizione",
     robots: {
       index: false,
       follow: false,

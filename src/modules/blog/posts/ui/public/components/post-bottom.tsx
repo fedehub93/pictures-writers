@@ -43,7 +43,7 @@ export const PostBottom = async ({
   });
 
   const authors = postAuthors.map((v) => v.user);
-  const { contactEmail } = await getSettings();
+  const { contactEmail, siteName } = await getSettings();
 
   return (
     <div className="flex flex-col gap-y-8">
@@ -55,7 +55,14 @@ export const PostBottom = async ({
           return <WidgetAuthors key={w.name} authors={authors} />;
         }
         if (isWidgetNewsletterMetadata(w.metadata)) {
-          return <WidgetNewsletter key={w.name} label={w.metadata.label} contactEmail={contactEmail} />;
+          return (
+            <WidgetNewsletter
+              key={w.name}
+              label={w.metadata.label}
+              contactEmail={contactEmail}
+              siteName={siteName}
+            />
+          );
         }
         if (isWidgetTagMetadata(w.metadata)) {
           return (

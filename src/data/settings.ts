@@ -78,14 +78,15 @@ const createDefaultSettings = async () => {
     }
 
     const settings = await tx.settings.create({
-      data: {
-        siteName: "Pictures Writers",
-      },
+      // No default site name: a row the bootstrap creates (the build against
+      // the disposable database) belongs to no Installation, so it carries no
+      // name either. The first run records the Installation's own identity.
+      data: {},
     });
 
     const seoSettings = await tx.seo.create({
       data: {
-        title: "Pictures Writers",
+        title: "Site",
         version: 1,
       },
     });

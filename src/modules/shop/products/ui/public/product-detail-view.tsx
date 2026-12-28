@@ -170,6 +170,7 @@ export const ProductDetailView = async ({ product }: ProductDetailViewProps) => 
               publishedAt={product.metadata.publishedAt}
               author={product.metadata.author}
               edition={product.metadata.edition}
+              siteName={siteName}
             >
               {product.tiptapDescription && (
                 <TipTapRendererV2 content={product.tiptapDescription} />

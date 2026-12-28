@@ -105,6 +105,7 @@ export const PostSlugView = async ({ slug }: PostSlugViewProps) => {
           label={widgetPopup.metadata.label}
           actionType={widgetPopup.metadata.actionType}
           autoOpenDelay={widgetPopup.metadata.autoOpenDelay}
+          siteName={siteName}
         />
       )}
     </section>

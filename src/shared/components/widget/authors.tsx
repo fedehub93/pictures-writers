@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { SocialIcon } from "react-social-icons";
 
 import type { JSX } from "react";
 
@@ -43,34 +44,26 @@ const WidgetAuthors = ({ authors }: WidgetAuthorsProps): JSX.Element => {
           </div>
           <div className="author__social">
             {a.twitterUrl && (
-              <a
-                className="mx-2"
+              <SocialIcon
                 href={a.twitterUrl}
+                network="twitter"
                 target="_blank"
                 rel="noopener noreferrer"
-              >
-                <Image
-                  src="../../images/twitter.svg"
-                  alt="twitter"
-                  width={4}
-                  height={4}
-                />
-              </a>
+                style={{ height: 20, width: 20 }}
+                className="mx-2"
+                aria-label="twitter"
+              />
             )}
             {a.linkedinUrl && (
-              <a
-                className="mx-2"
+              <SocialIcon
                 href={a.linkedinUrl}
+                network="linkedin"
                 target="_blank"
                 rel="noopener noreferrer"
-              >
-                <Image
-                  src="../../images/linkedin.svg"
-                  alt="linkedin"
-                  width={4}
-                  height={4}
-                />
-              </a>
+                style={{ height: 20, width: 20 }}
+                className="mx-2"
+                aria-label="linkedin"
+              />
             )}
           </div>
         </div>

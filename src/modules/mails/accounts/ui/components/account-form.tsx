@@ -128,7 +128,7 @@ export const EmailAccountForm = ({
             name="email"
             label="Email address"
             type="email"
-            placeholder="support@mail.pictureswriters.com"
+            placeholder="support@example.com"
             containerProps={{ className: "min-w-40 flex-auto" }}
             disabled={isPending}
           />
@@ -138,7 +138,7 @@ export const EmailAccountForm = ({
           control={form.control}
           name="displayName"
           label="Display name"
-          placeholder="Pictures Writers Support"
+          placeholder="Acme Support"
           disabled={isPending}
         />
 
@@ -146,7 +146,7 @@ export const EmailAccountForm = ({
           control={form.control}
           name="signature"
           label="Signature"
-          placeholder="Kind regards,\nThe Pictures Writers team"
+          placeholder="Kind regards,\nThe Acme team"
           rows={4}
           disabled={isPending}
         />

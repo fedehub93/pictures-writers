@@ -97,7 +97,7 @@ const SeoSettingsPage = () => {
                 <FormControl>
                   <Input
                     disabled={isLoading || isSubmitting}
-                    placeholder="Pictures Writers"
+                    placeholder="Acme"
                     {...field}
                   />
                 </FormControl>
@@ -114,7 +114,7 @@ const SeoSettingsPage = () => {
                 <FormControl>
                   <Textarea
                     disabled={isLoading || isSubmitting}
-                    placeholder="Pictures Writers è una piattaforma..."
+                    placeholder="Acme è una piattaforma..."
                     className="resize"
                     {...field}
                   />

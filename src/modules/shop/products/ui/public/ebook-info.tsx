@@ -35,6 +35,8 @@ interface EbookInfoProps extends PropsWithChildren {
   } | null;
   edition?: string;
   publishedAt?: Date | null;
+  /** The Installation's name, forwarded to the download modal's consent line. */
+  siteName: string | null;
 }
 
 export const EbookInfo = ({
@@ -52,6 +54,7 @@ export const EbookInfo = ({
   publishedAt,
   author,
   edition,
+  siteName,
   children,
 }: EbookInfoProps) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -126,6 +129,7 @@ export const EbookInfo = ({
           imageCoverUrl={imageCoverUrl}
           isOpen={isOpen}
           setIsOpen={setIsOpen}
+          siteName={siteName}
         />
       )}
     </div>

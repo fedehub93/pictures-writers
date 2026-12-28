@@ -46,7 +46,10 @@ export const Service = ({
         />
         <ServiceBoxs features={data.features} />
         <ServiceCtaBand variant="mid" price={price} />
-        <ServiceSample attachamentUrl={data.attachamentUrl} />
+        <ServiceSample
+          attachamentUrl={data.attachamentUrl}
+          sampleImageUrl={data.sampleImageUrl}
+        />
         {!!faqs.length && <FaqSection faqs={faqs} />}
         <ServiceCtaBand variant="final" price={price} />
       </div>

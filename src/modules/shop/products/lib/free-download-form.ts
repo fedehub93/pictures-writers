@@ -22,7 +22,14 @@ const emailField: FormElementInstance<"TextField"> = {
   },
 };
 
-const privacyField: FormElementInstance<"CheckboxField"> = {
+/**
+ * The consent line names the Installation the visitor is on. The site name
+ * comes from settings, resolved by the caller; without one the line stays
+ * generic, so no other Installation's name is baked into the fallback.
+ */
+const privacyConsentField = (
+  siteName?: string | null,
+): FormElementInstance<"CheckboxField"> => ({
   id: "free-download-privacy",
   isContainer: false,
   type: "CheckboxField",
@@ -43,20 +50,25 @@ const privacyField: FormElementInstance<"CheckboxField"> = {
               text: "Privacy Policy",
               marks: [{ type: "link", attrs: { href: PRIVACY_POLICY_URL } }],
             },
-            { type: "text", text: " di Pictures Writers." },
+            {
+              type: "text",
+              text: siteName ? ` di ${siteName}.` : " del sito.",
+            },
           ],
         },
       ],
     },
   },
-};
+});
 
 /**
  * Minimal builder content for lead-magnet forms that predate the visual field
  * renderer (the migration-created `free-ebook-download` form has no content).
  * It matches the fields the download action requires: an email and a consent.
  */
-export const DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT: FormRootInstance = {
+export const defaultFreeDigitalDownloadFormContent = (
+  siteName?: string | null,
+): FormRootInstance => ({
   id: "root",
   isContainer: true,
   type: "Root",
@@ -68,8 +80,8 @@ export const DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT: FormRootInstance = {
       },
     },
   },
-  children: [emailField, privacyField],
-};
+  children: [emailField, privacyConsentField(siteName)],
+});
 
 const hasSubmitButton = (nodes: FormNodeDynamicInstance[]): boolean =>
   nodes.some(
@@ -128,16 +140,20 @@ export const removeFreeDigitalDownloadSubmitButtons = (
  * required fields are appended so an authored form stays usable in the modal,
  * while richer content is preserved. The submit action lives in the modal
  * footer, so no button is added here.
+ *
+ * `siteName` names the Installation in the consent line of the appended
+ * fallback fields.
  */
 export const resolveFreeDigitalDownloadFormContent = (
   content: FormRootInstance | null | undefined,
+  siteName?: string | null,
 ): FormRootInstance => {
   if (
     !content ||
     !Array.isArray(content.children) ||
     content.children.length === 0
   ) {
-    return DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT;
+    return defaultFreeDigitalDownloadFormContent(siteName);
   }
 
   const fields = getFlatFields(content.children);
@@ -148,7 +164,7 @@ export const resolveFreeDigitalDownloadFormContent = (
   }
 
   if (!fields.some(isConsentField)) {
-    missingFields.push(privacyField);
+    missingFields.push(privacyConsentField(siteName));
   }
 
   return missingFields.length > 0

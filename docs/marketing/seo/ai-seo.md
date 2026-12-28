@@ -176,6 +176,8 @@ Google non li richiede per AI Overviews; ChatGPT/Claude/Perplexity e gli agenti 
 | 5 | `src/app/(home)/_components/seo/head-metadata.ts` | `og:image`, `og:site_name`, `og:locale`, `twitter` |
 | 6 | `src/app/(home)/_components/hero-section.tsx` (+ affini) | Gerarchia heading H2→H3 senza salti |
 
+> Nota (2026-12-28): i componenti della Home legacy citati in questa tabella sono stati rimossi con il ticket 11 (installation-image) — il brand e le sezioni della Home ora vivono nel documento Puck della Home e nei settings dell'Installazione. La riga resta come storico di what shipped.
+
 ### 7.2 Roadmap (prossime sessioni)
 
 1. **Proxy + Markdown negotiation** — `src/proxy.ts` che, su `Accept: text/markdown`, riscrive a una route Markdown; `Vary: Accept` sulle risposte HTML; 404 in Markdown. `proxy.ts` è il successore di `middleware.ts` in Next.js 16.

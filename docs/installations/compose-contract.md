@@ -80,6 +80,14 @@ Until the reCAPTCHA Integration lands (ticket 13), the site key is read from `RE
 on the server. The compose file does not pass it, so a compose Installation has the captcha
 disabled until that ticket; the Integration lands before the cutover (ticket 14).
 
+## Redirects
+
+The application config carries no redirects (installation-image, ticket 11): a redirect is a
+decision about this Installation's URLs, so it belongs to the proxy in front of the container —
+Coolify's Traefik in production, whatever fronts the stack on a bare Host. The rules to copy are
+in the operations runbook, §13; nothing in the image, the compose file or `next.config.mjs` knows
+an Installation's old paths.
+
 ## Scheduling
 
 Scheduled publication and automations run inside the application container. A pump started from

@@ -166,6 +166,13 @@ Prima di ottimizzare, garantire la catena di misurazione (oggi i singoli eventi 
 - v1 (2026-09-22) — Audit CRO pagine (home, servizio, ebook, blog, category), quick wins, high-impact, test ideas, base di misurazione GA4.
 
 ### Note implementazione (2026-09-22)
+
+> Nota (2026-12-28): i componenti della Home legacy citati in queste note
+> (`hero-section.tsx`, `services-cta.tsx`, `services.tsx`) sono stati rimossi
+> con il ticket 11 (installation-image): le sezioni della Home ora vivono nel
+> documento Puck della Home dell'Installazione. Le decisioni restano come
+> storico di what shipped e why.
+
 - **Ebook CTA in hero (QW1):** implementato e mantenuto. Hero confermata nella versione "lead magnet" che raccoglie email (paragrafo ebook + botten "Vai all'Ebook" → `/shop/ebooks/introduzione-alla-sceneggiatura/`, testo + `size="lg"`). La hero resta intatta per non disturbare la raccolta email.
 - **Anchor verso le recensioni (hero):** aggiunto in fondo alla hero, centrato, come badge "Cosa dicono i nostri studenti" + `ChevronDownCircleIcon` animate-bounce → `#testimonianze` (anchor nativo, senza smooth: accettato). Terminologia allineata all'H2 della sezione reviews.
 - **Recensioni (reviews-section.tsx):** corretti gli errori ESLint `react/no-unescaped-entities` sulla citazione d'apertura (virgolette → `&ldquo;`/`&rdquo;`). Lint pulito su tutta la home.

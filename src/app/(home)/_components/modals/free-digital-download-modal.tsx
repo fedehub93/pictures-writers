@@ -55,6 +55,8 @@ interface FreeDigitalDownloadModalProps {
   imageCoverUrl: string;
   isOpen: boolean;
   setIsOpen: Dispatch<SetStateAction<boolean>>;
+  /** The Installation's name, used by the fallback consent line. */
+  siteName: string | null;
 }
 
 export const FreeDigitalDownloadModal = ({
@@ -67,12 +69,13 @@ export const FreeDigitalDownloadModal = ({
   imageCoverUrl,
   isOpen,
   setIsOpen,
+  siteName,
 }: FreeDigitalDownloadModalProps) => {
   const recaptchaSiteKey = useRecaptchaSiteKey();
   const [success, setSuccess] = useState<string | undefined>("");
 
   const resolvedContent = removeFreeDigitalDownloadSubmitButtons(
-    resolveFreeDigitalDownloadFormContent(content),
+    resolveFreeDigitalDownloadFormContent(content, siteName),
   );
 
   const onHandleOpenChange = (open: boolean) => {

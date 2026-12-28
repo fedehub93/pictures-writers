@@ -48,6 +48,8 @@ interface WidgetProductPopProps {
   label: string;
   autoOpenDelay: number;
   actionType: WidgetProductPopActionType;
+  /** The Installation's name, so the consent line names the site's own policy. */
+  siteName: string | null;
 }
 
 export const WidgetProductPop = ({
@@ -59,6 +61,7 @@ export const WidgetProductPop = ({
   label,
   actionType,
   autoOpenDelay,
+  siteName,
 }: WidgetProductPopProps) => {
   const recaptchaSiteKey = useRecaptchaSiteKey();
   const [isOpen, setIsOpen] = useState(false);
@@ -269,7 +272,7 @@ export const WidgetProductPop = ({
                                   >
                                     Privacy Policy
                                   </Link>{" "}
-                                  di Pictures Writers.
+                                  {siteName ? `di ${siteName}.` : "del sito."}
                                 </label>
                               </div>
                             )}

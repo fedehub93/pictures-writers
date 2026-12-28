@@ -74,6 +74,8 @@ export type ServiceMetadata = {
   competitorPrice: number;
   target: string;
   attachamentUrl: string;
+  /** Optional image of the sample document, served from the media library. */
+  sampleImageUrl?: string;
   features: {
     title: string;
     Icon: ServiceFeatureIconName;

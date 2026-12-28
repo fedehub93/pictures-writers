@@ -220,7 +220,7 @@ export const ImageView = ({
               name="href"
               value={renderValues.href ?? ""}
               onChange={(newVal) => onUpdate({ href: newVal || undefined })}
-              placeholder="https://pictureswriters.com/about/"
+              placeholder="https://example.com/about/"
             />
           </div>
         </div>

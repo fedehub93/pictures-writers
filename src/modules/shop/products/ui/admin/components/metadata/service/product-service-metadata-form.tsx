@@ -62,6 +62,7 @@ export const ProductServiceMetadataForm = ({
         competitorPrice: initialData?.competitorPrice ?? 0,
         target: initialData?.target ?? "",
         attachamentUrl: initialData?.attachamentUrl ?? "",
+        sampleImageUrl: initialData?.sampleImageUrl ?? "",
         features: initialData?.features ?? [],
       },
     },
@@ -120,6 +121,14 @@ export const ProductServiceMetadataForm = ({
               control={form.control}
               name="metadata.attachamentUrl"
               label="Attachment URL"
+              placeholder="https://..."
+              disabled={isPending}
+            />
+
+            <GenericInput
+              control={form.control}
+              name="metadata.sampleImageUrl"
+              label="Sample image URL"
               placeholder="https://..."
               disabled={isPending}
             />
