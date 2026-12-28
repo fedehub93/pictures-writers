@@ -1,6 +1,10 @@
 import type { PuckComponent } from "@puckeditor/core";
 
-import { getSizeVars, getSpacingVars } from "@/puck/utils/get-style-vars";
+import {
+  getDecorationVars,
+  getSizeVars,
+  getSpacingVars,
+} from "@/puck/utils/get-style-vars";
 import { getLayoutVars } from "@/puck/fields/layout/get-layout-vars";
 import { getLayoutClassNames } from "@/puck/fields/layout/get-layout-classes";
 import { getLayoutCssId } from "@/puck/lib/css-id";
@@ -22,7 +26,8 @@ export const renderSeparatorBlock: PuckComponent<SeparatorBlockProps> = ({
   styles,
   animation,
 }) => {
-  const { layout, size, spacing } = resolveStyleGroups(styles);
+  const { layout, size, spacing, decoration } =
+    resolveStyleGroups(styles);
   const styleVars = {
     ...getLayoutVars(layout),
     ...getSizeVars(size ?? SEPARATOR_DEFAULT_SIZE),
@@ -32,6 +37,7 @@ export const renderSeparatorBlock: PuckComponent<SeparatorBlockProps> = ({
   return (
     <SeparatorBlockUi
       styleVars={styleVars}
+      decorationVars={getDecorationVars(decoration)}
       layoutClassName={getLayoutClassNames(layout, {
         editing: puck?.isEditing,
       })}

@@ -4,7 +4,7 @@
 
 **Date**: 2026-12-28
 
-**Related**: [0044](./0044-size-and-spacing-style-fields.md) (Size and Spacing over one box), [0054](./0054-puck-visual-states-in-a-state-first-style-tree.md) (the state-first style tree and base-only Decoration).
+**Related**: [0044](./0044-size-and-spacing-style-fields.md) (Size and Spacing over one box), [0045](./0045-block-starting-look-is-a-class-of-style-variables.md) (the starting-look class and variables), [0054](./0054-puck-visual-states-in-a-state-first-style-tree.md) (the state-first style tree and base-only Decoration).
 
 ## Context
 

@@ -19,6 +19,7 @@ import { renderCopyrightBlock } from "../blocks/Copyright/render";
 import { renderNavbarBlock } from "../blocks/NavbarBlock/render";
 
 import { installPuckBaseStyles } from "./helpers/puck-base-css";
+import { declarations, readPuckBaseRules } from "./helpers/css-rules";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -596,6 +597,153 @@ describe("consolidated Puck render pipeline", () => {
         `${name} keeps a private default outside BLOCK_DEFAULT_PROPS`,
       ).toBeUndefined();
     }
+  });
+
+  describe("Separator decoration surface", () => {
+    const decoratedSeparatorStyles: PuckStyles = {
+      base: {
+        layout: { desktop: { display: "flex" }, cssId: "divider" },
+        size: { desktop: { width: "50%", height: "4px" } },
+        spacing: { desktop: { marginTop: "12px", marginLeft: "auto" } },
+        decoration: {
+          desktop: {
+            opacity: "0.8",
+            backgroundColor: "rgb(255, 0, 0)",
+            borderTopWidth: "3px",
+            borderStyle: "solid",
+            borderColor: "rgb(0, 0, 0)",
+            borderTopLeftRadius: "4px",
+          },
+          tablet: { backgroundColor: "rgb(0, 255, 0)" },
+          mobile: { backgroundColor: "rgb(10, 20, 30)" },
+        },
+      },
+      states: {
+        hover: {
+          decoration: {
+            values: { desktop: { backgroundColor: "rgb(0, 0, 255)" } },
+            transitionDuration: 0.3,
+          },
+        },
+      },
+    };
+
+    it("renders default and decorated Separators identically in editor and public configs", () => {
+      for (const props of [{}, { styles: decoratedSeparatorStyles }]) {
+        const rendered = renderCase({ name: "Separator", props });
+
+        expect(rendered.editorHtml).not.toBe("");
+        expect(rendered.publicHtml).toBe(rendered.editorHtml);
+      }
+    });
+
+    const lineOf = (root: HTMLElement) =>
+      root.firstElementChild as HTMLElement;
+
+    it("puts decoration on the inner rule and keeps the root box, layout, animation and CSS ID", () => {
+      const rendered = renderCase({
+        name: "Separator",
+        props: {
+          styles: decoratedSeparatorStyles,
+          animation: { preset: "bounce" },
+        },
+      });
+
+      for (const [path, markup] of pathsOf(rendered)) {
+        const { root } = renderIntoDom(markup);
+        const line = lineOf(root);
+
+        expect(root.classList.contains("puck-dim"), path).toBe(true);
+        expect(root.classList.contains("puck-deco"), path).toBe(false);
+        expect(root.classList.contains("puck-anim-bounce"), path).toBe(true);
+        expect(root.id, path).toBe("divider");
+        expect(root.style.getPropertyValue("--disp-d"), path).toBe("flex");
+        expect(root.style.getPropertyValue("--w-d"), path).toBe("50%");
+        expect(root.style.getPropertyValue("--mt-d"), path).toBe("12px");
+        expect(root.style.getPropertyValue("--bgc-d"), path).toBe("");
+
+        expect(line, path).not.toBeNull();
+        expect(line.classList.contains("puck-deco"), path).toBe(true);
+        expect(line.style.getPropertyValue("--bgc-d"), path).toBe(
+          "rgb(255, 0, 0)",
+        );
+        expect(line.style.getPropertyValue("--bgc-t"), path).toBe(
+          "rgb(0, 255, 0)",
+        );
+        expect(line.style.getPropertyValue("--bgc-m"), path).toBe(
+          "rgb(10, 20, 30)",
+        );
+        expect(line.style.getPropertyValue("--op-d"), path).toBe("0.8");
+        expect(line.style.getPropertyValue("--btw-d"), path).toBe("3px");
+        expect(line.style.getPropertyValue("--rtl-d"), path).toBe("4px");
+        expect(line.style.getPropertyValue("--bgc-h-d"), path).toBe("");
+        expect(line.style.getPropertyValue("--deco-transition-duration"), path).toBe(
+          "",
+        );
+        expect(root.hasAttribute("data-puck-state"), path).toBe(false);
+        expect(line.hasAttribute("data-puck-state"), path).toBe(false);
+      }
+    });
+
+    it("declares the line's starting look after the decoration reset as variables only", () => {
+      const rules = readPuckBaseRules();
+      const resetIndex = rules.findIndex(
+        (rule) => rule.selector === ".puck-deco" && !rule.media,
+      );
+      const lineIndex = rules.findIndex(
+        (rule) => rule.selector === ".puck-separator-line" && !rule.media,
+      );
+
+      expect(resetIndex).toBeGreaterThanOrEqual(0);
+      expect(lineIndex).toBeGreaterThan(resetIndex);
+
+      const rule = rules[lineIndex];
+      expect(Object.fromEntries(declarations(rule))).toEqual({
+        "--bgc-d": "var(--border)",
+      });
+
+      for (const [property, value] of declarations(rule)) {
+        expect(property.startsWith("--")).toBe(true);
+        expect(value).not.toContain("!important");
+      }
+    });
+
+    it("computes the default line colour to the theme border and lets an authored colour win", () => {
+      if (!styleHost) throw new Error("style host is not installed");
+
+      styleHost.style.setProperty("--border", "rgb(12, 34, 56)");
+
+      try {
+        const defaultRendered = renderCase({ name: "Separator", props: {} });
+
+        for (const [path, markup] of pathsOf(defaultRendered)) {
+          const { root } = renderIntoDom(markup);
+
+          expect(
+            window.getComputedStyle(lineOf(root)).backgroundColor,
+            `default Separator line on the ${path}`,
+          ).toBe("rgb(12, 34, 56)");
+        }
+
+        const decorated = renderCase({
+          name: "Separator",
+          props: { styles: decoratedSeparatorStyles },
+        });
+
+        for (const [path, markup] of pathsOf(decorated)) {
+          const { root } = renderIntoDom(markup);
+          const style = window.getComputedStyle(lineOf(root));
+
+          expect(style.backgroundColor, path).toBe("rgb(255, 0, 0)");
+          expect(style.opacity, path).toBe("0.8");
+          expect(style.borderTopWidth, path).toBe("3px");
+          expect(style.borderTopColor, path).toBe("rgb(0, 0, 0)");
+          expect(style.borderTopLeftRadius, path).toBe("4px");
+        }
+      } finally {
+        styleHost.style.removeProperty("--border");
+      }
+    });
   });
 
   it("emits no editor-only layout classes for the Container", () => {

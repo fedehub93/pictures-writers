@@ -1,6 +1,7 @@
 import { type ComponentConfig } from "@puckeditor/core";
 
 import { AnimationField } from "@/puck/fields/animation";
+import { decorationBaseGroupField } from "@/puck/fields/decoration";
 import { displayOnlyLayoutGroupField } from "@/puck/fields/layout";
 import { sizeGroupField } from "@/puck/fields/size";
 import { spacingGroupField } from "@/puck/fields/spacing";
@@ -23,6 +24,9 @@ export const SeparatorBlock: ComponentConfig<SeparatorBlockProps> = {
       layout: displayOnlyLayoutGroupField,
       size: sizeGroupField,
       spacing: spacingGroupField,
+      // The Separator paints Decoration on its inner rule, not on the block
+      // root, so its Decoration group stays base-only like Image's.
+      decoration: decorationBaseGroupField,
     }),
     animation: AnimationField,
   },

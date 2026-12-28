@@ -109,6 +109,12 @@ function mountField(
   return { container: container!, onChange };
 }
 
+function styleGroupKeys() {
+  return Array.from(
+    container!.querySelectorAll<HTMLElement>("[data-style-group]"),
+  ).map((row) => row.dataset.styleGroup);
+}
+
 function input(name: string) {
   const element = container!.querySelector<HTMLInputElement>(
     `input[name="${name}"], input#${name}`,
@@ -404,6 +410,38 @@ describe("style base fields", () => {
     expect(container!.querySelector('[aria-label="Row"]')).not.toBeNull();
   });
 
+  it("exposes base-only Decoration on the Separator after Layout, Size and Spacing", () => {
+    const field = editorComponentConfigs.Separator?.fields?.styles as Field;
+    const { onChange } = mountField(field, {
+      base: {
+        layout: { desktop: { display: "flex" }, cssId: "rule" },
+        size: { desktop: { width: "50%", height: "4px" } },
+        spacing: { desktop: { marginTop: "8px" } },
+        decoration: { desktop: { backgroundColor: "#111111" } },
+      },
+    });
+
+    expect(styleGroupKeys()).toEqual([
+      "layout",
+      "size",
+      "spacing",
+      "decoration",
+    ]);
+    expect(input("backgroundColor").value).toBe("#111111");
+    expect(container!.querySelector('[aria-label="Hover"]')).toBeNull();
+
+    type(input("backgroundColor"), "#00ff00");
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      base: {
+        layout: { desktop: { display: "flex" }, cssId: "rule" },
+        size: { desktop: { width: "50%", height: "4px" } },
+        spacing: { desktop: { marginTop: "8px" } },
+        decoration: { desktop: { backgroundColor: "#00ff00" } },
+      },
+    });
+  });
+
   it("keeps the Button size control's block base width in the shared styles field", () => {
     const field = editorComponentConfigs.Button?.fields?.styles as Field;
 
@@ -506,6 +544,24 @@ describe("style base field availability", () => {
         expect(fields).not.toHaveProperty(legacyGroup);
       }
     }
+  });
+
+  it("keeps the Separator's base-only Decoration group before Animation", () => {
+    const fields = editorComponentConfigs.Separator?.fields ?? {};
+    const keys = Object.keys(fields);
+
+    expect(fields.styles?.type).toBe("custom");
+    expect(keys.indexOf("animation")).toBeGreaterThan(keys.indexOf("styles"));
+
+    mountField(fields.styles as Field, { base: {} });
+
+    expect(styleGroupKeys()).toEqual([
+      "layout",
+      "size",
+      "spacing",
+      "decoration",
+    ]);
+    expect(container!.querySelector('[aria-label="Hover"]')).toBeNull();
   });
 
   it("keeps the styles field before later region fields", () => {
