@@ -1046,6 +1046,32 @@ Per il cutover ordinato e il rollback vedi `docs/integrations-runbook.md`.
 5. Bot/crawler: rate limit su Cloudflare.
 6. Se cronico: CAX31.
 
+### 7.12 Sganciare la Home assegnata (emergenza)
+
+L'assegnazione della Home è volutamente a senso unico (ADR-0052): nessun
+pulsante di unassign, e la Home assegnata non si può cancellare né
+spubblicare.
+
+1. La via normale è correggere il documento e **pubblicare una nuova
+   revisione**: l'editor tratta la Home come ogni altra Page.
+2. Solo se la via normale non è percorribile, azzera la referenza via SQL
+   (tunnel SSH o GUI, ruolo `gui_rw`, che può fare `UPDATE` sulle righe):
+
+   ```sql
+   UPDATE "Settings" SET "homePageId" = NULL;
+   ```
+
+3. Riavvia il container dell'app (o premi "Build website" in admin) perché
+   `/` si rigeneri: torna la Home legacy.
+4. La Page conserva lo slug interno `home` e resta pubblicata; riassegnarla
+   richiede una nuova adozione, perché `assignHome` esige lo slot vuoto.
+
+**Scadenza della via d'emergenza:** esiste finché esiste la Home legacy
+(ADR-0052). Dopo la sua rimozione (installation-image, ticket 11) il
+fallback di `/` è il documento vuoto con header e footer: mai un 404, ma
+nemmeno la home di prima. Se quel ticket sta per partire, la Home Puck deve
+essere verificata *prima*.
+
 ---
 
 ## 8. Sicurezza operativa
