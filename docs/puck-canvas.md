@@ -44,6 +44,23 @@ editor-only render: their `index.tsx` passes `puck.isEditing`, while the public 
 calling the shared server-safe render (Copyright through its server renderer), so the
 published footer still ships no JavaScript for them.
 
+## Fragment links
+
+A Smart link whose href is only a fragment (`#section`) navigates inside the
+current document, so `InlineSmartLink` renders it as a native `<a>` instead of
+`next/link`. The browser repeats the fragment scroll on every click, including
+a click when that hash is already in the URL. `next/link` runs the click
+through the App Router, which treats a same-hash click as a same-URL navigation
+and does not scroll (`vercel/next.js#88986`).
+
+A full URL that points at the current page with a fragment (`/#section` or the
+absolute address) still renders through `next/link`, so links to other pages
+keep client-side navigation. `SmartLinkAnchor` intercepts only the repeat
+click whose href matches the exact address already loaded (same path, query and
+hash) and scrolls to the fragment target itself; every other hash change stays
+with Next's hash-only navigation. Both branches keep the canvas inert click
+contract from `getInertAnchorProps`.
+
 ## Nested-link warning
 
 A Container whose HTML tag is `a` with a link target (external URL or entity Smart link) and a

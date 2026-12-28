@@ -1,10 +1,9 @@
 import type { CSSProperties, MouseEvent, ReactNode, Ref } from "react";
-import type { Route } from "next";
-import Link from "next/link";
 
 import type { BlockDragRef } from "@/puck/types";
 import { getInertAnchorProps } from "@/puck/utils/inert-anchor";
 
+import { isFragmentOnlyHref } from "../lib/fragment-link";
 import {
   getLinkHref,
   getLinkOpenInNewTab,
@@ -12,6 +11,7 @@ import {
   type LegacyLinkProps,
   type LinkProps,
 } from "../types";
+import { SmartLinkAnchor } from "./smart-link-anchor";
 
 /**
  * Renders a single resolved link inline (no wrapper element).
@@ -92,6 +92,9 @@ export const InlineSmartLink = ({
   }
 
   const openInNewTab = getLinkOpenInNewTab(link);
+  const tabAttributes = openInNewTab
+    ? { target: "_blank", rel: "noreferrer" }
+    : {};
 
   /**
    * The canvas cancels the default action in the capture phase instead of
@@ -104,25 +107,37 @@ export const InlineSmartLink = ({
    */
   const inertAnchorHandlers = getInertAnchorProps(editing);
 
+  if (isFragmentOnlyHref(href)) {
+    return (
+      <a
+        {...rest}
+        id={id}
+        href={href}
+        className={className}
+        style={style}
+        onClick={editing ? undefined : onClick}
+        {...inertAnchorHandlers}
+        {...tabAttributes}
+        ref={setRef as Ref<HTMLAnchorElement> | undefined}
+      >
+        {content}
+      </a>
+    );
+  }
+
   return (
-    <Link
+    <SmartLinkAnchor
       {...rest}
+      href={href}
       id={id}
-      href={href as Route}
       className={className}
       style={style}
       onClick={editing ? undefined : onClick}
       {...inertAnchorHandlers}
-      // SmartLink anchors keep prefetch off: the destination is stored
-      // abstractly and resolved server-side, so this is the per-link
-      // opt-out ADR-0028 allows (Button, Navbar, footer links and an
-      // anchored Container share it through this one component).
-      prefetch={false}
-      target={openInNewTab ? "_blank" : undefined}
-      rel={openInNewTab ? "noreferrer" : undefined}
-      ref={setRef as Ref<HTMLAnchorElement> | undefined}
+      {...tabAttributes}
+      linkRef={setRef as Ref<HTMLAnchorElement> | undefined}
     >
       {content}
-    </Link>
+    </SmartLinkAnchor>
   );
 };
