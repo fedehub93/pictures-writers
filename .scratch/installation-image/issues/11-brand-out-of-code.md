@@ -131,9 +131,11 @@ in the shape of the `NEXT_PUBLIC` precedent, bans
 the spaced name, the camelCase form and the concatenated domain
 (`mail.pictureswriters.com`) are all caught — after stripping markup tags, so
 a name split by a `<span>` is caught too. Scope: src (non-test), scripts,
-workflows, `prisma` (schema and migrations, with the 20261211140000 identity
-seed allowlisted as immutable history), the public directory (file names and
-text contents) and the config files. The hyphenated and underscored repository
+tests, workflows, `prisma` (schema and migrations, with the 20261211140000
+identity seed allowlisted as immutable history), the public directory (file
+names and text contents) and the config files, including
+`eslint.config.mjs`, `vitest.config.ts` and `package.json`. The hyphenated and
+underscored repository
 identifier (`pictures-writers`, the image name, the agent and build databases)
 stays allowed — the spec keeps the GitHub remote and the image name; that is
 the documented line. The product rename at the package and README level (spec,
@@ -175,3 +177,17 @@ Open, named per the tracker rules: checkboxes 2, 5, 6, 7 (the media half) and
 8 are the merge-gate steps above plus the post-merge production comparison —
 they cannot run from this session, which is why the ticket stays
 `ready-for-human` instead of `done`.
+
+**2026-12-28 — review pass, `aa8ce857`**
+
+The two-axis code review (standards vs ticket) ran over the whole branch and
+landed one fix commit: the author widget's social links keep
+`target="_blank" rel="noopener noreferrer"` after the react-social-icons
+switch; the guard's scan widened to `tests/` and the root tooling configs;
+the dead legacy contact action and its test are deleted (ContactSchema stays
+as the zod runtime test's fixture — residual cleanup, brand-free). The
+product rename at package and README level remains the one open spec line
+from "Brand and naming": it needs a decided new name and is not in this
+ticket's checkboxes. Re-verified after the fixes: `npm run lint` — 0 errors;
+`npm run typecheck` — pass; `npm run test:run` — 368 files, 3,536 tests
+passed (five fewer than before: the deleted contact action's dedicated test).
