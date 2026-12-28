@@ -26,9 +26,15 @@ import { getCaptchaToken } from "@/app/(home)/_components/utils/captcha";
 interface WidgetNewsletter {
   label: string;
   contactEmail: string | null;
+  /** The Installation's name, so the copy names the site's own community. */
+  siteName: string | null;
 }
 
-const WidgetNewsletter = ({ label, contactEmail }: WidgetNewsletter) => {
+const WidgetNewsletter = ({
+  label,
+  contactEmail,
+  siteName,
+}: WidgetNewsletter) => {
   const recaptchaSiteKey = useRecaptchaSiteKey();
   const [error, setError] = useState<string | undefined>("");
   const [success, setSuccess] = useState<string | undefined>("");
@@ -123,15 +129,19 @@ const WidgetNewsletter = ({ label, contactEmail }: WidgetNewsletter) => {
       {!success && !error && (
         <>
           <div className="newsletter__box">
-            Entra nella community di sceneggiatori di Pictures Writers: ogni
-            settimana nella tua inbox trovi strumenti concreti per scrivere
-            meglio.
+            {siteName
+              ? `Entra nella community di sceneggiatori di ${siteName}: ogni settimana nella tua inbox trovi strumenti concreti per scrivere meglio.`
+              : "Entra nella community: ogni settimana nella tua inbox trovi strumenti concreti per scrivere meglio."}
             <br />
             <br />
             <ul className="list-disc pl-4">
               <li>Guide pratiche e analisi dei film che fanno scuola</li>
               <li>Scadenze e aggiornamenti sui concorsi di sceneggiatura</li>
-              <li>Notizie sui laboratori e gli eventi Pictures Writers</li>
+              <li>
+                {siteName
+                  ? `Notizie sui laboratori e gli eventi ${siteName}`
+                  : "Notizie sui laboratori e gli eventi"}
+              </li>
             </ul>
           </div>
           <div className="text-sm text-muted-foreground">
@@ -142,7 +152,7 @@ const WidgetNewsletter = ({ label, contactEmail }: WidgetNewsletter) => {
             >
               Privacy Policy
             </Link>{" "}
-            di Pictures Writers.
+            {siteName ? `di ${siteName}.` : "del sito."}
           </div>
           <GoogleRecaptchaV3 />
           {isPending || isRecaptchaLoading ? (

@@ -20,6 +20,7 @@ import { requireAdminAuth } from "@/shared/lib/auth-utils";
 import { getAuthorizedUser } from "@/shared/lib/authorization";
 
 import { getSettings } from "@/data/settings";
+import { absoluteMediaUrl } from "@/modules/media/server/media-url";
 
 import { Container } from "./_components/container";
 import { ModalProvider } from "./_components/providers/modal-provider";
@@ -50,6 +51,10 @@ export default async function RootLayout({
 }>) {
     const user = await requireAdminAuth();
   const authorizedUser = await getAuthorizedUser(user.id);
+  const { siteName, logoUrl, siteUrl } = await getSettings();
+  const sidebarLogoUrl = logoUrl
+    ? absoluteMediaUrl(logoUrl, siteUrl)
+    : null;
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -65,7 +70,11 @@ export default async function RootLayout({
             <TRPCReactProvider>
               <AuthorizationProvider permissionKeys={authorizedUser?.permissionKeys ?? []}>
                 <SidebarProvider className="h-screen overflow-hidden">
-                  <AppSidebar permissionKeys={authorizedUser?.permissionKeys ?? []} />
+                  <AppSidebar
+                    permissionKeys={authorizedUser?.permissionKeys ?? []}
+                    siteName={siteName}
+                    logoUrl={sidebarLogoUrl}
+                  />
                   {/* `min-w-0` is load-bearing: a flex item's automatic minimum is
                       its content's intrinsic width, so a page with wide content
                       would widen the inset past the viewport and push the header

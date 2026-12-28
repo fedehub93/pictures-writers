@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { FormRootInstance } from "@/modules/forms/builder/types/core";
 import { TextInputEnum } from "@/modules/forms/builder/types/properties";
-import { DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT } from "@/modules/shop/products/lib/free-download-form";
+import { defaultFreeDigitalDownloadFormContent } from "@/modules/shop/products/lib/free-download-form";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -43,6 +43,7 @@ const baseProps = {
   imageCoverUrl: "",
   isOpen: true,
   setIsOpen: () => {},
+  siteName: "Acme",
 };
 
 describe("FreeDigitalDownloadModal", () => {
@@ -52,7 +53,7 @@ describe("FreeDigitalDownloadModal", () => {
     );
 
     expect(html).toContain("Email");
-    expect(html).toContain("Pictures Writers.");
+    expect(html).toContain(" di Acme.");
     expect(html).toContain("Scarica gratis");
 
     expect(html.indexOf("reCAPTCHA")).toBeLessThan(html.indexOf("Chiudi"));
@@ -61,7 +62,7 @@ describe("FreeDigitalDownloadModal", () => {
 
   it("renders the additional fields authored in a richer form", () => {
     const content: FormRootInstance = {
-      ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT,
+      ...defaultFreeDigitalDownloadFormContent("Acme"),
       children: [
         {
           id: "nome",
@@ -76,7 +77,7 @@ describe("FreeDigitalDownloadModal", () => {
             validation: { required: false },
           },
         },
-        ...DEFAULT_FREE_DIGITAL_DOWNLOAD_FORM_CONTENT.children,
+        ...defaultFreeDigitalDownloadFormContent("Acme").children,
       ],
     };
 

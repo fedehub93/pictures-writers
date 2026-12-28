@@ -207,7 +207,7 @@ const MainSettingsForm = ({ localRoot }: { localRoot: string }) => {
                 <FormControl>
                   <Input
                     disabled={isLoading || isSubmitting}
-                    placeholder="Pictures Writers"
+                    placeholder="Acme"
                     {...field}
                   />
                 </FormControl>

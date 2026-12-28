@@ -67,6 +67,7 @@ const baseProps = {
   imageCoverUrl: "",
   isOpen: true,
   setIsOpen: () => {},
+  siteName: "Acme",
 };
 
 describe("FreeDigitalDownloadModal submission", () => {

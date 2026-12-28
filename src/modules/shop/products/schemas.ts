@@ -62,6 +62,7 @@ export const serviceMetadataSchema = z.object({
   competitorPrice: z.coerce.number<number>(),
   target: z.string(),
   attachamentUrl: z.string(),
+  sampleImageUrl: z.string().optional(),
   features: z.array(
     z.object({
       title: z.string(),

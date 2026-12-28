@@ -328,11 +328,11 @@ async function upsertSiteUrl() {
   }
 
   const seo = await db.seo.create({
-    data: { title: "Pictures Writers", version: 1 },
+    data: { title: "Agent Installation", version: 1 },
   });
 
   await db.settings.create({
-    data: { siteName: "Pictures Writers", siteUrl, seoId: seo.id },
+    data: { siteName: "Agent Installation", siteUrl, seoId: seo.id },
   });
 }
 

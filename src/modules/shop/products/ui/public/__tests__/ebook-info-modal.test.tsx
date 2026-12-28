@@ -31,6 +31,7 @@ const baseProps = {
   ],
   author: null,
   publishedAt: null,
+  siteName: "Acme",
 };
 
 describe("ebook product page download modal", () => {

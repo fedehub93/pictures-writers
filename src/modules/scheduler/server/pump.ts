@@ -29,7 +29,7 @@ import { runScheduledActions } from "../lib/scheduler-runner";
  * assume it is the only process.
  */
 
-const TIMER_KEY = "__picturesWritersSchedulerPump";
+const TIMER_KEY = "__installationSchedulerPump";
 
 type GlobalWithTimer = typeof globalThis & {
   [TIMER_KEY]?: ReturnType<typeof setInterval>;

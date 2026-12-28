@@ -32,6 +32,8 @@ export const ServiceSummary = ({
     <div className="w-full flex flex-col gap-y-4 sticky top-24">
       <div className="bg-card border rounded-lg p-6 py-4 w-full flex flex-col space-y-2 shadow">
         <div className="flex flex-col items-center w-full space-y-2">
+          {/* The product's own cover, when one is recorded: the platform ships
+              no placeholder art of its own. */}
           {image && (
             <Image
               src={image.url}
@@ -39,15 +41,6 @@ export const ServiceSummary = ({
               width={500}
               height={500}
               className="aspect-video object-cover"
-            />
-          )}
-          {!image && (
-            <Image
-              src="/feedback-pana.png"
-              alt="Feedback da servizi di editing"
-              width={250}
-              height={250}
-              className="object-cover scale-110"
             />
           )}
           <div className="font-medium text-xl ">{title}</div>

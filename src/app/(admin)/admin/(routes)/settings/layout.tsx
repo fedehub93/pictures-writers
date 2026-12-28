@@ -20,7 +20,6 @@ const GlobalSettings = async ({ children }: { children: React.ReactNode }) => {
         <Separator />
         <div className="flex flex-col space-y-8 lg:flex-row lg:space-x-12 lg:space-y-0">
           <SidebarMenu />
-          {/* <GlobalSettingsForm settings={settings} /> */}
           <div className="flex-1">{children}</div>
         </div>
       </div>

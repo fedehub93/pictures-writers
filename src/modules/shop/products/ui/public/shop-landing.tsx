@@ -1,12 +1,17 @@
 import { CategoryList } from "./category-list";
 
-export const ShopLanding = () => {
+interface ShopLandingProps {
+  /** The Installation's name, so the badge names the shop's owner. */
+  siteName: string | null;
+}
+
+export const ShopLanding = ({ siteName }: ShopLandingProps) => {
   return (
     <div>
       <section className="py-20 border-b border-b-accent">
         <div className="container mx-auto px-6 text-center">
           <div className="uppercase inline-block px-4 py-1.5 bg-primary/10 rounded-full text-primary text-xs font-bold tracking-widest mb-6">
-            Pictures Writers Shop
+            {siteName ? `${siteName} Shop` : "Shop"}
           </div>
           <h1 className="text-4xl md:text-6xl font-extrabold text-foreground mb-8 leading-tight">
             Migliora la tua{" "}

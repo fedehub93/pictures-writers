@@ -80,7 +80,7 @@ const EmailTesterFormContent = ({ settings }: EmailTesterFormProps) => {
                   <FormControl>
                     <Input
                       disabled={isSubmitting}
-                      placeholder="support@mail.pictureswriters.com"
+                      placeholder="support@example.com"
                       {...field}
                     />
                   </FormControl>
