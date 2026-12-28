@@ -1,6 +1,8 @@
 import { Metadata } from "next";
 import Link from "next/link";
 
+import { getSettings } from "@/data/settings";
+
 import { getHeadMetadata } from "./_components/seo/head-metadata";
 
 import type { JSX } from "react";
@@ -8,10 +10,14 @@ import type { JSX } from "react";
 export async function generateMetadata(): Promise<Metadata | null> {
   const metadata = await getHeadMetadata();
 
+  const { siteName } = await getSettings();
+
   return {
     ...metadata,
-    title: "404: Pictures Writers",
-    description: "Pagina 404 di Pictures Writers",
+    title: siteName ? `404: ${siteName}` : "404",
+    description: siteName
+      ? `Pagina 404 di ${siteName}`
+      : "Pagina 404",
     robots: {
       index: false,
       follow: false,
