@@ -214,6 +214,16 @@ function imageFile(name = "lake.png") {
 }
 
 describe("SelectMediaModal", () => {
+  it("keeps the dialog fixed to the viewport so it stays centred", () => {
+    mount();
+
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    const classes = dialog.className.split(/\s+/);
+
+    expect(classes).toContain("fixed");
+    expect(classes).not.toContain("relative");
+  });
+
   it("passes the image restriction from the modal data to the listing query", () => {
     modalState.data = { mediaType: MediaType.IMAGE };
 
