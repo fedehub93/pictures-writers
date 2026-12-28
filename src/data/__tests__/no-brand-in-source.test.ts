@@ -98,12 +98,16 @@ function collectSource(directory: string): string[] {
 const SOURCE_FILES = [
   ...collectSource(path.join(ROOT, "src")),
   ...collectSource(path.join(ROOT, "scripts")),
+  ...collectSource(path.join(ROOT, "tests")),
   ...collectSource(path.join(ROOT, ".github", "workflows")),
   ...collectSource(path.join(ROOT, "prisma")),
   path.join(ROOT, "Dockerfile"),
   path.join(ROOT, "docker-compose.yml"),
   path.join(ROOT, "installation.env.example"),
   path.join(ROOT, "next.config.mjs"),
+  path.join(ROOT, "eslint.config.mjs"),
+  path.join(ROOT, "vitest.config.ts"),
+  path.join(ROOT, "package.json"),
 ]
   .filter(existsSync)
   .filter((file) => !MIGRATION_ALLOWLIST.has(path.relative(ROOT, file)));

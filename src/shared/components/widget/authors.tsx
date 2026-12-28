@@ -47,6 +47,8 @@ const WidgetAuthors = ({ authors }: WidgetAuthorsProps): JSX.Element => {
               <SocialIcon
                 href={a.twitterUrl}
                 network="twitter"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ height: 20, width: 20 }}
                 className="mx-2"
                 aria-label="twitter"
@@ -56,6 +58,8 @@ const WidgetAuthors = ({ authors }: WidgetAuthorsProps): JSX.Element => {
               <SocialIcon
                 href={a.linkedinUrl}
                 network="linkedin"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{ height: 20, width: 20 }}
                 className="mx-2"
                 aria-label="linkedin"
