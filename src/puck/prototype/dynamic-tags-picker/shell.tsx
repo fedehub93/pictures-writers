@@ -257,12 +257,16 @@ export function DynamicTagsPickerPrototype({
                         suppressContentEditableWarning
                         role="textbox"
                         aria-multiline="false"
-                        onInput={(event) =>
+                        onInput={(event) => {
+                          // Read the text before the updater: React may run it
+                          // after the handler returns, when `currentTarget` has
+                          // been reset to null.
+                          const text = event.currentTarget.innerText;
                           setDocState((current) => ({
                             ...current,
-                            heading: event.currentTarget.innerText,
-                          }))
-                        }
+                            heading: text,
+                          }));
+                        }}
                         onBlur={() => setHeadingEditing(false)}
                         onKeyDown={(event) => {
                           if (event.key === "Escape") event.currentTarget.blur();
