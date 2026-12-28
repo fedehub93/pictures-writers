@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { db } from "@/shared/lib/db";
+import { buildMediaDeliveryUrl } from "@/modules/media/lib/manifest";
 import {
   MEDIA_QUOTA_DEFAULT_MB,
   PUBLIC_ORIGIN_RESERVE_DEFAULT_MB,
@@ -274,6 +275,29 @@ describe("PATCH /api/settings identity", () => {
       organizationAddress: "Via Roma 1, 00100 Roma",
       logoUrl: "/media/acme/logo/original",
     });
+  });
+
+  it("accepts a logo chosen from the media library, rendition manifest included", async () => {
+    const key = "/media/default/123e4567-e89b-12d3-a456-426614174000/1/original";
+    const widths = [128, 256, 360, 480, 720, 960, 1440, 1920];
+    const logoUrl = buildMediaDeliveryUrl(key, {
+      revision: 1,
+      archived: false,
+      renditions: widths.flatMap((width) =>
+        (["webp", "avif"] as const).map((format) => ({
+          url: `${key}?w=${width}&f=${format}`,
+          width,
+          format,
+        })),
+      ),
+    });
+
+    expect(logoUrl.length).toBeGreaterThan(2048);
+
+    const response = await PATCH(patch({ logoUrl }));
+
+    expect(response.status).toBe(200);
+    await expect(storedIdentity()).resolves.toMatchObject({ logoUrl });
   });
 
   it("clears a field with an empty value", async () => {

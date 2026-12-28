@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { buildMediaDeliveryUrl } from "@/modules/media/lib/manifest";
+
 import {
   DEFAULT_SITE_LOCALE,
   htmlLanguage,
@@ -7,6 +9,7 @@ import {
   parseContactEmailInput,
   parseCountryInput,
   parseLocaleInput,
+  parseLogoUrlInput,
   parseOptionalTextInput,
   schemaLanguage,
 } from "../site-identity";
@@ -51,6 +54,36 @@ describe("parseCountryInput", () => {
     for (const value of ["ITA", "1T", "I"]) {
       expect(parseCountryInput(value).ok).toBe(false);
     }
+  });
+});
+
+describe("parseLogoUrlInput", () => {
+  it("accepts a media delivery address that carries the rendition manifest", () => {
+    // A logo is chosen from the media library, whose delivery address embeds
+    // the rendition manifest in the `mt` token: a full ladder (8 widths x 2
+    // formats) is over 2 KB, so the 2048-char cap on arbitrary URLs rejected a
+    // production-sized logo.
+    const key = "/media/default/123e4567-e89b-12d3-a456-426614174000/1/original";
+    const widths = [128, 256, 360, 480, 720, 960, 1440, 1920];
+    const mediaUrl = buildMediaDeliveryUrl(key, {
+      revision: 1,
+      archived: false,
+      renditions: widths.flatMap((width) =>
+        (["webp", "avif"] as const).map((format) => ({
+          url: `${key}?w=${width}&f=${format}`,
+          width,
+          format,
+        })),
+      ),
+    });
+
+    expect(mediaUrl.length).toBeGreaterThan(2048);
+    expect(parseLogoUrlInput(mediaUrl)).toEqual({ ok: true, value: mediaUrl });
+  });
+
+  it("still caps a pasted URL", () => {
+    expect(parseLogoUrlInput("x".repeat(9000)).ok).toBe(false);
+    expect(parseLogoUrlInput("")).toEqual({ ok: true, value: null });
   });
 });
 

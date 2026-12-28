@@ -11,7 +11,13 @@
 export const DEFAULT_SITE_LOCALE = "en-US";
 
 const MAX_CONTACT_EMAIL_LENGTH = 254;
-const MAX_LOGO_URL_LENGTH = 2048;
+/**
+ * A logo chosen from the media library stores the media's delivery address,
+ * which embeds the rendition manifest in its `mt` token: a full ladder (8
+ * widths x 2 formats) measures ~2.6 KB. The cap only guards against a pasted
+ * arbitrary URL, so it leaves room for a manifest address with a long key.
+ */
+const MAX_LOGO_URL_LENGTH = 8192;
 
 /** Maximum length of the organisation fields the Identity form edits. */
 export const ORGANIZATION_NAME_MAX_LENGTH = 160;

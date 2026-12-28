@@ -27,6 +27,7 @@ import { Textarea } from "@/shared/ui/textarea";
 import { useModal } from "@/app/(admin)/_hooks/use-modal-store";
 import { useSettings } from "@/app/(admin)/admin/(routes)/settings/_components/providers/settings-provider";
 import type { MediaCover } from "@/modules/media/lib/media-library";
+import { stripMediaManifest } from "@/modules/media/lib/manifest";
 import {
   ORGANIZATION_ADDRESS_MAX_LENGTH,
   ORGANIZATION_FOUNDER_MAX_LENGTH,
@@ -84,7 +85,11 @@ const LogoField = ({
 }) => {
   const { onOpen } = useModal();
 
-  const onSelect = (media: MediaCover) => onChange(media.url);
+  const onSelect = (media: MediaCover) =>
+    // The canonical address, without the rendition-manifest token: the logo is
+    // consumed by plain <img> and by absolute OG/JSON-LD URLs, never by
+    // next/image, and the token would bloat every stored and emitted address.
+    onChange(stripMediaManifest(media.url));
 
   return (
     <div className="space-y-3">
@@ -170,8 +175,14 @@ const IdentityForm = () => {
       });
 
       toast.success("Identity updated successfully");
-    } catch {
-      toast.error("Something went wrong");
+    } catch (error) {
+      const serverError =
+        axios.isAxiosError(error) &&
+        typeof error.response?.data?.error === "string"
+          ? error.response.data.error
+          : null;
+
+      toast.error(serverError ?? "Something went wrong");
     } finally {
       router.refresh();
       setIsLoading(false);
