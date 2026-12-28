@@ -630,6 +630,10 @@ _Avoid_: heading tag, title level, H-select.
 The CSS custom property that carries one style value of a block at one Breakpoint and State, named `<prop>-[<state>-]<breakpoint>` — `--bgc-d` is the desktop background of the base state, `--bgc-h-d` the hover one. A value the author writes is written inline on the Block root; the look a block starts from — its Variant and its base box — is declared by the block's own class. Inline outranks the class, which is what makes an authored value win. The values cascade desktop → tablet → mobile through the stylesheet's fallback chain.
 _Avoid_: style token, theme variable, class.
 
+**Quick control**:
+A block's curated authoring surface for its most common style decisions, shown before the shared style groups. It edits the same style values as those groups rather than holding its own, so both views always agree and a reset in either clears the same value.
+_Avoid_: dedicated prop, preset, variant when a shortcut over a shared style value is meant.
+
 **Inline highlight**:
 A semantic emphasis applied to a run of text inside a block's Content field that gives that run its own background colour, distinct from the block-level decoration that paints the whole Block root. The document records that the run is highlighted and its colour; the Installation's theme decides the highlight's shape, so the same stored text takes each Installation's visual identity without being rewritten.
 _Avoid_: text background when the block-level decoration is meant, selection colour, highlight class.
