@@ -9,3 +9,10 @@
 
 # Proposal: the recommendation names the file it would add; nothing has been built yet.
 docs/marketing/seo/ai-seo.md: src/proxy.ts
+
+# Historical decision log: the entry names the legacy Home components it talks
+# about, removed with the brand (installation-image, ticket 11). The CRO/SEO
+# decisions are still the record of what shipped in 2026-09; the content now
+# lives in the Installation's Puck Home document and settings, not in code.
+docs/marketing/content/cro.md: src/app/(home)/_components/services-cta.tsx
+docs/marketing/seo/ai-seo.md: src/app/(home)/_components/hero-section.tsx
