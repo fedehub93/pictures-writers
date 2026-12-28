@@ -91,8 +91,10 @@ npm run build:agent   # the production build against the same database
 `/api/auth/sign-in/email` as `PROBE_ADMIN_EMAIL`: it never reads `BETTER_AUTH_SECRET` and never
 touches the development database.
 
-The seeded probe page at `/probe` contains three blocks:
+The seeded probe page at `/probe` contains five blocks:
 
+- `Container` — anchored link `#probe-anchor-link` (`Jump to heading`) to `#probe-heading`
+- `Container` — anchored link `#probe-anchor-full` (`Jump to heading (full URL)`) to `/probe/#probe-heading`
 - `Heading` — `#probe-heading` (`Probe heading`)
 - `Text` — `#probe-hover` with hover Decoration and Typography styles
 - `Icon` — `#probe-icon` (`circle-chevron-down`)
@@ -183,6 +185,11 @@ Notes that save a run:
   run, so the mark silently does not apply. Use the shortcut for the effect, and `exists` on
   `button[title="Bold"]` to prove the button is there. The button itself is a manual check.
 - `read` on `.ProseMirror` returns the editor's HTML — what Save persists.
+- **Repeated fragment click.** `#probe-anchor-link` and `#probe-anchor-full` both point at
+  `#probe-heading`. Scroll the heading below the viewport, click an anchor, scroll back, and
+  click it again: both clicks must scroll the heading into view even with `#probe-heading`
+  already in the URL. The fragment-only Smart link renders as a native `<a>`, while the full
+  URL to the current page is handled by `SmartLinkAnchor` (see `docs/puck-canvas.md`).
 - Seeding is the reset: `npm run agent:seed` rewrites the probe page from its fixture, so a run
   that typed into the canvas starts from a known state next time.
 - `--login-only` prints the cookie name the sign-in produced and nothing else, which is what

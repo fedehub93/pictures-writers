@@ -293,6 +293,37 @@ function renderPuck(data: unknown) {
   );
 }
 
+const INITIAL_URL = window.location.href;
+
+function spyScrollIntoView() {
+  const originalDescriptor = Object.getOwnPropertyDescriptor(
+    Element.prototype,
+    "scrollIntoView",
+  );
+  const scrollIntoView = vi.fn();
+  Object.defineProperty(Element.prototype, "scrollIntoView", {
+    configurable: true,
+    writable: true,
+    value: scrollIntoView,
+  });
+
+  return {
+    scrollIntoView,
+    restore() {
+      if (originalDescriptor) {
+        Object.defineProperty(
+          Element.prototype,
+          "scrollIntoView",
+          originalDescriptor,
+        );
+      } else {
+        delete (Element.prototype as { scrollIntoView?: unknown })
+          .scrollIntoView;
+      }
+    },
+  };
+}
+
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
 
@@ -455,7 +486,10 @@ describe("Container anchor render", () => {
     expect(anchor.tagName).toBe("A");
     expect(anchor.getAttribute("href")).toBe("#testimonianze");
     expect(anchor.id).toBe("testimonianze");
-    expect(anchor.getAttribute("data-prefetch")).toBe("false");
+    // A fragment-only link renders as a native anchor, not through next/link:
+    // the Next router swallows a repeat click to the hash already in the URL
+    // (vercel/next.js#88986), while the browser repeats the scroll.
+    expect(anchor.getAttribute("data-prefetch")).toBeNull();
     expect(anchor.className).toContain(
       "puck-layout puck-dim puck-typo puck-deco puck-block-root",
     );
@@ -497,6 +531,151 @@ describe("Container anchor render", () => {
     expect(html).toContain('href="https://example.com/"');
     expect(html).not.toContain("target=");
     expect(html).not.toContain("rel=");
+  });
+
+  it("leaves the browser default in place for a fragment-only anchor", async () => {
+    const host = await mount(
+      renderContainer({
+        link: LINK,
+        styles: stylesWith({ htmlTag: "a", cssId: "testimonianze" }),
+      }),
+    );
+    const anchor = host.querySelector("a") as HTMLAnchorElement;
+    const event = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+    });
+
+    act(() => {
+      anchor.dispatchEvent(event);
+    });
+
+    expect(event.defaultPrevented).toBe(false);
+    window.history.replaceState(null, "", INITIAL_URL);
+  });
+
+  it("keeps path and absolute URLs on next/link", () => {
+    for (const [name, url] of [
+      ["path", "/#testimonianze"],
+      ["absolute", "https://example.com/#testimonianze"],
+    ] as const) {
+      const html = renderToStaticMarkup(
+        renderContainer({
+          link: { type: "external", url },
+          styles: stylesWith({ htmlTag: "a" }),
+        }),
+      );
+
+      expect(html, name).toContain(`href="${url}"`);
+      expect(html, name).toContain('data-prefetch="false"');
+    }
+  });
+
+  it("repeats the scroll for a full-URL fragment already in the address without pushing history", async () => {
+    const href = `${window.location.pathname}${window.location.search}#testimonianze`;
+    window.history.replaceState(null, "", href);
+    const { scrollIntoView, restore } = spyScrollIntoView();
+    const pushState = vi.spyOn(window.history, "pushState");
+
+    try {
+      const host = await mount(
+        renderContainer({
+          link: { type: "external", url: href },
+          styles: stylesWith({ htmlTag: "a", cssId: "testimonianze" }),
+        }),
+      );
+      const anchor = host.querySelector("a") as HTMLAnchorElement;
+      // The full URL still goes through next/link, but its repeat click
+      // performs the same-document fragment scroll itself.
+      expect(anchor.getAttribute("data-prefetch")).toBe("false");
+
+      const event = new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        anchor.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.instances[0]).toBe(anchor);
+      expect(pushState).not.toHaveBeenCalled();
+    } finally {
+      pushState.mockRestore();
+      restore();
+      window.history.replaceState(null, "", INITIAL_URL);
+    }
+  });
+
+  it("leaves other fragments and destinations to next/link", async () => {
+    const { scrollIntoView, restore } = spyScrollIntoView();
+    const currentPath = `${window.location.pathname}${window.location.search}`;
+
+    try {
+      for (const [name, location, href] of [
+        ["another hash", `${currentPath}#other`, `${currentPath}#testimonianze`],
+        ["another path", "/#testimonianze", "/altra-pagina/#testimonianze"],
+        ["another query", "/#testimonianze", "/?page=2#testimonianze"],
+      ] as const) {
+        window.history.replaceState(null, "", location);
+        const host = await mount(
+          renderContainer({
+            link: { type: "external", url: href },
+            styles: stylesWith({ htmlTag: "a" }),
+          }),
+        );
+        const anchor = host.querySelector("a") as HTMLAnchorElement;
+
+        const event = new MouseEvent("click", {
+          bubbles: true,
+          cancelable: true,
+        });
+        act(() => {
+          anchor.dispatchEvent(event);
+        });
+
+        expect(event.defaultPrevented, name).toBe(false);
+        expect(scrollIntoView, name).not.toHaveBeenCalled();
+      }
+    } finally {
+      restore();
+      window.history.replaceState(null, "", INITIAL_URL);
+    }
+  });
+
+  it("scrolls a malformed percent fragment without throwing", async () => {
+    const href = `${window.location.pathname}${window.location.search}#100%`;
+    window.history.replaceState(null, "", href);
+    const { scrollIntoView, restore } = spyScrollIntoView();
+
+    try {
+      const host = await mount(
+        renderContainer({
+          link: { type: "external", url: href },
+          styles: stylesWith({ htmlTag: "a", cssId: "probe" }),
+        }),
+      );
+      const target = document.createElement("div");
+      target.id = "100%";
+      host.appendChild(target);
+      const anchor = host.querySelector("a") as HTMLAnchorElement;
+
+      const event = new MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+      });
+      act(() => {
+        anchor.dispatchEvent(event);
+      });
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.instances[0]).toBe(target);
+    } finally {
+      restore();
+      window.history.replaceState(null, "", INITIAL_URL);
+    }
   });
 
   it("attaches the drag ref to the anchor root", async () => {

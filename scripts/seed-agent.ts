@@ -39,13 +39,65 @@ const PROBE_TITLE = "Probe page";
 const PROBE_HEADING_TEXT = "<p>Probe heading</p>";
 const PROBE_PARAGRAPH_TEXT = "<p>Probe paragraph</p>";
 
-/** The three blocks every probe flow starts from: one `Heading`, one `Text`, one `Icon`. */
+/**
+ * The blocks every probe flow starts from: two anchored `Container`s (a bare
+ * fragment and a full URL to the same page), one `Heading`, one `Text`, one
+ * `Icon`. Both Containers link to the Heading's CSS ID so a probe can click a
+ * fragment link repeatedly.
+ */
 const PROBE_PUCK_DATA: PrismaJson.PuckData = {
   root: {},
   content: [
     {
+      type: "Container",
+      props: {
+        id: "probe-anchor",
+        link: { type: "external", url: "#probe-heading" },
+        styles: {
+          base: {
+            layout: { htmlTag: "a", cssId: "probe-anchor-link" },
+          },
+        },
+        items: [
+          {
+            type: "Text",
+            props: {
+              id: "probe-anchor-text",
+              text: "<p>Jump to heading</p>",
+            },
+          },
+        ],
+      },
+    },
+    {
+      type: "Container",
+      props: {
+        id: "probe-anchor-full",
+        link: { type: "external", url: "/probe/#probe-heading" },
+        styles: {
+          base: {
+            layout: { htmlTag: "a", cssId: "probe-anchor-full" },
+          },
+        },
+        items: [
+          {
+            type: "Text",
+            props: {
+              id: "probe-anchor-full-text",
+              text: "<p>Jump to heading (full URL)</p>",
+            },
+          },
+        ],
+      },
+    },
+    {
       type: "Heading",
-      props: { id: "probe-heading", text: PROBE_HEADING_TEXT, level: "h2" },
+      props: {
+        id: "probe-heading",
+        text: PROBE_HEADING_TEXT,
+        level: "h2",
+        styles: { base: { layout: { cssId: "probe-heading" } } },
+      },
     },
     {
       type: "Text",
