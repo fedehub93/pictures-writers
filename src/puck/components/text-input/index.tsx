@@ -1,31 +1,10 @@
-import { Input } from "@/shared/ui/input";
-import { cn } from "@/shared/lib/utils";
+import "client-only";
 
-import { PANEL_CONTROL } from "@/puck/components/panel-control";
-
-export type TextInputProps = {
-  name: string;
-  onChange: (val: string) => void;
-  value?: string;
-  placeholder?: string;
-};
-
-export const TextInput = ({
-  name,
-  onChange,
-  value,
-  placeholder,
-}: TextInputProps) => {
-  const displayValue = (value ?? "") as string;
-
-  return (
-    <Input
-      id={name}
-      value={displayValue}
-      placeholder={placeholder}
-      onChange={(e) => onChange(e.target.value)}
-      className={cn(PANEL_CONTROL.box, PANEL_CONTROL.fill)}
-      autoComplete="off"
-    />
-  );
-};
+/**
+ * The panel text field is the dynamic-aware input; this alias keeps the
+ * existing panel import path while the implementation lives beside its picker.
+ */
+export {
+  DynamicTextInput as TextInput,
+  type DynamicTextInputProps as TextInputProps,
+} from "@/puck/fields/dynamic-values/dynamic-text-input";

@@ -10,6 +10,11 @@ import { toast } from "sonner";
 
 import { useTRPC } from "@/trpc/client";
 
+import { usePuckMetadata } from "@/puck/metadata-context";
+import { warnUnrecognizedDynamicTokens } from "@/puck/fields/dynamic-values/warn-unrecognized-tokens";
+
+import { getDynamicSourceDefinitionsForPageType } from "@/modules/templates/registry";
+
 import {
   getTemplateStatusLabel,
   getTemplateStatusVariant,
@@ -35,6 +40,7 @@ export const TemplateHeaderActions = ({
   selectedSampleId: string | null;
 }) => {
   const trpc = useTRPC();
+  const metadata = usePuckMetadata();
   const appState = usePuck((state) => state.appState);
   const [editorState, setEditorState] = useState(template);
   const canUpdate = usePermission(PERMISSIONS.PAGE_TEMPLATES_UPDATE);
@@ -79,7 +85,17 @@ export const TemplateHeaderActions = ({
   const isSaving = updateTemplate.isPending;
   const isBusy = isSaving || isPublishing;
 
+  const warnUnknownTokens = () =>
+    warnUnrecognizedDynamicTokens(
+      appState.data,
+      metadata,
+      getDynamicSourceDefinitionsForPageType(template.pageType).map(
+        (definition) => definition.key,
+      ),
+    );
+
   const onSave = async () => {
+    warnUnknownTokens();
     try {
       await updateTemplate.mutateAsync({
         id: editorState.version.id,
@@ -102,6 +118,7 @@ export const TemplateHeaderActions = ({
     // current version is live and stays the same row otherwise, so canvas
     // edits can never stay offline after a publish (the Site region lesson).
     try {
+      warnUnknownTokens();
       const saved = await updateTemplate.mutateAsync({
         id: editorState.version.id,
         rootId: editorState.rootId,

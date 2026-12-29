@@ -13,7 +13,11 @@ import { cn } from "@/shared/lib/utils";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Button } from "@/shared/ui/button";
 
+import { getSettingsDynamicSourceDefinitions } from "@/shared/lib/dynamic-settings-sources";
+
 import type { PageEditorConfig } from "@/puck/config";
+import { warnUnrecognizedDynamicTokens } from "@/puck/fields/dynamic-values/warn-unrecognized-tokens";
+import { usePuckMetadata } from "@/puck/metadata-context";
 
 import { PageUpdateValues } from "@/modules/pages/schemas";
 import { usePagesFilters } from "@/modules/pages/hooks/use-pages-filters";
@@ -34,6 +38,7 @@ export const HeaderActions = ({ page }: HeaderActionsProps) => {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [filters, _] = usePagesFilters();
+  const metadata = usePuckMetadata();
 
   const appState = usePuck((s) => s.appState);
 
@@ -134,13 +139,20 @@ export const HeaderActions = ({ page }: HeaderActionsProps) => {
             variant="ghost"
             className="text-xs h-8 px-3 flex items-center gap-2 text-slate-700 hover:text-foreground"
             disabled={isSaving || isPublishing}
-            onClick={() =>
-              onSave({
+            onClick={() => {
+              warnUnrecognizedDynamicTokens(
+                appState.data,
+                metadata,
+                getSettingsDynamicSourceDefinitions().map(
+                  (definition) => definition.key,
+                ),
+              );
+              return onSave({
                 id: page.id,
                 rootId: page.rootId,
                 puckData: appState.data,
-              })
-            }
+              });
+            }}
           >
             {isSaving && <Loader2Icon className="size-4 animate-spin" />}
             {!isSaving && <SaveIcon className="size-4" />}

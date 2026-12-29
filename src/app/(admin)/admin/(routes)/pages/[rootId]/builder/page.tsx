@@ -5,6 +5,7 @@ import { HydrateClient } from "@/trpc/server";
 
 import { requireAdminAuth } from "@/shared/lib/auth-utils";
 import { getSettings } from "@/data/settings";
+import { buildSettingsDynamicPickerMetadata } from "@/shared/lib/dynamic-settings-sources";
 
 import { prefetchPageById } from "@/modules/pages/server";
 import { getSiteLayoutPreview } from "@/modules/site-regions/server/queries";
@@ -49,6 +50,8 @@ const PageIdPage = async ({
       getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
     ]);
 
+  const dynamicValues = buildSettingsDynamicPickerMetadata(settings);
+
   return (
     <HydrateClient>
       <Suspense fallback={<PageBuilderViewLoading />}>
@@ -59,6 +62,7 @@ const PageIdPage = async ({
             metadata={{
               siteName: settings.siteName ?? undefined,
               logoUrl: settings.logoUrl ?? undefined,
+              dynamicValues,
               collections: {
                 [LATEST_POSTS_COLLECTION]: {
                   items: latestPosts,

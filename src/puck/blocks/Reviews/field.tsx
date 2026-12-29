@@ -65,6 +65,7 @@ function ReviewsSection({
         />
         <TextInput
           name="limit"
+          dynamic={false}
           value={String(value.limit ?? REVIEWS_DEFAULT_CONTENT.limit)}
           placeholder={String(REVIEWS_DEFAULT_CONTENT.limit)}
           onChange={(next) =>

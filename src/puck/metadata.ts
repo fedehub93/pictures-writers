@@ -5,6 +5,7 @@ import {
   type SiteLayoutPreview,
   type SiteLayoutPreviewRegion,
 } from "@/modules/site-regions/lib/site-layout-preview";
+import type { DynamicPickerMetadata } from "@/puck/fields/dynamic-values/metadata";
 
 /**
  * Installation details the Site region editor passes into the Puck canvas.
@@ -14,7 +15,7 @@ import {
  * here lets region blocks (starting with Brand) preview the same Installation
  * details without importing anything from the database.
  */
-export type SiteRegionMetadata = Metadata & {
+export type SiteRegionMetadata = DynamicPickerMetadata & {
   /** Installation site name, used as a canvas preview fallback. */
   siteName?: string;
   /** Installation logo URL, used as a canvas preview fallback. */

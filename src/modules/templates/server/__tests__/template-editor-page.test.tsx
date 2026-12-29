@@ -123,6 +123,15 @@ describe("template editor page sample URL state", () => {
           sample: { id: string; title: string };
           sources: Record<string, { value: unknown }>;
         };
+        dynamicValues: {
+          sources: Array<{
+            key: string;
+            label: string;
+            group: string;
+            category: string;
+            preview: string;
+          }>;
+        };
       };
       sampleOptions: { id: string; title: string }[];
       selectedSampleId: string;
@@ -132,6 +141,22 @@ describe("template editor page sample URL state", () => {
     expect(props.metadata.template.sources["post.title"]?.value).toBe(
       "Older sample",
     );
+    expect(
+      props.metadata.dynamicValues.sources.find(
+        (source) => source.key === "post.title",
+      ),
+    ).toEqual({
+      key: "post.title",
+      label: "Title",
+      group: "Post",
+      category: "text",
+      preview: "Older sample",
+    });
+    expect(
+      props.metadata.dynamicValues.sources.some(
+        (source) => source.key === "settings.siteName",
+      ),
+    ).toBe(true);
     expect(props.selectedSampleId).toBe(older.id);
     expect(props.sampleOptions).toEqual(
       expect.arrayContaining([older, newer]),

@@ -99,6 +99,25 @@ The seeded probe page at `/probe` contains five blocks:
 - `Text` — `#probe-hover` with hover Decoration and Typography styles
 - `Icon` — `#probe-icon` (`circle-chevron-down`)
 
+The seed also creates a **Probe post template** (`PROBE_TEMPLATE_ROOT_ID` in `.env.agent`), a
+`POST_DETAIL` template with a Heading, Text, Button and Image whose sample is the probe post. Open
+its builder to drive the dynamic-value picker end to end;
+`scripts/probe-steps/dynamic-value-picker.json` asserts the popover's context groups, sample
+previews and search, both triggers (canvas toolbar button and `{{` typeahead in the Content and
+sidebar fields), the whole-value link and image chips with their canvas previews, and the
+save-time unrecognized-token warning. Every outcome is a `waitFor` assertion, so a missing chip,
+preview, value or toast fails the run:
+
+```bash
+# replace <id> with PROBE_TEMPLATE_ROOT_ID from .env.agent, or read it in the shell
+node --env-file=.env.agent scripts/builder-probe.mjs \
+  --url "http://localhost:3000/admin/page-templates/<id>/" \
+  --steps scripts/probe-steps/dynamic-value-picker.json --server
+```
+
+Run `npm run agent:seed` first (and again afterwards) so the template starts from its fixture and the
+steps' save does not persist into the next run.
+
 ## Driving the builder
 
 `scripts/builder-probe.mjs` logs in as the probe user, opens the builder, waits for the canvas

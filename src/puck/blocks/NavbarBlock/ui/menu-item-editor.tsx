@@ -11,17 +11,14 @@ import {
   SelectItem,
   SelectValue,
 } from "@/shared/ui/select";
-import { Textarea } from "@/shared/ui/textarea";
-
-import {
-  PANEL_CONTROL,
-  PanelSelectTrigger,
-} from "@/puck/components/panel-control";
+import { PanelSelectTrigger } from "@/puck/components/panel-control";
 import { TextInput } from "@/puck/components/text-input";
+import { DynamicTextarea } from "@/puck/fields/dynamic-values/dynamic-text-input";
 import type { IconProps } from "@/puck/fields/icon";
 import { IconView } from "@/puck/fields/icon/ui/view/icon-view";
 import { LinkView } from "@/puck/fields/link/ui/view/link-view";
-import { normalizeLinkProps, type LinkProps } from "@/puck/fields/link/types";
+import { toLinkValue } from "@/puck/fields/link/lib/links";
+import type { LinkValue } from "@/puck/fields/link/types";
 
 import { NAVBAR_ICON_DEFAULT_STROKE_WIDTH } from "../defaults";
 import { createColumnChild } from "../lib/menu";
@@ -30,12 +27,6 @@ import type {
   NavbarColumnChild,
   NavbarCtaVariant,
 } from "../types";
-
-const EMPTY_LINK: LinkProps = { type: "external", url: "" };
-
-function toLinkProps(link: LinkProps | undefined): LinkProps {
-  return normalizeLinkProps(link) ?? EMPTY_LINK;
-}
 
 /**
  * Form for one top-level menu item.
@@ -84,17 +75,16 @@ export const MenuItemEditor = ({
           >
             Description
           </Label>
-          <Textarea
-            id="navbar-card-description"
+          <DynamicTextarea
+            name="navbar-card-description"
             value={item.description ?? ""}
-            onChange={(event) =>
+            onChange={(next) =>
               onChange({
                 ...item,
-                description: event.target.value || undefined,
+                description: next || undefined,
               })
             }
             rows={2}
-            className={PANEL_CONTROL.textArea}
             placeholder="Short description shown inside the card"
           />
         </div>
@@ -107,6 +97,7 @@ export const MenuItemEditor = ({
           </Label>
           <TextInput
             name="navbar-card-image"
+            dynamic={false}
             value={item.imageUrl}
             onChange={(imageUrl) =>
               onChange({ ...item, imageUrl: imageUrl || undefined })
@@ -164,14 +155,18 @@ const MenuLinkEditor = ({
   onChange,
 }: {
   label?: string;
-  value?: LinkProps;
-  onChange: (link: LinkProps) => void;
+  value?: LinkValue;
+  onChange: (link: LinkValue) => void;
 }) => (
   <div className="flex flex-col gap-1">
     {label ? (
       <span className="text-xs text-muted-foreground">{label}</span>
     ) : null}
-    <LinkView state={toLinkProps(value)} onUpdate={onChange} showLabel={false} />
+    <LinkView
+      state={toLinkValue(value)}
+      onUpdate={onChange}
+      showLabel={false}
+    />
   </div>
 );
 
@@ -250,17 +245,16 @@ const ColumnItemsEditor = ({
             >
               Description
             </Label>
-            <Textarea
-              id={`navbar-column-description-${index}`}
+            <DynamicTextarea
+              name={`navbar-column-description-${index}`}
               value={item.description ?? ""}
-              onChange={(event) =>
+              onChange={(next) =>
                 update(index, {
                   ...item,
-                  description: event.target.value || undefined,
+                  description: next || undefined,
                 })
               }
               rows={2}
-              className={PANEL_CONTROL.textArea}
               placeholder="Short description shown next to the link"
             />
           </div>

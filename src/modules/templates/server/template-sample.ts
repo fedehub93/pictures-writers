@@ -19,7 +19,10 @@ import {
   buildProductCategoryArchiveSources,
   buildProductDetailSources,
 } from "../lib/template-sources";
-import type { TemplatePageTypeValue } from "../registry";
+import type {
+  TemplatePageTypeValue,
+  TemplateProductType,
+} from "../registry";
 
 /**
  * The sample entity a template builder previews against, read server-side
@@ -32,6 +35,8 @@ export type TemplateEditorSample = {
   selected: TemplateSample | null;
   entitySources: DynamicSources;
   body: TiptapContent | null;
+  /** The sample product's type, so its metadata.* picker sources match. */
+  productType: TemplateProductType | null;
 };
 
 const EMPTY_SAMPLE: TemplateEditorSample = {
@@ -39,6 +44,7 @@ const EMPTY_SAMPLE: TemplateEditorSample = {
   selected: null,
   entitySources: {},
   body: null,
+  productType: null,
 };
 
 /**
@@ -129,6 +135,7 @@ async function loadPostSample(
   return {
     options,
     selected,
+    productType: null,
     entitySources: buildPostDetailSources({
       slug: root.slug,
       title: version.title,
@@ -188,6 +195,7 @@ async function loadProductSample(
   return {
     options,
     selected,
+    productType: root.type,
     entitySources: buildProductDetailSources({
       slug: root.slug,
       type: root.type,
@@ -270,5 +278,6 @@ function buildCategorySample(
     selected: { id: category.id, title: category.title },
     entitySources: buildSources(category),
     body: null,
+    productType: null,
   };
 }

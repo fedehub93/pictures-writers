@@ -8,8 +8,7 @@ import {
   getLinkHref,
   getLinkOpenInNewTab,
   getLinkText,
-  type LegacyLinkProps,
-  type LinkProps,
+  type LinkValue,
 } from "../types";
 import { SmartLinkAnchor } from "./smart-link-anchor";
 
@@ -44,7 +43,7 @@ export const InlineSmartLink = ({
   ref,
   ...rest
 }: {
-  link?: LinkProps | LegacyLinkProps;
+  link?: LinkValue;
   /** The owning block's CSS ID; set only by the block root. */
   id?: string;
   className?: string;

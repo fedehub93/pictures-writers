@@ -7,6 +7,10 @@ import {
   type DynamicSourceDefinition,
 } from "@/shared/lib/dynamic-source-definitions";
 import { formatTextValue } from "@/shared/lib/dynamic-formatters";
+import {
+  buildDynamicPickerSources,
+  type DynamicPickerSource,
+} from "@/shared/lib/dynamic-picker";
 import type {
   DynamicSources,
   DynamicSourceValue,
@@ -174,6 +178,24 @@ export function buildSettingsDynamicSources(
   }
 
   return sources;
+}
+
+/**
+ * The settings-only picker metadata for a normal Page editor: the catalog the
+ * field controls show and the same sources map the published settings pass
+ * consumes, so picker previews and the canvas resolve identically.
+ */
+export function buildSettingsDynamicPickerMetadata(
+  settings: SettingsDynamicSourceInput,
+): { sources: DynamicPickerSource[]; values: DynamicSources } {
+  const values = buildSettingsDynamicSources(settings);
+  return {
+    sources: buildDynamicPickerSources(
+      getSettingsDynamicSourceDefinitions(settings.socials),
+      values,
+    ),
+    values,
+  };
 }
 
 /**

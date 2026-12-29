@@ -3,6 +3,8 @@ import "client-only";
 import { type RichtextField, RichTextMenu } from "@puckeditor/core";
 import type { Editor } from "@tiptap/core";
 
+import { DynamicRichTextControl } from "@/puck/fields/dynamic-values/rich-text-control";
+
 import { ColorPickerPopover } from "./ui/components/color-picker-popover";
 import { LinkPickerPopover } from "./ui/components/link-picker-popover";
 import {
@@ -42,6 +44,7 @@ const LinkAndColorControls = ({ editor }: { editor: Editor }) => {
         container={container}
         property="highlight"
       />
+      <DynamicRichTextControl editor={editor} />
     </RichTextMenu.Group>
   );
 };

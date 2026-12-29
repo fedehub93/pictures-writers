@@ -1,7 +1,7 @@
 import type { AnimationValue } from "@/puck/utils/animation";
 import type { PuckStyles } from "@/puck/utils/style-tree";
 import type { IconProps } from "@/puck/fields/icon";
-import type { LinkProps } from "@/puck/fields/link";
+import type { LinkValue } from "@/puck/fields/link";
 
 /** Where the optional icon sits relative to the button text. */
 export type ButtonIconPosition = "before" | "after";
@@ -26,7 +26,7 @@ export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost";
  */
 export type ButtonContentProps = {
   variant?: ButtonVariant;
-  link?: LinkProps;
+  link?: LinkValue;
   icon?: IconProps;
   iconPosition?: ButtonIconPosition;
   /** The space between icon and text; a CSS length such as `0.5em`. */

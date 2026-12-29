@@ -9,6 +9,7 @@ import {
   Trash2Icon,
 } from "lucide-react";
 
+import { isDynamicLinkRef } from "@/shared/lib/dynamic-sources";
 import { SidebarDialog } from "@/shared/components/sidebar-dialog";
 import { Button } from "@/shared/ui/button";
 import { DialogFooter } from "@/shared/ui/dialog";
@@ -16,14 +17,13 @@ import { DialogFooter } from "@/shared/ui/dialog";
 import {
   createLinkListItem,
   getLinkListItemLabel,
-  EMPTY_LINK,
+  toLinkValue,
 } from "../lib/links";
 import {
   SMART_LINK_TYPE_LABELS,
-  normalizeLinkProps,
   getSmartLinkType,
   type LinkListItem,
-  type LinkProps,
+  type LinkValue,
 } from "../types";
 import { LinkView } from "./view/link-view";
 
@@ -47,15 +47,18 @@ function createDraftLink(value: LinkListItem): DraftLink {
   return { key: `link-item-${draftKey}`, value };
 }
 
-function toLinkProps(item: LinkListItem | undefined): LinkProps {
-  return normalizeLinkProps(item?.link) ?? EMPTY_LINK;
+function toListItemLinkValue(item: LinkListItem | undefined): LinkValue {
+  return toLinkValue(item?.link);
 }
 
 /** What a row and the detail header both show before the link is opened. */
 function describeLink(item: LinkListItem) {
+  const link = toListItemLinkValue(item);
   return {
     label: getLinkListItemLabel(item),
-    type: SMART_LINK_TYPE_LABELS[getSmartLinkType(toLinkProps(item))],
+    type: isDynamicLinkRef(link)
+      ? "Dynamic"
+      : SMART_LINK_TYPE_LABELS[getSmartLinkType(link)],
   };
 }
 
@@ -167,7 +170,7 @@ const LinksDraft = ({
     setDraft(moveDraft(draft, index, direction));
   };
 
-  const updateSelected = (link: LinkProps) => {
+  const updateSelected = (link: LinkValue) => {
     setDraft(
       draft.map((item) =>
         item.key === selectedKey ? { ...item, value: { link } } : item,
@@ -290,7 +293,7 @@ const LinksDraft = ({
           {selected ? (
             <LinkView
               idPrefix="dialog-link-"
-              state={toLinkProps(selected.value)}
+              state={toListItemLinkValue(selected.value)}
               onUpdate={updateSelected}
             />
           ) : (

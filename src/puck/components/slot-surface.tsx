@@ -3,8 +3,7 @@ import type { SlotComponent } from "@puckeditor/core";
 import { InlineSmartLink } from "@/puck/fields/link/ui/inline-link";
 import {
   getLinkHref,
-  type LegacyLinkProps,
-  type LinkProps,
+  type LinkValue,
 } from "@/puck/fields/link/types";
 import { DEFAULT_HTML_TAG, type HtmlTag } from "@/puck/lib/html-tag";
 import type { BlockDragRef } from "@/puck/types";
@@ -32,7 +31,7 @@ export type SlotSurfaceProps = {
    * and the link resolves to an href; the slot root then renders through the
    * shared Smart link anchor instead of a plain element.
    */
-  link?: LinkProps | LegacyLinkProps;
+  link?: LinkValue;
   /** Editor-only: the anchor root cancels navigation while the canvas is open. */
   editing?: boolean;
   /** Editor-only: Puck's drag/selection ref, see {@link BlockDragRef}. */

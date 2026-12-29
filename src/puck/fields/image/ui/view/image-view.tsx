@@ -1,17 +1,21 @@
 "use client";
 import "client-only";
 
-import { ImageIcon, RabbitIcon, SnailIcon } from "lucide-react";
+import { Braces, ImageIcon, RabbitIcon, SnailIcon } from "lucide-react";
 import { useState } from "react";
 
 import { MediaType } from "@/generated/prisma";
 import { useModal } from "@/app/(admin)/_hooks/use-modal-store";
+import { sourcesForCategory } from "@/shared/lib/dynamic-picker";
+import { cn } from "@/shared/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { PANEL_CONTROL } from "@/puck/components/panel-control";
 import { PropHeader } from "@/puck/components/prop-header";
 import { SelectField } from "@/puck/components/select-input";
 import { TextInput } from "@/puck/components/text-input";
 import { SegmentedControl } from "@/puck/components/segmented-control";
+import { DynamicSourcePopover } from "@/puck/fields/dynamic-values/source-popover";
+import { useDynamicPickerSources } from "@/puck/fields/dynamic-values/use-dynamic-picker-sources";
 import { getMediaBlurDataURL } from "@/modules/media/lib/media-metadata";
 import type { MediaLibraryItem } from "@/modules/media/lib/media-library";
 import type { MediaMetadata } from "@/modules/media/types";
@@ -43,6 +47,8 @@ interface ImageViewProps {
   renderValues: ImageProps;
   resetProp: (key: keyof ImageProps) => void;
   onUpdate: (values: Partial<ImageProps>) => void;
+  /** Replace the whole image with one dynamic image source. */
+  onSelectDynamic?: (sourceKey: string) => void;
 }
 
 function snapshotFromMedia(media: MediaLibraryItem): Partial<ImageProps> {
@@ -65,9 +71,14 @@ export const ImageView = ({
   renderValues,
   resetProp,
   onUpdate,
+  onSelectDynamic,
 }: ImageViewProps) => {
   const { onOpen } = useModal();
   const [showUrl, setShowUrl] = useState(false);
+  const allSources = useDynamicPickerSources();
+  const canPickDynamic =
+    Boolean(onSelectDynamic) &&
+    sourcesForCategory(allSources, "image").length > 0;
 
   const hasImage = Boolean(renderValues.src);
   const hasSnapshot = SNAPSHOT_KEYS.some(
@@ -139,6 +150,28 @@ export const ImageView = ({
                 <span>No image selected</span>
               </div>
             )}
+            {canPickDynamic ? (
+              <div className="absolute right-2 top-2">
+                <DynamicSourcePopover
+                  kind="image"
+                  sources={allSources}
+                  onPick={(sourceKey) => onSelectDynamic?.(sourceKey)}
+                  align="end"
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="icon-xs"
+                      title="Dynamic value"
+                      aria-label="Use dynamic image source"
+                      className={cn(PANEL_CONTROL.fill, "backdrop-blur-sm")}
+                    >
+                      <Braces data-icon="inline-start" />
+                    </Button>
+                  }
+                />
+              </div>
+            ) : null}
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -181,6 +214,7 @@ export const ImageView = ({
               <TextInput
                 name="src"
                 value={renderValues.src}
+                dynamic={false}
                 onChange={(newVal) =>
                   onUpdate({
                     src: newVal || undefined,
@@ -219,6 +253,7 @@ export const ImageView = ({
             <TextInput
               name="href"
               value={renderValues.href ?? ""}
+              dynamic={false}
               onChange={(newVal) => onUpdate({ href: newVal || undefined })}
               placeholder="https://example.com/about/"
             />
