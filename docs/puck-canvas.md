@@ -84,6 +84,11 @@ transform emits clean root-owned markup (see Inline text editing). `data-text-ed
 kind of attribute: it names the one block in text editing mode and is written only in the canvas,
 so at rest a text block's markup is the page's.
 
+The Post body block reads the entity's TipTap document from the template render's Puck metadata.
+Both paths use the same document renderer; the server-only embedded product card is injected by the
+public server entry, while the canvas draws an inert placeholder for that node so no database query
+enters the editor bundle.
+
 ## Style state preview
 
 Decoration and Typography Hover are authored under

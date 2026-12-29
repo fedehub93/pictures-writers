@@ -20,6 +20,7 @@ const TEMPLATE_COMPONENT_NAMES = [
   "Heading",
   "Text",
   "Button",
+  "PostBody",
 ] as const;
 
 /**
@@ -46,6 +47,10 @@ export const templateEditorConfig: Config = {
     actions: {
       title: "Actions",
       components: ["Button"],
+    },
+    dynamic: {
+      title: "Dynamic",
+      components: ["PostBody"],
     },
   },
   components: pickComponentConfigs(

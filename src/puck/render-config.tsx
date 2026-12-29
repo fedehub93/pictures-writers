@@ -1,6 +1,7 @@
 import {
   type Config,
   type Data,
+  type Metadata,
   type PuckComponent,
   Render,
   type RootConfig,
@@ -51,6 +52,7 @@ import { NavbarBlockServer } from "./blocks/NavbarBlock/server";
 import type { NavbarBlockProps } from "./blocks/NavbarBlock/types";
 import { LatestPostsServer } from "./blocks/LatestPosts/server";
 import { ReviewsServer } from "./blocks/Reviews/server";
+import { PostBodyServer } from "./blocks/PostBody/server";
 
 /**
  * Apply a block's default props to the public render.
@@ -102,6 +104,7 @@ export const RENDER_COMPONENT_NAMES = [
   "NavbarBlock",
   "LatestPosts",
   "Reviews",
+  "PostBody",
 ] as const;
 
 export type RenderComponentName = (typeof RENDER_COMPONENT_NAMES)[number];
@@ -179,6 +182,11 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
         puck={props.puck}
       />
     ),
+  },
+  PostBody: {
+    // The entity body travels in the template render's Puck metadata; the
+    // server adapter reads it from there and renders the shared block.
+    render: (props) => <PostBodyServer {...props} />,
   },
 };
 
@@ -263,17 +271,24 @@ export type PuckEditorProps = {
    * keep rendering pages unchanged.
    */
   config?: Config<any, RootProps>;
+  /**
+   * Server snapshot exposed to blocks through `puck.metadata`: the template
+   * render uses it for the entity's Post body without a client fetch.
+   */
+  metadata?: Metadata;
 };
 
 // Render Puck editor
 export function PuckRender({
   initialData,
   config = pageRenderConfig,
+  metadata,
 }: PuckEditorProps) {
   return (
     <Render
       config={config}
       data={initialData}
+      metadata={metadata}
       fieldTransforms={publicFieldTransforms}
     />
   );

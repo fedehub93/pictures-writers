@@ -5,7 +5,7 @@ import {
 import type {
   DynamicSourceCategory,
   DynamicSourceEscaper,
-} from "@/modules/templates/lib/dynamic-sources";
+} from "@/shared/lib/dynamic-sources";
 
 /**
  * One Dynamic source a page type or the shared settings block offers

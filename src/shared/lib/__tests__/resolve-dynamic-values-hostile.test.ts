@@ -8,8 +8,8 @@ import {
   dynamicUrlSource,
   type DynamicSourceValue,
   type DynamicSources,
-} from "@/modules/templates/lib/dynamic-sources";
-import { resolveDynamicValuesInPuckData } from "@/modules/templates/lib/resolve-dynamic-values";
+} from "@/shared/lib/dynamic-sources";
+import { resolveDynamicValuesInPuckData } from "@/shared/lib/resolve-dynamic-values";
 
 const MARKUP = '<img src=x onerror="alert(1)"><script>alert(2)</script>';
 

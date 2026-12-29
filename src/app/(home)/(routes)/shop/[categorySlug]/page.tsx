@@ -12,6 +12,10 @@ import {
   getProductsPaginatedByFilters,
 } from "@/modules/shop/products";
 
+import { buildProductCategoryArchiveSources } from "@/modules/templates/lib/template-sources";
+import { renderTemplatePage } from "@/modules/templates/server/render-template";
+import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+
 export async function generateMetadata(
   props: PageProps<"/shop/[categorySlug]">,
 ): Promise<Metadata | null> {
@@ -39,6 +43,18 @@ const ShopCategoryPage = async (props: PageProps<"/shop/[categorySlug]">) => {
   const category = await getPublishedProductCategoryBySlug({
     slug: categorySlug,
   });
+
+  if (category) {
+    const template = await resolveTemplate("PRODUCT_CATEGORY_ARCHIVE", {
+      productCategoryId: category.id,
+    });
+    if (template) {
+      return await renderTemplatePage({
+        template,
+        entitySources: buildProductCategoryArchiveSources(category),
+      });
+    }
+  }
 
   const { products } = await getProductsPaginatedByFilters({
     where: {

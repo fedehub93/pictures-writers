@@ -3,8 +3,15 @@ import type { Metadata } from "next";
 import { ContentStatus } from "@/generated/prisma";
 
 import { getPaginatedPostsByFilters } from "@/modules/blog/posts/server/queries";
-import { getPublishedCategoriesBuilding } from "@/modules/blog/categories/server/queries";
+import {
+  getPublishedCategoriesBuilding,
+  getPublishedCategoryBySlug,
+} from "@/modules/blog/categories/server/queries";
 import { getPublishedTagsBuilding } from "@/modules/blog/tags/server/queries";
+
+import { buildPostCategoryArchiveSources } from "@/modules/templates/lib/template-sources";
+import { renderTemplatePage } from "@/modules/templates/server/render-template";
+import { resolveTemplate } from "@/modules/templates/server/resolve-template";
 
 import { PostList } from "@/modules/blog/posts/ui/public/components/post-list";
 
@@ -90,6 +97,28 @@ export async function generateMetadata(
 
 const Page = async (props: PageProps<"/blog/[slug]">) => {
   const { slug } = await props.params;
+
+  // Numeric slugs are the paginated blog index, never a category: mirror the
+  // hard-coded view's precedence before dispatching the category archive.
+  const slugPage = Number.parseInt(slug);
+  const isPaginatedIndex =
+    !Number.isNaN(slugPage) && Number.isFinite(slugPage) && slugPage > 0;
+
+  if (!isPaginatedIndex) {
+    const category = await getPublishedCategoryBySlug(slug);
+    if (category) {
+      const template = await resolveTemplate("POST_CATEGORY_ARCHIVE", {
+        postCategoryId: category.id,
+      });
+      if (template) {
+        return await renderTemplatePage({
+          template,
+          entitySources: buildPostCategoryArchiveSources(category),
+        });
+      }
+    }
+  }
+
   return <BlogCategoriesTags slug={slug} />;
 };
 
