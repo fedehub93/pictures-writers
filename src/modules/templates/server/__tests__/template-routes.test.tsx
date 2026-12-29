@@ -160,16 +160,20 @@ async function createPost({
   title,
   bodyText,
   seoTitle = title,
+  categoryId,
 }: {
   title: string;
   bodyText: string;
   seoTitle?: string;
+  categoryId?: string;
 }) {
   const slug = unique("post");
-  const category = await db.category.create({
-    data: { title: `Category ${unique("cat")}`, slug: unique("cat") },
-  });
-  created.categories.push(category.id);
+  const category = categoryId
+    ? { id: categoryId }
+    : await db.category.create({
+        data: { title: `Category ${unique("cat")}`, slug: unique("cat") },
+      });
+  if (!categoryId) created.categories.push(category.id);
   const seo = await createSeo(seoTitle);
   const root = await db.postRoot.create({
     data: {
@@ -582,6 +586,225 @@ describe("route-level template dispatch", () => {
 
     expect(html).toContain("Hard-coded product title");
     expect(html).toContain("Hard-coded product description");
+  });
+
+  it("renders the full product gallery block in editorial order", async () => {
+    const product = await createProduct({
+      title: "Gallery product",
+      descriptionText: "Gallery description",
+    });
+    const galleryFirst = await createMedia("Ordered gallery first");
+    const gallerySecond = await createMedia("Ordered gallery second");
+    await db.productVersion.update({
+      where: { id: product.versionId },
+      data: {
+        gallery: {
+          create: [
+            { mediaId: gallerySecond.id, sort: 2 },
+            { mediaId: galleryFirst.id, sort: 1 },
+          ],
+        },
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ product.title }}</p>"),
+          { type: "ProductGallery", props: { id: "gallery" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, template.id);
+
+    const html = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+
+    expect(html).toContain("Gallery product");
+    expect(html).toContain('alt="Ordered gallery first"');
+    expect(html).toContain('alt="Ordered gallery second"');
+    expect(html.indexOf('alt="Ordered gallery first"')).toBeLessThan(
+      html.indexOf('alt="Ordered gallery second"'),
+    );
+    expect(html).not.toContain("Product gallery");
+  });
+
+  it("renders the gallery block's empty state gracefully when the product has no gallery", async () => {
+    const product = await createProduct({
+      title: "No gallery product",
+      descriptionText: "No gallery description",
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ product.title }}</p>"),
+          { type: "ProductGallery", props: { id: "gallery" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, template.id);
+
+    const html = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+
+    expect(html).toContain("No gallery product");
+    expect(html).not.toContain("Product gallery");
+  });
+
+  it("lists the post category's posts through LatestPosts instead of the authored filter", async () => {
+    const category = await db.category.create({
+      data: { title: `Listing ${unique("cat")}`, slug: unique("cat") },
+    });
+    const otherCategory = await db.category.create({
+      data: { title: `Other ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(category.id, otherCategory.id);
+    const listed = await createPost({
+      title: "Post in archive category",
+      bodyText: "Body",
+      categoryId: category.id,
+    });
+    const excluded = await createPost({
+      title: "Post in authored category",
+      bodyText: "Body",
+      categoryId: otherCategory.id,
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ category.title }}</p>"),
+          {
+            type: "LatestPosts",
+            props: {
+              id: "listing",
+              content: { limit: 12, categorySlug: otherCategory.slug },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_CATEGORY_ARCHIVE, template.id);
+
+    const html = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(html).toContain(category.title);
+    expect(html).toContain(listed.title);
+    expect(html).not.toContain(excluded.title);
+  });
+
+  it("lists the product category's products through Products instead of the authored filter", async () => {
+    const listed = await createProduct({
+      title: "Product in archive category",
+      descriptionText: "Body",
+    });
+    const excluded = await createProduct({
+      title: "Product in authored category",
+      descriptionText: "Body",
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ category.title }}</p>"),
+          {
+            type: "Products",
+            props: {
+              id: "listing",
+              content: { limit: 12, categorySlug: excluded.categorySlug },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      template.id,
+    );
+
+    const html = await renderNode(
+      await ShopCategoryPage(shopCategoryProps(listed.categorySlug)),
+    );
+
+    expect(html).toContain(listed.title);
+    expect(html).not.toContain(excluded.title);
+  });
+
+  it("renders cross-kind collection blocks empty on archive templates", async () => {
+    const category = await db.category.create({
+      data: { title: `Cross ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(category.id);
+    const post = await createPost({
+      title: "Cross-kind post",
+      bodyText: "Body",
+      categoryId: category.id,
+    });
+    const product = await createProduct({
+      title: "Cross-kind product",
+      descriptionText: "Body",
+    });
+
+    const postArchiveTemplate = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ category.title }}</p>"),
+          {
+            type: "Products",
+            props: { id: "products", content: { limit: 12 } },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.POST_CATEGORY_ARCHIVE,
+      postArchiveTemplate.id,
+    );
+    const postArchiveHtml = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    expect(postArchiveHtml).not.toContain(product.title);
+    expect(postArchiveHtml).not.toContain(post.title);
+
+    const productArchiveTemplate = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ category.title }}</p>"),
+          {
+            type: "LatestPosts",
+            props: { id: "posts", content: { limit: 12 } },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      productArchiveTemplate.id,
+    );
+    const productArchiveHtml = await renderNode(
+      await ShopCategoryPage(shopCategoryProps(product.categorySlug)),
+    );
+    expect(productArchiveHtml).not.toContain(post.title);
+    expect(productArchiveHtml).not.toContain(product.title);
   });
 
   it("dispatches the shop category archive template", async () => {

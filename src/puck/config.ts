@@ -17,8 +17,13 @@ import { TopBar } from "./blocks/TopBar";
 import { SearchBar } from "./blocks/SearchBar";
 import { NavbarBlock } from "./blocks/NavbarBlock";
 import { LatestPosts, type LatestPostsBlockProps } from "./blocks/LatestPosts";
+import { Products, type ProductsBlockProps } from "./blocks/Products";
 import { Reviews, type ReviewsBlockProps } from "./blocks/Reviews";
 import { PostBody, type PostBodyBlockProps } from "./blocks/PostBody";
+import {
+  ProductGallery,
+  type ProductGalleryBlockProps,
+} from "./blocks/ProductGallery";
 
 import type { FormProps } from "./fields/form";
 
@@ -42,8 +47,10 @@ export type SavedComponents = {
   Text: TextBlockProps;
   Button: ButtonProps;
   LatestPosts: LatestPostsBlockProps;
+  Products: ProductsBlockProps;
   Reviews: ReviewsBlockProps;
   PostBody: PostBodyBlockProps;
+  ProductGallery: ProductGalleryBlockProps;
 };
 
 export type HydratedComponents = {
@@ -56,8 +63,10 @@ export type HydratedComponents = {
   Text: TextBlockProps;
   Button: ButtonProps;
   LatestPosts: LatestPostsBlockProps;
+  Products: ProductsBlockProps;
   Reviews: ReviewsBlockProps;
   PostBody: PostBodyBlockProps;
+  ProductGallery: ProductGalleryBlockProps;
 };
 
 /**
@@ -102,8 +111,10 @@ export const editorComponentConfigs: Config["components"] = {
   SearchBar,
   NavbarBlock,
   LatestPosts,
+  Products,
   Reviews,
   PostBody,
+  ProductGallery,
 };
 
 export type PageEditorConfig = Config<HydratedComponents, RootProps>;
@@ -123,6 +134,7 @@ const PAGE_COMPONENT_NAMES = [
   "Text",
   "Button",
   "LatestPosts",
+  "Products",
   "Reviews",
 ] as const;
 
@@ -171,7 +183,7 @@ export const config: PageEditorConfig = {
     },
     dynamic: {
       title: "Dynamic",
-      components: ["LatestPosts", "Reviews"],
+      components: ["LatestPosts", "Products", "Reviews"],
     },
   },
   components: pickComponentConfigs(

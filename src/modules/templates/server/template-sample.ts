@@ -10,8 +10,11 @@ import {
   withMediaUrl,
 } from "@/modules/media/lib/media-address";
 
-import type { TemplateSample } from "@/puck/template/metadata";
-import type { TiptapContent } from "@/types";
+import type {
+  TemplateCategoryContext,
+  TemplateSample,
+} from "@/puck/template/metadata";
+import type { Gallery, TiptapContent } from "@/types";
 
 import {
   buildPostCategoryArchiveSources,
@@ -35,6 +38,10 @@ export type TemplateEditorSample = {
   selected: TemplateSample | null;
   entitySources: DynamicSources;
   body: TiptapContent | null;
+  /** The sample product's gallery in editorial order for the gallery block. */
+  gallery: Gallery[];
+  /** The sample category whose archive the canvas previews. */
+  category: TemplateCategoryContext | null;
   /** The sample product's type, so its metadata.* picker sources match. */
   productType: TemplateProductType | null;
 };
@@ -44,6 +51,8 @@ const EMPTY_SAMPLE: TemplateEditorSample = {
   selected: null,
   entitySources: {},
   body: null,
+  gallery: [],
+  category: null,
   productType: null,
 };
 
@@ -136,6 +145,8 @@ async function loadPostSample(
     options,
     selected,
     productType: null,
+    gallery: [],
+    category: null,
     entitySources: buildPostDetailSources({
       slug: root.slug,
       title: version.title,
@@ -180,7 +191,9 @@ async function loadProductSample(
           gallery: {
             select: {
               sort: true,
-              media: { select: { ...mediaAddressSelect, altText: true } },
+              media: {
+                select: { ...mediaAddressSelect, id: true, altText: true },
+              },
             },
             orderBy: { sort: "asc" },
           },
@@ -192,10 +205,17 @@ async function loadProductSample(
   const version = root?.liveVersion;
   if (!root || !version) return { ...EMPTY_SAMPLE, options };
 
+  const gallery: Gallery[] = version.gallery.map(({ media, sort }) => ({
+    sort,
+    media: withMediaUrl(media),
+  }));
+
   return {
     options,
     selected,
     productType: root.type,
+    gallery,
+    category: null,
     entitySources: buildProductDetailSources({
       slug: root.slug,
       type: root.type,
@@ -205,10 +225,7 @@ async function loadProductSample(
       acquisitionMode: version.acquisitionMode,
       category: version.category,
       imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
-      gallery: version.gallery.map(({ media, sort }) => ({
-        media: withMediaUrl(media),
-        sort,
-      })),
+      gallery,
       metadata: version.metadata,
     }),
     body: (version.tiptapDescription as TiptapContent | null) ?? null,
@@ -227,6 +244,7 @@ async function loadPostCategorySample(
   return buildCategorySample(
     categories,
     requestedSampleId,
+    "post",
     buildPostCategoryArchiveSources,
   );
 }
@@ -238,6 +256,7 @@ async function loadProductCategorySample(
   return buildCategorySample(
     categories,
     requestedSampleId,
+    "product",
     buildProductCategoryArchiveSources,
   );
 }
@@ -265,6 +284,7 @@ function loadCategoryRows(
 function buildCategorySample(
   categories: CategorySampleRow[],
   requestedSampleId: string | null | undefined,
+  kind: TemplateCategoryContext["kind"],
   buildSources: (category: CategorySampleRow) => DynamicSources,
 ): TemplateEditorSample {
   const options = categories.map(({ id, title }) => ({ id, title }));
@@ -278,6 +298,8 @@ function buildCategorySample(
     selected: { id: category.id, title: category.title },
     entitySources: buildSources(category),
     body: null,
+    gallery: [],
+    category: { kind, slug: category.slug, title: category.title },
     productType: null,
   };
 }

@@ -12,8 +12,10 @@ import { SwitchInput } from "@/puck/components/switch-input";
 import { TextInput } from "@/puck/components/text-input";
 import { readCollectionPreview } from "@/puck/collection-preview";
 import { usePuckMetadata } from "@/puck/metadata-context";
+import { readTemplateCategoryContext } from "@/puck/template/metadata";
 import { withContentField } from "@/puck/utils/with-content-field";
 import type { ContentFieldRenderProps } from "@/puck/utils/with-content-field";
+import { Alert, AlertDescription } from "@/shared/ui/alert";
 import {
   Select,
   SelectContent,
@@ -58,6 +60,8 @@ function LatestPostsSection({
     LatestPostsPreviewOptions
   >(metadata, LATEST_POSTS_COLLECTION);
   const categories = preview.options?.categories ?? [];
+  const archiveCategory = readTemplateCategoryContext(metadata);
+  const archiveFeedsPosts = archiveCategory?.kind === "post";
 
   return (
     <div className="grid grid-cols-1 gap-y-4 p-1">
@@ -93,30 +97,40 @@ function LatestPostsSection({
         <PropHeader
           name="categorySlug"
           label="Category"
-          isModified={value.categorySlug !== undefined}
+          isModified={value.categorySlug !== undefined && !archiveCategory}
           onReset={() => reset("categorySlug")}
         />
-        <Select
-          value={value.categorySlug ?? ALL_CATEGORIES}
-          onValueChange={(next) =>
-            update(
-              "categorySlug",
-              next === ALL_CATEGORIES ? undefined : next,
-            )
-          }
-        >
-          <PanelSelectTrigger id="categorySlug" className="w-full">
-            <SelectValue placeholder="All categories" />
-          </PanelSelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
-            {categories.map((category) => (
-              <SelectItem key={category.id} value={category.slug}>
-                {category.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {archiveCategory ? (
+          <Alert>
+            <AlertDescription>
+              {archiveFeedsPosts
+                ? `Listing driven by the page category: ${archiveCategory.title}.`
+                : `Not shown on this archive: the page category "${archiveCategory.title}" does not feed post listings.`}
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <Select
+            value={value.categorySlug ?? ALL_CATEGORIES}
+            onValueChange={(next) =>
+              update(
+                "categorySlug",
+                next === ALL_CATEGORIES ? undefined : next,
+              )
+            }
+          >
+            <PanelSelectTrigger id="categorySlug" className="w-full">
+              <SelectValue placeholder="All categories" />
+            </PanelSelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_CATEGORIES}>All categories</SelectItem>
+              {categories.map((category) => (
+                <SelectItem key={category.id} value={category.slug}>
+                  {category.title}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
 
       {(

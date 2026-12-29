@@ -143,6 +143,53 @@ describe("LatestPosts block", () => {
     expect(withoutCategories).not.toContain("Craft");
   });
 
+  it("lists the archive category instead of the authored filter", () => {
+    const markup = renderToStaticMarkup(
+      <>
+        {renderLatestPostsBlock({
+          content: { limit: 12, categorySlug: "business" },
+          items: POSTS,
+          categorySlugOverride: "craft",
+          editing: false,
+        })}
+      </>,
+    );
+
+    expect(markup).toContain("Older story");
+    expect(markup).not.toContain("Newer story");
+  });
+
+  it("previews the archive category from template metadata in the canvas", () => {
+    const canvas = editorMarkup(
+      { limit: 12, categorySlug: "business" },
+      {
+        ...metadata(POSTS),
+        template: {
+          category: { kind: "post", slug: "craft", title: "Craft" },
+        },
+      },
+    );
+
+    expect(canvas).toContain("Older story");
+    expect(canvas).not.toContain("Newer story");
+  });
+
+  it("stays empty on a product archive in the canvas", () => {
+    const canvas = editorMarkup(
+      { limit: 12 },
+      {
+        ...metadata(POSTS),
+        template: {
+          category: { kind: "product", slug: "craft", title: "Craft" },
+        },
+      },
+    );
+
+    expect(canvas).toContain("No published posts yet.");
+    expect(canvas).not.toContain("Newer story");
+    expect(canvas).not.toContain("Older story");
+  });
+
   it("renders nothing publicly when the collection is empty", () => {
     expect(publicMarkup({ limit: 3 }, [])).toBe("");
   });

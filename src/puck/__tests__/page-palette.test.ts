@@ -75,10 +75,13 @@ describe("editor palette categories", () => {
   it("offers the collection blocks in their own Dynamic category", () => {
     expect(pageEditorConfig.categories?.dynamic).toEqual({
       title: "Dynamic",
-      components: ["LatestPosts", "Reviews"],
+      components: ["LatestPosts", "Products", "Reviews"],
     });
     expect(pageEditorConfig.categories?.basic?.components).not.toContain(
       "LatestPosts",
+    );
+    expect(pageEditorConfig.categories?.basic?.components).not.toContain(
+      "Products",
     );
     expect(pageEditorConfig.categories?.basic?.components).not.toContain(
       "Reviews",

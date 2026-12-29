@@ -22,6 +22,7 @@ import {
   LATEST_POSTS_DEFAULT_PROPS,
   LINK_LIST_DEFAULT_PROPS,
   NAVBAR_BLOCK_DEFAULT_PROPS,
+  PRODUCTS_DEFAULT_PROPS,
   REVIEWS_DEFAULT_PROPS,
   SEARCH_BAR_DEFAULT_PROPS,
   SEPARATOR_DEFAULT_PROPS,
@@ -51,8 +52,10 @@ import { renderSearchBarBlock } from "./blocks/SearchBar/render";
 import { NavbarBlockServer } from "./blocks/NavbarBlock/server";
 import type { NavbarBlockProps } from "./blocks/NavbarBlock/types";
 import { LatestPostsServer } from "./blocks/LatestPosts/server";
+import { ProductsServer } from "./blocks/Products/server";
 import { ReviewsServer } from "./blocks/Reviews/server";
 import { PostBodyServer } from "./blocks/PostBody/server";
+import { ProductGalleryServer } from "./blocks/ProductGallery/server";
 
 /**
  * Apply a block's default props to the public render.
@@ -103,8 +106,10 @@ export const RENDER_COMPONENT_NAMES = [
   "SearchBar",
   "NavbarBlock",
   "LatestPosts",
+  "Products",
   "Reviews",
   "PostBody",
+  "ProductGallery",
 ] as const;
 
 export type RenderComponentName = (typeof RENDER_COMPONENT_NAMES)[number];
@@ -173,6 +178,16 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
       />
     ),
   },
+  Products: {
+    // Same contract as LatestPosts: the server renderer queries, and the
+    // defaults are merged before crossing into it.
+    render: (props) => (
+      <ProductsServer
+        {...mergePropsWithDefaults(PRODUCTS_DEFAULT_PROPS, props)}
+        puck={props.puck}
+      />
+    ),
+  },
   Reviews: {
     // Same contract as LatestPosts: the server renderer queries, and the
     // defaults are merged before crossing into it.
@@ -187,6 +202,11 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
     // The entity body travels in the template render's Puck metadata; the
     // server adapter reads it from there and renders the shared block.
     render: (props) => <PostBodyServer {...props} />,
+  },
+  ProductGallery: {
+    // The product gallery travels in the template render's Puck metadata; the
+    // server adapter reads it from there and renders the shared block.
+    render: (props) => <ProductGalleryServer {...props} />,
   },
 };
 

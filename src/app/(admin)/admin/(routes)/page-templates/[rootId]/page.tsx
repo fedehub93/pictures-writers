@@ -6,8 +6,20 @@ import { PERMISSIONS } from "@/shared/lib/permissions";
 import { buildMergedDynamicSources } from "@/shared/lib/dynamic-settings-sources";
 import { buildDynamicPickerSources } from "@/shared/lib/dynamic-picker";
 
-import type { SiteRegionMetadata } from "@/puck/metadata";
-import type { TemplateMetadata } from "@/puck/template/metadata";
+import { getLatestPublishedPosts, LATEST_POSTS_PREVIEW_LIMIT } from "@/modules/blog/posts/server/queries";
+import { getCategoryOptions } from "@/modules/blog/categories/server/queries";
+import { getPublishedReviews } from "@/modules/reviews/server/queries";
+import { REVIEWS_MAX_LIMIT } from "@/modules/reviews/lib/published-reviews";
+import { getProductCategoryOptions } from "@/modules/shop/product-categories/server/queries";
+import {
+  getLatestPublishedProducts,
+  PRODUCTS_PREVIEW_LIMIT,
+} from "@/modules/shop/products/server/queries";
+
+import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
+import { PRODUCTS_COLLECTION } from "@/puck/blocks/Products/defaults";
+import { REVIEWS_COLLECTION } from "@/puck/blocks/Reviews/defaults";
+import type { TemplateCanvasMetadata } from "@/puck/template/metadata";
 
 import { parseTemplateSampleId } from "@/modules/templates/lib/template-sample-url";
 import { getDynamicSourceDefinitionsForPageType } from "@/modules/templates/registry";
@@ -49,13 +61,52 @@ const TemplateEditorPage = async ({
     },
   );
 
-  const metadata: SiteRegionMetadata & TemplateMetadata = {
+  const postCategorySlug =
+    sample.category?.kind === "post" ? sample.category.slug : null;
+  const productCategorySlug =
+    sample.category?.kind === "product" ? sample.category.slug : null;
+  const [
+    latestPosts,
+    latestProducts,
+    blogCategories,
+    productCategories,
+    reviews,
+  ] = await Promise.all([
+    getLatestPublishedPosts({
+      limit: LATEST_POSTS_PREVIEW_LIMIT,
+      categorySlug: postCategorySlug,
+    }),
+    getLatestPublishedProducts({
+      limit: PRODUCTS_PREVIEW_LIMIT,
+      categorySlug: productCategorySlug,
+    }),
+    getCategoryOptions(),
+    getProductCategoryOptions(),
+    getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
+  ]);
+
+  const metadata: TemplateCanvasMetadata = {
     siteName: settings.siteName ?? undefined,
     logoUrl: settings.logoUrl ?? undefined,
     template: {
       body: sample.body,
+      gallery: sample.gallery,
+      category: sample.category,
       sources,
       sample: sample.selected,
+    },
+    collections: {
+      [LATEST_POSTS_COLLECTION]: {
+        items: sample.category?.kind === "product" ? [] : latestPosts,
+        options: { categories: blogCategories },
+      },
+      [PRODUCTS_COLLECTION]: {
+        items: sample.category?.kind === "post" ? [] : latestProducts,
+        options: { categories: productCategories },
+      },
+      [REVIEWS_COLLECTION]: {
+        items: reviews,
+      },
     },
     dynamicValues: {
       sources: buildDynamicPickerSources(definitions, sources),

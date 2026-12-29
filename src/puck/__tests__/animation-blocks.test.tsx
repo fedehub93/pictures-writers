@@ -25,10 +25,13 @@ vi.mock("@/modules/forms/builder/runner/form-runner", () => ({
 
 import type { LatestPost } from "@/modules/blog/posts/lib/latest-posts";
 import type { PublishedReview } from "@/modules/reviews/lib/published-reviews";
+import type { LatestProduct } from "@/modules/shop/products/lib/latest-products";
 
 import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
 import { LATEST_POSTS_COLLECTION } from "../blocks/LatestPosts/defaults";
 import { renderLatestPostsBlock } from "../blocks/LatestPosts/render";
+import { PRODUCTS_COLLECTION } from "../blocks/Products/defaults";
+import { renderProductsBlock } from "../blocks/Products/render";
 import { REVIEWS_COLLECTION } from "../blocks/Reviews/defaults";
 import { renderReviewsBlock } from "../blocks/Reviews/render";
 import { renderBrandBlock } from "../blocks/Brand/render";
@@ -90,6 +93,18 @@ const REVIEW: PublishedReview = {
   comment: "Probe review",
   date: new Date("2099-01-01T00:00:00Z"),
   verifiedPurchase: false,
+};
+
+const PRODUCT: LatestProduct = {
+  id: "product-1",
+  rootId: "product-root-1",
+  slug: "probe-product",
+  title: "Probe product",
+  category: { title: "Craft", slug: "craft" },
+  imageCover: null,
+  price: 49,
+  discountedPrice: null,
+  metadata: null,
 };
 
 const CSS_ID_STYLES = {
@@ -168,6 +183,18 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "Products",
+    props: { content: { limit: 1 }, styles: CSS_ID_STYLES },
+    metadata: {
+      collections: {
+        [PRODUCTS_COLLECTION]: {
+          items: [PRODUCT],
+          options: { categories: [] },
+        },
+      },
+    },
+  },
+  {
     name: "Reviews",
     props: { content: { limit: 1 }, styles: CSS_ID_STYLES },
     metadata: {
@@ -187,6 +214,24 @@ const CASES: BlockCase[] = [
             { type: "paragraph", content: [{ type: "text", text: "Body" }] },
           ],
         },
+      },
+    },
+  },
+  {
+    name: "ProductGallery",
+    props: { styles: CSS_ID_STYLES },
+    metadata: {
+      template: {
+        gallery: [
+          {
+            sort: 1,
+            media: {
+              id: "media-1",
+              url: "/media/gallery.jpg",
+              altText: "Gallery image",
+            },
+          },
+        ],
       },
     },
   },
@@ -311,6 +356,14 @@ function renderPublic(testCase: BlockCase, props: Record<string, unknown>) {
         renderLatestPostsBlock({
           ...resolved,
           items: [POST],
+          editing: false,
+        }),
+      );
+    case "Products":
+      return renderThrough(
+        renderProductsBlock({
+          ...resolved,
+          items: [PRODUCT],
           editing: false,
         }),
       );

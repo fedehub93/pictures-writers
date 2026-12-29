@@ -1,4 +1,11 @@
 export {
+  getLatestPublishedProducts,
+  PRODUCTS_PREVIEW_LIMIT,
+  type GetLatestPublishedProductsInput,
+  type LatestProduct,
+} from "./get-latest-published-products";
+
+export {
   getProductsPaginatedByFilters,
   type GetProductsPaginatedByFiltersReturn,
 } from "./get-products-paginated-by-filters";

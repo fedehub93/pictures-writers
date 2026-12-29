@@ -221,7 +221,8 @@ function blockRendersAnchor(type: string, props: UnknownRecord): boolean {
     case "NavbarBlock":
       return navbarHasAnchor(props.content);
     case "LatestPosts":
-      // Every rendered post card is an anchor around the whole card.
+    case "Products":
+      // Every rendered card is an anchor around the whole card.
       return true;
     case "Heading":
     case "Text":

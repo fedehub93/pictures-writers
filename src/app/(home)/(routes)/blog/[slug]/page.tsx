@@ -114,6 +114,11 @@ const Page = async (props: PageProps<"/blog/[slug]">) => {
         return await renderTemplatePage({
           template,
           entitySources: buildPostCategoryArchiveSources(category),
+          category: {
+            kind: "post",
+            slug: category.slug,
+            title: category.title,
+          },
         });
       }
     }
