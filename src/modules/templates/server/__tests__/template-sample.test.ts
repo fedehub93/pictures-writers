@@ -3,6 +3,10 @@ import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  AdItemSourceType,
+  AdLayoutType,
+  AdPositionPlacement,
+  AdPositionReference,
   ContentStatus,
   ProductAcquisitionMode,
   ProductType,
@@ -16,7 +20,9 @@ const created = {
   productRoots: [] as string[],
   productCategories: [] as string[],
   categories: [] as string[],
+  tags: [] as string[],
   media: [] as string[],
+  adCampaigns: [] as string[],
 };
 
 function unique(prefix: string) {
@@ -151,7 +157,9 @@ beforeEach(() => {
   created.productRoots.length = 0;
   created.productCategories.length = 0;
   created.categories.length = 0;
+  created.tags.length = 0;
   created.media.length = 0;
+  created.adCampaigns.length = 0;
 });
 
 afterEach(async () => {
@@ -171,8 +179,16 @@ afterEach(async () => {
   if (created.categories.length > 0) {
     await db.category.deleteMany({ where: { id: { in: created.categories } } });
   }
+  if (created.tags.length > 0) {
+    await db.tag.deleteMany({ where: { id: { in: created.tags } } });
+  }
   if (created.media.length > 0) {
     await db.media.deleteMany({ where: { id: { in: created.media } } });
+  }
+  if (created.adCampaigns.length > 0) {
+    await db.adCampaign.deleteMany({
+      where: { id: { in: created.adCampaigns } },
+    });
   }
 });
 
@@ -383,5 +399,129 @@ describe("loadTemplateSample", () => {
       "Sample gallery second",
     ]);
     expect(sample.gallery.map((entry) => entry.sort)).toEqual([1, 2]);
+  });
+
+  it("normalizes the sample post body with the active ad blocks and keeps product bodies raw", async () => {
+    const category = await db.category.create({
+      data: {
+        title: "Sample ad category",
+        slug: unique("cat"),
+        createdAt: new Date("2025-07-01T00:00:00Z"),
+      },
+    });
+    created.categories.push(category.id);
+    const tag = await db.tag.create({
+      data: { title: "Sample ad tag", slug: unique("tag") },
+    });
+    created.tags.push(tag.id);
+    const post = await createPost({
+      title: "Sample ad post",
+      firstPublishedAt: new Date("2025-07-01T00:00:00Z"),
+      bodyText: "Sample ad body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        tiptapBodyData: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Sample ad body" }],
+            },
+          ],
+        },
+        categories: { create: { categoryId: category.id, sort: 0 } },
+        tags: { connect: { id: tag.id } },
+      },
+    });
+
+    const campaign = await db.adCampaign.create({
+      data: { name: `Sample ad campaign ${unique("ad")}`, isActive: true },
+    });
+    created.adCampaigns.push(campaign.id);
+
+    const createBlock = async ({
+      title,
+      minWords = 0,
+      excludedPostIds = [],
+      excludedCategoryIds = [],
+      excludedTagIds = [],
+    }: {
+      title: string;
+      minWords?: number;
+      excludedPostIds?: string[];
+      excludedCategoryIds?: string[];
+      excludedTagIds?: string[];
+    }) => {
+      await db.adBlock.create({
+        data: {
+          label: `${title} block`,
+          layoutType: AdLayoutType.SINGLE,
+          campaignId: campaign.id,
+          isActive: true,
+          placement: AdPositionPlacement.AFTER,
+          reference: AdPositionReference.PARAGRAPH,
+          referenceCount: 1,
+          minWords,
+          excludedPostIds,
+          excludedCategoryIds,
+          excludedTagIds,
+          items: {
+            create: {
+              sourceType: AdItemSourceType.STATIC,
+              title,
+              description: `${title} description`,
+              imageUrl: "/media/ad.jpg",
+              url: "https://ads.example/",
+              isActive: true,
+            },
+          },
+        },
+      });
+    };
+
+    await createBlock({ title: "Canvas Sample Ad" });
+    await createBlock({ title: "Canvas Short Ad", minWords: 9999 });
+    await createBlock({
+      title: "Canvas Excluded Post Ad",
+      excludedPostIds: [post.id],
+    });
+    await createBlock({
+      title: "Canvas Excluded Category Ad",
+      excludedCategoryIds: [category.id],
+    });
+    await createBlock({
+      title: "Canvas Excluded Tag Ad",
+      excludedTagIds: [tag.id],
+    });
+
+    const sample = await loadTemplateSample("POST_DETAIL", post.id);
+    const serializedBody = JSON.stringify(sample.body);
+
+    expect(serializedBody).toContain("Canvas Sample Ad");
+    expect(serializedBody).toContain("adBlock");
+    expect(serializedBody).not.toContain("Canvas Short Ad");
+    expect(serializedBody).not.toContain("Canvas Excluded Post Ad");
+    expect(serializedBody).not.toContain("Canvas Excluded Category Ad");
+    expect(serializedBody).not.toContain("Canvas Excluded Tag Ad");
+
+    const productCategory = await createProductCategory(
+      "Sample ad shop",
+      new Date("2025-07-01T00:00:00Z"),
+    );
+    const product = await createProduct({
+      title: "Sample ad product",
+      firstPublishedAt: new Date("2025-07-01T00:00:00Z"),
+      categoryId: productCategory.id,
+    });
+    const productSample = await loadTemplateSample(
+      "PRODUCT_DETAIL",
+      product.id,
+    );
+    expect(JSON.stringify(productSample.body)).not.toContain("adBlock");
+    expect(JSON.stringify(productSample.body)).not.toContain(
+      "Canvas Sample Ad",
+    );
   });
 });

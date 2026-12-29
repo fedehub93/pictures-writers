@@ -15,6 +15,7 @@ import {
 import { buildProductCategoryArchiveSources } from "@/modules/templates/lib/template-sources";
 import { renderTemplatePage } from "@/modules/templates/server/render-template";
 import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+import { TemplateProductCategoryArchiveJsonLd } from "@/modules/templates/server/template-structured-data";
 
 export async function generateMetadata(
   props: PageProps<"/shop/[categorySlug]">,
@@ -44,23 +45,6 @@ const ShopCategoryPage = async (props: PageProps<"/shop/[categorySlug]">) => {
     slug: categorySlug,
   });
 
-  if (category) {
-    const template = await resolveTemplate("PRODUCT_CATEGORY_ARCHIVE", {
-      productCategoryId: category.id,
-    });
-    if (template) {
-      return await renderTemplatePage({
-        template,
-        entitySources: buildProductCategoryArchiveSources(category),
-        category: {
-          kind: "product",
-          slug: category.slug,
-          title: category.title,
-        },
-      });
-    }
-  }
-
   const { products } = await getProductsPaginatedByFilters({
     where: {
       category: {
@@ -75,6 +59,32 @@ const ShopCategoryPage = async (props: PageProps<"/shop/[categorySlug]">) => {
     },
     page: 1,
   });
+
+  if (category) {
+    const template = await resolveTemplate("PRODUCT_CATEGORY_ARCHIVE", {
+      productCategoryId: category.id,
+    });
+    if (template) {
+      if (!products.length) {
+        return redirect(`/shop/ebooks`);
+      }
+
+      return (
+        <>
+          <TemplateProductCategoryArchiveJsonLd category={category} />
+          {await renderTemplatePage({
+            template,
+            entitySources: buildProductCategoryArchiveSources(category),
+            category: {
+              kind: "product",
+              slug: category.slug,
+              title: category.title,
+            },
+          })}
+        </>
+      );
+    }
+  }
 
   if (!category || !products.length) {
     return redirect(`/shop/ebooks`);

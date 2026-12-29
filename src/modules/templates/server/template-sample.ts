@@ -22,6 +22,7 @@ import {
   buildProductCategoryArchiveSources,
   buildProductDetailSources,
 } from "../lib/template-sources";
+import { normalizePostBodyForAdBlocks } from "./normalize-post-body";
 import type {
   TemplatePageTypeValue,
   TemplateProductType,
@@ -129,10 +130,12 @@ async function loadPostSample(
             orderBy: { sort: "asc" },
           },
           categories: {
-            select: { category: { select: { title: true } } },
+            select: {
+              category: { select: { id: true, title: true } },
+            },
             orderBy: { sort: "asc" },
           },
-          tags: { select: { title: true } },
+          tags: { select: { id: true, title: true } },
         },
       },
     },
@@ -140,6 +143,14 @@ async function loadPostSample(
 
   const version = root?.liveVersion;
   if (!root || !version) return { ...EMPTY_SAMPLE, options };
+
+  const body = (version.tiptapBodyData as TiptapContent | null) ?? null;
+  const normalizedBody = await normalizePostBodyForAdBlocks({
+    postRootId: root.id,
+    categoryRootIds: version.categories.map(({ category }) => category.id),
+    tagRootIds: version.tags.map(({ id }) => id),
+    body,
+  });
 
   return {
     options,
@@ -157,7 +168,7 @@ async function loadPostSample(
       tags: version.tags,
       imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
     }),
-    body: (version.tiptapBodyData as TiptapContent | null) ?? null,
+    body: normalizedBody,
   };
 }
 

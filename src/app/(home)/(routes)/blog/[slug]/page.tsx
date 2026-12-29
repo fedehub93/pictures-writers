@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { ContentStatus } from "@/generated/prisma";
 
-import { getPaginatedPostsByFilters } from "@/modules/blog/posts/server/queries";
+import {
+  getPaginatedPostsByFilters,
+  getPostsByFilters,
+} from "@/modules/blog/posts/server/queries";
 import {
   getPublishedCategoriesBuilding,
   getPublishedCategoryBySlug,
@@ -12,6 +16,7 @@ import { getPublishedTagsBuilding } from "@/modules/blog/tags/server/queries";
 import { buildPostCategoryArchiveSources } from "@/modules/templates/lib/template-sources";
 import { renderTemplatePage } from "@/modules/templates/server/render-template";
 import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+import { TemplatePostCategoryArchiveJsonLd } from "@/modules/templates/server/template-structured-data";
 
 import { PostList } from "@/modules/blog/posts/ui/public/components/post-list";
 
@@ -111,15 +116,37 @@ const Page = async (props: PageProps<"/blog/[slug]">) => {
         postCategoryId: category.id,
       });
       if (template) {
-        return await renderTemplatePage({
-          template,
-          entitySources: buildPostCategoryArchiveSources(category),
-          category: {
-            kind: "post",
-            slug: category.slug,
-            title: category.title,
+        const { posts } = await getPostsByFilters({
+          where: {
+            status: ContentStatus.PUBLISHED,
+            categories: {
+              some: {
+                category: {
+                  id: { equals: category.id },
+                },
+              },
+            },
           },
         });
+
+        if (posts.length === 0) {
+          return redirect("/blog");
+        }
+
+        return (
+          <>
+            <TemplatePostCategoryArchiveJsonLd posts={posts} />
+            {await renderTemplatePage({
+              template,
+              entitySources: buildPostCategoryArchiveSources(category),
+              category: {
+                kind: "post",
+                slug: category.slug,
+                title: category.title,
+              },
+            })}
+          </>
+        );
       }
     }
   }
