@@ -2,67 +2,21 @@ import { mergeAttributes } from "@tiptap/core";
 import { Link } from "@tiptap/extension-link";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 
+import { isSafeLinkHref, SAFE_LINK_PROTOCOLS } from "@/shared/lib/safe-url";
+
 /**
  * Protocols the inline link mark is allowed to produce.
  *
- * Relative URLs (`/blog/`, `#section`) are still valid: they carry no scheme,
- * so they never reach the protocol check. Anything else, such as `javascript:`
- * or `data:`, stays plain text instead of becoming an anchor.
- */
-export const RICH_TEXT_LINK_PROTOCOLS = [
-  "http",
-  "https",
-  "mailto",
-  "tel",
-] as const;
-
-const ALLOWED_SCHEME_PATTERN = new RegExp(
-  `^(?:${RICH_TEXT_LINK_PROTOCOLS.join("|")}):`,
-  "i",
-);
-
-/** Any other scheme-looking prefix (`javascript:`, `data:`, `ftp:`, ...). */
-const ANY_SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:/i;
-
-/**
- * ASCII C0 controls and DEL. Browsers strip leading C0 controls before
- * parsing a URL, so `\u0001javascript:` would otherwise pass a relative-URL
- * branch and still run as JavaScript. Reject them outright.
- */
-const ASCII_CONTROL_PATTERN = /[\u0000-\u001F\u007F]/;
-
-/**
- * Strict href allow-list for the rich text link mark.
- *
  * TipTap's `protocols` option only *adds* to its built-in list (which also
  * accepts `ftp:`, `sms:` and friends), so the mark overrides `isAllowedUri`
- * with this predicate to keep exactly the four safe schemes plus relative
- * references. The browser's URL parser strips leading C0 controls/space and
- * treats `\` as `/` for special URLs, so the check rejects control
- * characters outright, trims surrounding whitespace before matching, and
- * rejects protocol-relative `//host` references (external links must name
- * their scheme). Anything else, such as `javascript:` or `data:`, stays
- * plain text instead of becoming an anchor.
+ * with the shared predicate to keep exactly the four safe schemes plus
+ * relative references. The rule lives in `src/shared/lib/safe-url.ts` so the
+ * dynamic value resolver validates links with the same semantics.
  */
-export const isSafeRichTextHref = (href: unknown): boolean => {
-  if (typeof href !== "string" || ASCII_CONTROL_PATTERN.test(href)) {
-    return false;
-  }
+export const RICH_TEXT_LINK_PROTOCOLS = SAFE_LINK_PROTOCOLS;
 
-  const value = href.trim();
-  if (value.length === 0) return false;
-
-  if (ALLOWED_SCHEME_PATTERN.test(value)) return true;
-  if (ANY_SCHEME_PATTERN.test(value)) return false;
-
-  // Relative reference: browsers treat a leading `\` like `/` and can turn
-  // `\host`, `/\host` or `\\host` into a network-path reference, so reject
-  // those spellings as well as `//host`.
-  if (value.startsWith("\\")) return false;
-
-  const normalized = value.replace(/\\/g, "/");
-  return !normalized.startsWith("//");
-};
+/** The rich text alias of the shared safe-href predicate. */
+export const isSafeRichTextHref = isSafeLinkHref;
 
 /**
  * Link mark shared by the Puck rich text editor and the public render config.
@@ -77,7 +31,7 @@ export const RichTextLinkMark = Link.extend({
   renderHTML({ HTMLAttributes }): DOMOutputSpec {
     // A mark that slipped into stored JSON with a disallowed href must not
     // become an anchor on the public site. Keep its text, drop the link.
-    if (!isSafeRichTextHref(HTMLAttributes.href)) {
+    if (!isSafeLinkHref(HTMLAttributes.href)) {
       return ["span", 0];
     }
 
@@ -95,7 +49,7 @@ export const RichTextLinkMark = Link.extend({
   openOnClick: false,
   enableClickSelection: false,
   protocols: [...RICH_TEXT_LINK_PROTOCOLS],
-  isAllowedUri: (href) => isSafeRichTextHref(href),
+  isAllowedUri: (href) => isSafeLinkHref(href),
   HTMLAttributes: {
     target: null,
     rel: null,
