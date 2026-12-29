@@ -11,8 +11,10 @@ import type {
   PuckContext,
 } from "@puckeditor/core";
 
+import { withDynamicPreviewComponents } from "@/puck/dynamic-preview";
 import { useEditorStore } from "@/puck/editor/store/use-editor-store";
 import { withStyleStatePreviews } from "@/puck/editor/style-state/style-state-preview-gate";
+import { withDynamicTokenChipExtension } from "@/puck/fields/dynamic-values/dynamic-token-decoration";
 
 import { contentFieldPath } from "./content-field";
 import { useTextEditSelection } from "./selection-bridge";
@@ -325,7 +327,40 @@ export function gateTextBlocks(
  */
 export function gateEditorConfig(config: Config): Config {
   const gatedText = gateTextBlocks(config.components);
-  const components = withStyleStatePreviews(gatedText);
+  const previewed = withStyleStatePreviews(gatedText);
+  const withFields = withDynamicRichTextFields(previewed);
+  const components = withDynamicPreviewComponents(withFields);
 
   return { ...config, components };
+}
+
+/**
+ * Install the view-only dynamic-token chip decoration on every editor Content
+ * field. The shared registry and the public render config keep their original
+ * descriptors; only the editor shell adds this decoration, so the stored
+ * document and the published HTML never contain chip markup.
+ */
+function withDynamicRichTextFields(
+  components: Config["components"],
+): Config["components"] {
+  return Object.fromEntries(
+    Object.entries(components).map(([name, component]) => {
+      const fields = component.fields;
+      if (!fields) return [name, component];
+
+      let changed = false;
+      const nextFields = Object.fromEntries(
+        Object.entries(fields).map(([fieldName, field]) => {
+          if ((field as { type?: string } | null)?.type === "richtext") {
+            const nextField = withDynamicTokenChipExtension(field);
+            if (nextField !== field) changed = true;
+            return [fieldName, nextField];
+          }
+          return [fieldName, field];
+        }),
+      );
+
+      return [name, changed ? { ...component, fields: nextFields } : component];
+    }),
+  ) as Config["components"];
 }

@@ -7,10 +7,10 @@ import { withTemplateDynamicPreview } from "./preview";
 
 /**
  * Blocks a Page template composes from: the page palette minus the dynamic
- * collection blocks (`LatestPosts`, `Reviews`). Those receive the entity's
- * category context with a later ticket, so offering them now would render
- * dead listings. The dynamic-value fields join the same later ticket; v1 is
- * the basic Puck document with resolved canvas previews.
+ * collection blocks (`LatestPosts`, `Reviews`), which receive the entity's
+ * category context with a later ticket. Every compatible field gains the
+ * dynamic-value picker from the picker catalog the builder passes through Puck
+ * metadata, and each block previews its props against the sample entity.
  */
 const TEMPLATE_COMPONENT_NAMES = [
   "Container",

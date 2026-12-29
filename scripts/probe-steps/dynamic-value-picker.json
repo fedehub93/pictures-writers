@@ -1,0 +1,141 @@
+[
+  { "action": "wait", "ms": 4000 },
+  {
+    "action": "waitFor",
+    "expression": "document.getElementById('preview-frame')?.contentDocument?.querySelector('h2')?.textContent?.includes('Probe heading')"
+  },
+  { "action": "wait", "ms": 2500 },
+  { "action": "doubleClick", "target": "h2", "text": "Probe heading" },
+  { "action": "wait", "ms": 800 },
+  {
+    "action": "waitFor",
+    "expression": "Boolean(document.getElementById('preview-frame')?.contentDocument?.querySelector(\"button[title='Dynamic value']\"))"
+  },
+  { "action": "click", "target": "button[title='Dynamic value']" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const doc = document.getElementById('preview-frame')?.contentDocument; const root = doc?.querySelector('[cmdk-root]'); const text = root?.innerText ?? ''; return text.includes('Post') && text.includes('Title') && text.includes('Probe post') && text.includes('Site') && text.includes('Pictures Writers') && doc?.activeElement?.getAttribute('aria-label') === 'Search dynamic values'; })()"
+  },
+  { "action": "type", "text": "site" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const items = Array.from(document.getElementById('preview-frame')?.contentDocument?.querySelectorAll('[cmdk-item]') ?? []); return items.length === 1 && items[0]?.innerText.includes('Site name'); })()"
+  },
+  { "action": "press", "key": "a", "modifiers": ["ctrl"] },
+  { "action": "press", "key": "Backspace" },
+  {
+    "action": "waitFor",
+    "expression": "(document.getElementById('preview-frame')?.contentDocument?.querySelectorAll('[cmdk-item]').length ?? 0) > 2"
+  },
+  { "action": "click", "target": "[cmdk-item]" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const span = document.getElementById('preview-frame')?.contentDocument?.querySelector('h2 [data-dynamic-token]'); return span?.getAttribute('data-dynamic-token') === 'post.title' && span.textContent === '{{ post.title }}'; })()"
+  },
+  { "action": "click", "target": "h2 .ProseMirror" },
+  { "action": "press", "key": "a", "modifiers": ["ctrl"] },
+  { "action": "type", "text": "Read {{" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const doc = document.getElementById('preview-frame')?.contentDocument; return Boolean(doc?.querySelector('[cmdk-root]')) && doc?.activeElement?.getAttribute('aria-label') === 'Search dynamic values'; })()"
+  },
+  { "action": "click", "target": "[cmdk-item]" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const editor = document.getElementById('preview-frame')?.contentDocument?.querySelector('h2 .ProseMirror'); return Boolean(editor?.textContent?.includes('Read')) && Boolean(editor?.querySelector('[data-dynamic-token=\"post.title\"]')); })()"
+  },
+  { "action": "click", "target": "a", "text": "Read more" },
+  {
+    "action": "waitFor",
+    "expression": "document.querySelector('#text')?.value === 'Read more'"
+  },
+  {
+    "action": "click",
+    "target": "#text ~ [data-slot='input-group-addon'] button[title='Dynamic value']",
+    "frame": "top"
+  },
+  {
+    "action": "waitFor",
+    "expression": "document.querySelector('[cmdk-root]')?.innerText?.includes('Title') && document.querySelector('[cmdk-root]')?.innerText?.includes('Probe post')"
+  },
+  { "action": "click", "target": "[cmdk-item]", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const input = document.querySelector('#text'); return input?.value === 'Read more{{ post.title }}' && input.closest('[data-slot=input-group]')?.parentElement?.innerText.includes('Read moreProbe post'); })()"
+  },
+  {
+    "action": "click",
+    "target": "#button-link-url ~ [data-slot='input-group-addon'] button[title='Dynamic value']",
+    "frame": "top"
+  },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const text = document.querySelector('[cmdk-root]')?.innerText ?? ''; return text.includes('Post URL') && text.includes('/blog/probe-post/') && text.includes('Site URL'); })()"
+  },
+  { "action": "click", "target": "[cmdk-item]", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const chip = document.querySelector('[data-dynamic-link]'); const canvas = document.getElementById('preview-frame')?.contentDocument; return chip?.getAttribute('data-dynamic-link') === 'post.url' && canvas?.querySelector('a')?.getAttribute('href') === '/blog/probe-post/'; })()"
+  },
+  { "action": "click", "target": "#probe-template-image" },
+  {
+    "action": "waitFor",
+    "expression": "Boolean(document.querySelector('[data-accordion-field=\"image\"]'))"
+  },
+  {
+    "action": "click",
+    "target": "[data-accordion-field='image']",
+    "frame": "top"
+  },
+  {
+    "action": "waitFor",
+    "expression": "Boolean(document.querySelector(\"button[aria-label='Use dynamic image source']\"))"
+  },
+  {
+    "action": "click",
+    "target": "button[aria-label='Use dynamic image source']",
+    "frame": "top"
+  },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const text = document.querySelector('[cmdk-root]')?.innerText ?? ''; return text.includes('Cover image') && text.includes('Logo'); })()"
+  },
+  {
+    "action": "click",
+    "target": "[cmdk-item]",
+    "frame": "top"
+  },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const text = document.body.innerText; return !document.querySelector('[cmdk-root]') && text.includes('Cover image') && text.includes('Change source'); })()"
+  },
+  { "action": "click", "target": "a", "text": "Read moreProbe post" },
+  {
+    "action": "waitFor",
+    "expression": "Boolean(document.querySelector('#text'))"
+  },
+  { "action": "click", "target": "#text", "frame": "top" },
+  { "action": "press", "key": "a", "modifiers": ["ctrl"] },
+  { "action": "type", "text": "Read {{" },
+  {
+    "action": "waitFor",
+    "expression": "Boolean(document.querySelector('[cmdk-root]')) && document.activeElement?.getAttribute('aria-label') === 'Search dynamic values'"
+  },
+  { "action": "click", "target": "[cmdk-item]", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "document.querySelector('#text')?.value === 'Read {{ post.title }}'"
+  },
+  { "action": "click", "target": "#text", "frame": "top" },
+  { "action": "press", "key": "a", "modifiers": ["ctrl"] },
+  { "action": "type", "text": "Hello {{ post.titl }}" },
+  { "action": "click", "target": "button", "text": "Save", "frame": "top" },
+  {
+    "action": "waitFor",
+    "expression": "(() => { const toasts = Array.from(document.querySelectorAll('[data-sonner-toast]')).map((toast) => toast.innerText); return toasts.some((text) => text.includes('Unrecognized token') && text.includes('{{ post.titl }}') && text.includes('literal')) && toasts.some((text) => text.includes('Template saved.')); })()"
+  },
+  {
+    "action": "evaluate",
+    "expression": "Array.from(document.querySelectorAll('[data-sonner-toast]')).map((toast) => toast.innerText)"
+  }
+]

@@ -1,9 +1,9 @@
+import { isDynamicLinkRef } from "@/shared/lib/dynamic-sources";
 import {
   getLinkText,
   isSmartLink,
   normalizeLinkProps,
-  type LegacyLinkProps,
-  type LinkProps,
+  type LinkValue,
 } from "@/puck/fields/link/types";
 import { isSafeRichTextHref } from "@/puck/fields/rich-text/link";
 import { getLayoutHtmlTag } from "@/puck/lib/html-tag";
@@ -14,8 +14,8 @@ function isRecord(value: unknown): value is UnknownRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function asLink(link: unknown): LinkProps | LegacyLinkProps | undefined {
-  return isRecord(link) ? (link as LinkProps | LegacyLinkProps) : undefined;
+function asLink(link: unknown): LinkValue | undefined {
+  return isRecord(link) ? (link as LinkValue) : undefined;
 }
 
 /**
@@ -27,7 +27,10 @@ function asLink(link: unknown): LinkProps | LegacyLinkProps | undefined {
  * an empty/malformed target is a missing link and renders nothing.
  */
 export function linkHasResolvableTarget(link: unknown): boolean {
-  const normalized = normalizeLinkProps(asLink(link));
+  const candidate = asLink(link);
+  if (isDynamicLinkRef(candidate)) return true;
+
+  const normalized = normalizeLinkProps(candidate);
 
   if (!normalized) return false;
 
@@ -62,7 +65,7 @@ function inlineSmartLinkRendersAnchor(link: unknown): boolean {
 
 function nestedLabel(
   label: unknown,
-  link: LinkProps | LegacyLinkProps | undefined,
+  link: LinkValue | undefined,
 ): string {
   if (typeof label === "string" && label.trim()) return label.trim();
   return typeof link?.label === "string" ? link.label.trim() : "";

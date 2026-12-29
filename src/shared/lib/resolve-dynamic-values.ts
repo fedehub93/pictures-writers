@@ -1,5 +1,6 @@
 import { isSmartLink } from "@/puck/fields/link/types";
 
+import { DYNAMIC_TOKEN_SOURCE } from "@/shared/lib/dynamic-token-grammar";
 import {
   isDynamicImageRef,
   isDynamicLinkRef,
@@ -36,7 +37,7 @@ import {
  */
 
 /** `{{ sourceKey }}`; keys are registry keys (letters, digits, `_`, `.`, `-`). */
-const TOKEN_PATTERN = /\{\{\s*([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*\}\}/g;
+const TOKEN_PATTERN = new RegExp(DYNAMIC_TOKEN_SOURCE, "g");
 
 /**
  * The prop name of the editor's inline Tiptap Content fields (ADR-0041):

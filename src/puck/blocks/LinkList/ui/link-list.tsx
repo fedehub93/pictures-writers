@@ -1,14 +1,13 @@
 import { InlineSmartLink } from "@/puck/fields/link/ui/inline-link";
 import {
   getLinkHref,
-  type LegacyLinkProps,
-  type LinkProps,
+  type LinkValue,
 } from "@/puck/fields/link/types";
 import { cn } from "@/shared/lib/utils";
 
 import type { LinkListBlockUiProps } from "../types";
 
-function hasContent(link: LinkProps | LegacyLinkProps): boolean {
+function hasContent(link: LinkValue): boolean {
   return Boolean(getLinkHref(link) || link.label?.trim());
 }
 
@@ -24,7 +23,7 @@ export const LinkListBlockUi = ({
 }: LinkListBlockUiProps) => {
   const visibleLinks = links
     .map((item) => item?.link)
-    .filter((link): link is LinkProps | LegacyLinkProps =>
+    .filter((link): link is LinkValue =>
       Boolean(link && hasContent(link)),
     );
 

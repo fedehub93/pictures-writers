@@ -1,3 +1,8 @@
+import {
+  isDynamicLinkRef,
+  type DynamicLinkRef,
+} from "@/shared/lib/dynamic-sources";
+
 /**
  * Link targets understood by the Button block and the other Puck blocks that
  * reference CMS entities (LinkList, NavbarBlock).
@@ -46,12 +51,15 @@ export type SmartLink =
 export type LinkProps = SmartLink & { label?: string };
 
 /**
- * One row of an editable list of links (LinkList, Copyright).
- *
- * The link is nested so an array field can hold a single SmartLink editor per
- * row; the server-side resolver walks into it like any other value.
+ * A link field's whole value: an authored Smart link, a legacy resolved link,
+ * or exactly one dynamic URL source (`{ type: "dynamic", sourceKey }`). The
+ * resolver replaces the dynamic union before the public render and the template
+ * canvas; the label stays composable text.
  */
-export type LinkListItem = { link?: LinkProps | LegacyLinkProps };
+export type LinkValue = LinkProps | LegacyLinkProps | DynamicLinkRef;
+
+/** One row of an editable list of links (LinkList, Copyright). */
+export type LinkListItem = { link?: LinkValue };
 
 /**
  * Shape written by the old Link block before the SmartLink model existed.
@@ -101,9 +109,10 @@ export function isSmartLink(value: unknown): value is SmartLink {
  * Returns `undefined` when the value does not describe a link.
  */
 export function normalizeLinkProps(
-  link: LinkProps | LegacyLinkProps | null | undefined,
+  link: LinkValue | null | undefined,
 ): LinkProps | undefined {
   if (!link) return undefined;
+  if (isDynamicLinkRef(link)) return undefined;
   if (isSmartLink(link)) return link;
 
   if (typeof link.href === "string") {
@@ -126,9 +135,10 @@ export function normalizeLinkProps(
  * plain text.
  */
 export function getLinkHref(
-  link: LinkProps | LegacyLinkProps | undefined,
+  link: LinkValue | undefined,
 ): string | undefined {
   if (!link) return undefined;
+  if (isDynamicLinkRef(link)) return undefined;
   if (isSmartLink(link)) {
     if (link.type !== "external") return undefined;
 
@@ -147,15 +157,14 @@ export function getLinkHref(
  * this one fallback, so the text cannot change in one place and not the other.
  */
 export function getLinkText(
-  link: LinkProps | LegacyLinkProps | undefined,
+  link: LinkValue | undefined,
 ): string | undefined {
   return link?.label ?? getLinkHref(link);
 }
 
-export function getLinkOpenInNewTab(
-  link: LinkProps | LegacyLinkProps | undefined,
-): boolean {
+export function getLinkOpenInNewTab(link: LinkValue | undefined): boolean {
   if (!link) return false;
+  if (isDynamicLinkRef(link)) return link.openInNewTab === true;
   if (isSmartLink(link)) {
     return link.type === "external" && link.openInNewTab === true;
   }
@@ -164,7 +173,7 @@ export function getLinkOpenInNewTab(
 }
 
 export function getSmartLinkType(
-  link: LinkProps | LegacyLinkProps | undefined,
+  link: LinkValue | undefined,
 ): SmartLinkType {
   return link && isSmartLink(link) ? link.type : "external";
 }
@@ -234,9 +243,32 @@ export function withSmartLinkTarget(
   }
 }
 
-export function withLinkLabel(
-  link: LinkProps,
+/** Convert a link field value to the whole-value dynamic union. */
+export function withDynamicLink(
+  link: LinkProps | DynamicLinkRef,
+  sourceKey: string,
+): DynamicLinkRef {
+  return {
+    type: "dynamic",
+    sourceKey,
+    ...(link.label !== undefined ? { label: link.label } : {}),
+    ...(getLinkOpenInNewTab(link) ? { openInNewTab: true } : {}),
+  };
+}
+
+/** Go back from a dynamic union to an empty static external link, keeping the copy. */
+export function dynamicLinkToStaticLink(link: DynamicLinkRef): LinkProps {
+  return {
+    type: "external",
+    url: "",
+    ...(link.label !== undefined ? { label: link.label } : {}),
+    ...(link.openInNewTab ? { openInNewTab: true } : {}),
+  };
+}
+
+export function withLinkLabel<T extends LinkProps | DynamicLinkRef>(
+  link: T,
   label: string | undefined,
-): LinkProps {
-  return { ...link, label } as LinkProps;
+): T {
+  return { ...link, label } as T;
 }

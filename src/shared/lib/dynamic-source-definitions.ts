@@ -15,7 +15,14 @@ import {
  * The grouping the dynamic-value picker displays (ADR-0058/0059). Entity
  * sources carry their own context; settings are available on every page.
  */
-export type DynamicSourceGroup = "Post" | "Product" | "Category" | "Site";
+export const DYNAMIC_SOURCE_GROUPS = [
+  "Post",
+  "Product",
+  "Category",
+  "Site",
+] as const;
+
+export type DynamicSourceGroup = (typeof DYNAMIC_SOURCE_GROUPS)[number];
 
 /**
  * One Dynamic source the registry offers (ADR-0057/0059): its closed-grammar

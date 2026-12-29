@@ -87,6 +87,7 @@ export const BrandContentField: Field<BrandBlockContent | undefined> =
           />
           <TextInput
             name="customLogoUrl"
+            dynamic={false}
             value={value.customLogoUrl}
             placeholder="Use the site logo"
             onChange={(next) => update("customLogoUrl", next)}

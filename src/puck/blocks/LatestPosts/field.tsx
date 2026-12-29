@@ -73,6 +73,7 @@ function LatestPostsSection({
         />
         <TextInput
           name="limit"
+          dynamic={false}
           value={String(value.limit ?? LATEST_POSTS_DEFAULT_CONTENT.limit)}
           placeholder={String(LATEST_POSTS_DEFAULT_CONTENT.limit)}
           onChange={(next) => {

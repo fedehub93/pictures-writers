@@ -1,22 +1,14 @@
 import { ImageIcon } from "lucide-react";
 
+import { isDynamicImageRef } from "@/shared/lib/dynamic-sources";
+
 import { withAccordionField } from "@/puck/utils/with-accordion-field";
 
+import { DynamicImageField } from "./dynamic-field";
 import { ImageView } from "./ui/view/image-view";
-import type { LoadingType, ObjectFitType } from "./types";
+import type { ImageFieldValue, ImageProps } from "./types";
 
-export interface ImageProps {
-  src?: string;
-  alt?: string;
-  href?: string;
-  objectFit?: ObjectFitType;
-  loading?: LoadingType;
-  /** Snapshot of the chosen Media's intrinsic size; derived at pick time. */
-  width?: number;
-  height?: number;
-  /** Blur placeholder captured from the chosen Media's metadata. */
-  blurDataURL?: string;
-}
+export type { ImageFieldValue, ImageProps } from "./types";
 
 export const ImageField = withAccordionField(
   "Image",
@@ -25,9 +17,13 @@ export const ImageField = withAccordionField(
     onChange,
     value,
   }: {
-    onChange: (value: ImageProps) => void;
-    value?: ImageProps;
+    onChange: (value: ImageFieldValue) => void;
+    value?: ImageFieldValue;
   }) => {
+    if (isDynamicImageRef(value)) {
+      return <DynamicImageField value={value} onChange={onChange} />;
+    }
+
     const state = value ?? {};
 
     const update = (updates: Partial<ImageProps>) => {
@@ -56,6 +52,9 @@ export const ImageField = withAccordionField(
         renderValues={state}
         resetProp={resetProp}
         onUpdate={update}
+        onSelectDynamic={(sourceKey) =>
+          onChange({ kind: "dynamic", sourceKey })
+        }
       />
     );
   },

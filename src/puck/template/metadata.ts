@@ -5,6 +5,7 @@ import {
   type DynamicSources,
   type DynamicSourceValue,
 } from "@/shared/lib/dynamic-sources";
+import type { DynamicPickerMetadata } from "@/puck/fields/dynamic-values/metadata";
 
 import type { TiptapContent } from "@/types";
 
@@ -23,7 +24,7 @@ export type TemplateSample = {
  * also receives the same sources map the public pass resolves against, plus
  * the sample's identity for the builder UI.
  */
-export type TemplateMetadata = Metadata & {
+export type TemplateMetadata = DynamicPickerMetadata & {
   template?: {
     body?: TiptapContent | null;
     sources?: DynamicSources;

@@ -8,13 +8,9 @@ import {
   linkHasResolvableTarget,
 } from "@/puck/editor/nested-links";
 import { NestedLinkWarning } from "@/puck/editor/nested-link-warning";
-import { EMPTY_LINK } from "@/puck/fields/link/lib/links";
+import { toLinkValue } from "@/puck/fields/link/lib/links";
 import { LinkView } from "@/puck/fields/link/ui/view/link-view";
-import {
-  normalizeLinkProps,
-  type LegacyLinkProps,
-  type LinkProps,
-} from "@/puck/fields/link/types";
+import type { LinkValue } from "@/puck/fields/link/types";
 import { getLayoutHtmlTag } from "@/puck/lib/html-tag";
 
 import type { ContainerBlockProps } from "../types";
@@ -47,15 +43,12 @@ export const ContainerLinkEditor = () => {
     return null;
   }
 
-  const link =
-    normalizeLinkProps(
-      props?.link as LinkProps | LegacyLinkProps | null | undefined,
-    ) ?? EMPTY_LINK;
+  const link = toLinkValue(props?.link as LinkValue | null | undefined);
   const hasNestedLink =
     linkHasResolvableTarget(props?.link) &&
     hasDescendantAnchor(props?.items);
 
-  const updateLink = (next: LinkProps) => {
+  const updateLink = (next: LinkValue) => {
     const puck = getPuck();
     const item = puck.selectedItem;
     const id = item?.props?.id;

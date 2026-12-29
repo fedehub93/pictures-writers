@@ -1,8 +1,5 @@
 import type { IconProps } from "@/puck/fields/icon";
-import type {
-  LegacyLinkProps,
-  LinkProps,
-} from "@/puck/fields/link/types";
+import type { LinkValue } from "@/puck/fields/link/types";
 import type { BlockDragRef } from "@/puck/types";
 import type { AnimationValue } from "@/puck/utils/animation";
 import type { Responsive } from "@/puck/utils/responsive";
@@ -37,7 +34,7 @@ export const NAV_ITEM_TYPE_LABELS: Record<NavItemType, string> = {
  * for server-side resolution, or the `{ label, href }` shape written by the
  * resolver.
  */
-export type NavbarMenuLink = LinkProps | LegacyLinkProps;
+export type NavbarMenuLink = LinkValue;
 
 /**
  * Stored child of a `column` item.
@@ -48,7 +45,7 @@ export type NavbarMenuLink = LinkProps | LegacyLinkProps;
  */
 export type NavbarColumnChild = {
   label: string;
-  link: LinkProps;
+  link: LinkValue;
   description?: string;
   icon?: IconProps;
 };
@@ -77,7 +74,7 @@ export type ResolvedNavbarColumnChild = {
  * not be able to nest arbitrary blocks inside the navigation.
  */
 export type NavItem =
-  | { type: "link"; label: string; link: LinkProps }
+  | { type: "link"; label: string; link: LinkValue }
   | {
       type: "column";
       label: string;
@@ -89,12 +86,12 @@ export type NavItem =
       description?: string;
       imageUrl?: string;
       icon?: IconProps;
-      link: LinkProps;
+      link: LinkValue;
     }
   | {
       type: "cta";
       label: string;
-      link: LinkProps;
+      link: LinkValue;
       variant?: NavbarCtaVariant;
     };
 

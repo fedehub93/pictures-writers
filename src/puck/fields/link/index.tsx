@@ -3,14 +3,15 @@ import { LinkIcon } from "lucide-react";
 
 import { withAccordionField } from "@/puck/utils/with-accordion-field";
 
+import { toLinkValue } from "./lib/links";
 import { LinkView } from "./ui/view/link-view";
-import { normalizeLinkProps } from "./types";
-import type { LegacyLinkProps, LinkProps } from "./types";
+import type { LinkValue } from "./types";
 
 export type {
   LegacyLinkProps,
   LinkListItem,
   LinkProps,
+  LinkValue,
   SmartLink,
   SmartLinkType,
 } from "./types";
@@ -27,13 +28,10 @@ export const createLinkField = ({
       onChange,
       value,
     }: {
-      onChange: (value: LinkProps) => void;
-      value: LinkProps | LegacyLinkProps | null | undefined;
+      onChange: (value: LinkValue) => void;
+      value: LinkValue | null | undefined;
     }) => {
-      const state = normalizeLinkProps(value) ?? {
-        type: "external",
-        url: "",
-      };
+      const state: LinkValue = toLinkValue(value);
 
       return (
         <LinkView state={state} onUpdate={onChange} showLabel={showLabel} />

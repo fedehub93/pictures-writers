@@ -25,7 +25,11 @@ import { resolve } from "node:path";
 
 import { hashPassword } from "better-auth/crypto";
 
-import { ContentStatus, type SiteRegionKey } from "@/generated/prisma";
+import {
+  ContentStatus,
+  TemplatePageType,
+  type SiteRegionKey,
+} from "@/generated/prisma";
 import { createPostVersionSeo } from "@/modules/blog/posts/lib/post-seo";
 import { createPage } from "@/modules/pages/server/create-page";
 import { SITE_REGION_KEYS } from "@/modules/site-regions/constants";
@@ -149,6 +153,47 @@ const PROBE_PUCK_DATA: PrismaJson.PuckData = {
 const PROBE_POST_SLUG = "blog/probe-post";
 const PROBE_POST_TITLE = "Probe post";
 const PROBE_POST_TEXT = "Probe post body";
+
+/** A post-detail template the probe drives the dynamic-value picker through. */
+const PROBE_TEMPLATE_NAME = "Probe post template";
+const PROBE_TEMPLATE_PUCK_DATA: PrismaJson.PuckData = {
+  root: {},
+  content: [
+    {
+      type: "Heading",
+      props: {
+        id: "probe-template-heading",
+        text: "<p>Probe heading</p>",
+        level: "h2",
+      },
+    },
+    {
+      type: "Text",
+      props: {
+        id: "probe-template-text",
+        text: "<p>Probe paragraph</p>",
+      },
+    },
+    {
+      type: "Button",
+      props: {
+        id: "probe-template-button",
+        button: {
+          variant: "primary",
+          link: { type: "external", url: "https://example.com/", label: "Read more" },
+        },
+      },
+    },
+    {
+      type: "Image",
+      props: {
+        id: "probe-template-image",
+        styles: { base: { layout: { cssId: "probe-template-image" } } },
+      },
+    },
+  ],
+  zones: {},
+};
 
 /** The smallest TipTap document the renderer accepts, matching the test fixture shape. */
 const PROBE_POST_BODY: PrismaJson.TipTapBodyData = {
@@ -542,14 +587,68 @@ async function upsertProbeRegion(key: SiteRegionKey, userId: string) {
   return existing.id;
 }
 
-/** Keep `PROBE_PAGE_ROOT_ID` in step with the database, so the probe needs no Prisma import. */
-function writePageRootId(rootId: string) {
+/** Seed one post-detail template the builder probe can open against the probe post. */
+async function upsertProbeTemplate(userId: string) {
+  const existing = await db.templateRoot.findFirst({
+    where: { name: PROBE_TEMPLATE_NAME, pageType: TemplatePageType.POST_DETAIL },
+    include: { currentVersion: true },
+  });
+
+  if (!existing) {
+    const root = await db.templateRoot.create({
+      data: { pageType: TemplatePageType.POST_DETAIL, name: PROBE_TEMPLATE_NAME },
+    });
+    const version = await db.templateVersion.create({
+      data: {
+        rootId: root.id,
+        version: 1,
+        status: ContentStatus.DRAFT,
+        puckData: PROBE_TEMPLATE_PUCK_DATA,
+        userId,
+      },
+    });
+    await db.templateRoot.update({
+      where: { id: root.id },
+      data: { currentVersionId: version.id },
+    });
+    return root.id;
+  }
+
+  if (existing.currentVersion) {
+    await db.templateVersion.update({
+      where: { id: existing.currentVersion.id },
+      data: { puckData: PROBE_TEMPLATE_PUCK_DATA },
+    });
+    return existing.id;
+  }
+
+  const version = await db.templateVersion.create({
+    data: {
+      rootId: existing.id,
+      version: 1,
+      status: ContentStatus.DRAFT,
+      puckData: PROBE_TEMPLATE_PUCK_DATA,
+      userId,
+    },
+  });
+  await db.templateRoot.update({
+    where: { id: existing.id },
+    data: { currentVersionId: version.id },
+  });
+  return existing.id;
+}
+
+/** Keep the probe ids in step with the database, so the probe needs no Prisma import. */
+function writeAgentEnv(values: Record<string, string>) {
   const path = resolve(process.env.AGENT_ENV_FILE ?? ".env.agent");
-  const current = readFileSync(path, "utf8");
-  const line = `PROBE_PAGE_ROOT_ID=${rootId}`;
-  const next = /^PROBE_PAGE_ROOT_ID=.*$/m.test(current)
-    ? current.replace(/^PROBE_PAGE_ROOT_ID=.*$/m, line)
-    : `${current.trimEnd()}\n${line}\n`;
+  let next = readFileSync(path, "utf8");
+
+  for (const [key, value] of Object.entries(values)) {
+    const line = `${key}=${value}`;
+    next = new RegExp(`^${key}=.*$`, "m").test(next)
+      ? next.replace(new RegExp(`^${key}=.*$`, "m"), line)
+      : `${next.trimEnd()}\n${line}\n`;
+  }
 
   writeFileSync(path, next, "utf8");
 }
@@ -562,18 +661,24 @@ async function main() {
   const user = await upsertProbeUser();
   const rootId = await upsertProbePage(user.id);
   const postRootId = await upsertProbePost(user.id);
+  const templateRootId = await upsertProbeTemplate(user.id);
 
   for (const key of SITE_REGION_KEYS) {
     await upsertProbeRegion(key, user.id);
   }
 
-  writePageRootId(rootId);
+  writeAgentEnv({
+    PROBE_PAGE_ROOT_ID: rootId,
+    PROBE_TEMPLATE_ROOT_ID: templateRootId,
+  });
 
   console.log(`probe user: ${user.email}`);
   console.log(`probe page: /${PROBE_SLUG} (${rootId})`);
   console.log(`probe post: /${PROBE_POST_SLUG} (${postRootId})`);
+  console.log(`probe template: ${PROBE_TEMPLATE_NAME} (${templateRootId})`);
   console.log(`probe regions: ${SITE_REGION_KEYS.join(", ")} (${PROBE_REGION_MARKERS.HEADER} / ${PROBE_REGION_MARKERS.FOOTER})`);
   console.log("builder URL: /admin/pages/" + rootId + "/builder/");
+  console.log("template builder URL: /admin/page-templates/" + templateRootId);
 }
 
 main()

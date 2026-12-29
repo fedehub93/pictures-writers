@@ -98,6 +98,19 @@ editor fields, so the preview passes them through untouched rather than replacin
 tokens with resolved sample text. The sample pick is builder state in the `?sample=` URL parameter,
 never a field on the template.
 
+The dynamic-value picker reads its catalog from `metadata.dynamicValues.sources`: the template
+builder sends the page type's entity + settings definitions with their sample previews, while a
+normal Page sends the settings-only sources and the editor resolves them on the canvas with the
+same pure resolver. One popover
+(`src/puck/fields/dynamic-values/`) lists only the sources compatible with the field kind, grouped
+by context, searchable, each row previewing its sample value; the in-field `{}` button and typing
+`{{` both open it. Whole-value image and link fields store one dynamic union (`DynamicImageRef`,
+`DynamicLinkRef`) and show the chosen source as a chip/preview in the editor. Content fields stay
+plain text in Tiptap: the editor shell adds a view-only `DynamicTokenChip` ProseMirror decoration for
+the `{}` chip, so marks apply and neither the stored document nor the published page carries chip
+markup. Save warns non-blockingly about `{{ key }}` tokens outside the registry; the published
+render keeps the fail-safe literal.
+
 ## Style state preview
 
 Decoration and Typography Hover are authored under

@@ -157,6 +157,7 @@ export const LayoutView = ({
                 />
                 <TextInput
                   name="cssId"
+                  dynamic={false}
                   value={cssId}
                   onChange={(next) =>
                     onCssIdChange?.(normalizeCssId(next) ?? "")

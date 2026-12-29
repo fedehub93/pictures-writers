@@ -5,8 +5,7 @@ import { resolveIconStrokeWidth } from "@/puck/fields/icon/constants";
 import type { BlockDragRef } from "@/puck/types";
 import {
   getLinkText,
-  type LegacyLinkProps,
-  type LinkProps,
+  type LinkValue,
 } from "@/puck/fields/link/types";
 import { InlineSmartLink } from "@/puck/fields/link/ui/inline-link";
 import { cn } from "@/shared/lib/utils";
@@ -40,7 +39,7 @@ export const ButtonBlockUi = ({
   /** Editor-only: Puck's selection ref, attached to the block root. */
   dragRef?: BlockDragRef;
 }) => {
-  const link: LinkProps | LegacyLinkProps | undefined = button?.link;
+  const link: LinkValue | undefined = button?.link;
   const iconName = button?.icon?.name;
   const iconStrokeWidth = resolveIconStrokeWidth(button?.icon?.strokeWidth);
   const hasIcon = Boolean(iconName);

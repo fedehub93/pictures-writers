@@ -4,11 +4,13 @@ import { getSettings } from "@/data/settings";
 import { requirePermission } from "@/shared/lib/auth-utils";
 import { PERMISSIONS } from "@/shared/lib/permissions";
 import { buildMergedDynamicSources } from "@/shared/lib/dynamic-settings-sources";
+import { buildDynamicPickerSources } from "@/shared/lib/dynamic-picker";
 
 import type { SiteRegionMetadata } from "@/puck/metadata";
 import type { TemplateMetadata } from "@/puck/template/metadata";
 
 import { parseTemplateSampleId } from "@/modules/templates/lib/template-sample-url";
+import { getDynamicSourceDefinitionsForPageType } from "@/modules/templates/registry";
 import { getTemplateEditorRecord } from "@/modules/templates/server/queries";
 import { loadTemplateSample } from "@/modules/templates/server/template-sample";
 import { TemplateEditorView } from "@/modules/templates/ui/views/template-editor-view";
@@ -39,6 +41,13 @@ const TemplateEditorPage = async ({
     parseTemplateSampleId(query.sample),
   );
   const sources = buildMergedDynamicSources(settings, sample.entitySources);
+  const definitions = getDynamicSourceDefinitionsForPageType(
+    template.pageType,
+    {
+      productType: sample.productType ?? undefined,
+      socials: settings.socials,
+    },
+  );
 
   const metadata: SiteRegionMetadata & TemplateMetadata = {
     siteName: settings.siteName ?? undefined,
@@ -47,6 +56,9 @@ const TemplateEditorPage = async ({
       body: sample.body,
       sources,
       sample: sample.selected,
+    },
+    dynamicValues: {
+      sources: buildDynamicPickerSources(definitions, sources),
     },
   };
 

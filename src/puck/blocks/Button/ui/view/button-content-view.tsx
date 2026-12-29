@@ -19,12 +19,8 @@ import type {
   ButtonIconPosition,
   ButtonVariant,
 } from "@/puck/blocks/Button/types";
-import { EMPTY_LINK } from "@/puck/fields/link/lib/links";
-import {
-  normalizeLinkProps,
-  withLinkLabel,
-  type LinkProps,
-} from "@/puck/fields/link/types";
+import { toLinkValue } from "@/puck/fields/link/lib/links";
+import { withLinkLabel, type LinkValue } from "@/puck/fields/link/types";
 import type { ContentFieldRenderProps } from "@/puck/utils/with-content-field";
 
 const DEFAULT_LABEL = BUTTON_DEFAULT_PROPS.button?.link?.label;
@@ -57,10 +53,10 @@ export const ButtonContentView = ({
   update,
   reset,
 }: ContentFieldRenderProps<ButtonContentProps>) => {
-  const link = normalizeLinkProps(value.link) ?? EMPTY_LINK;
+  const link = toLinkValue(value.link);
   const text = link.label ?? "";
 
-  const setLink = (next: LinkProps) => update("link", next);
+  const setLink = (next: LinkValue) => update("link", next);
 
   return (
     <div className="grid grid-cols-1 gap-y-4 p-1">

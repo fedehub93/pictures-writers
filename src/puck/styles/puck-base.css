@@ -365,6 +365,22 @@
   }
 }
 
+/* --- 2d. DYNAMIC TOKEN CHIPS (editor view-only decoration) ---
+   `{{ sourceKey }}` stays plain text in the stored Tiptap document; the chip is
+   a ProseMirror inline decoration class emitted only by the live editor view.
+   It deliberately inherits colour and weight, so bold, link and highlight marks
+   apply to a token exactly as they apply to its surrounding text. */
+.puck-rich-text .puck-dynamic-token {
+  padding: 0 0.25em;
+  border: 1px solid hsl(var(--primary) / 0.25);
+  border-radius: calc(var(--radius) - 2px);
+  background-color: hsl(var(--primary) / 0.1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  white-space: nowrap;
+}
+
 /* --- 3. NAVIGATION ---
    Dedicated variables for the NavbarBlock. They are kept apart from `--fs-*`
    and `--rgap-*` because `.puck-typo` / `.puck-layout` reset those on their own

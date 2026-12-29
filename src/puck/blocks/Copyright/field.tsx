@@ -4,12 +4,11 @@ import "client-only";
 import type { Field } from "@puckeditor/core";
 import { CopyrightIcon } from "lucide-react";
 
-import { PANEL_CONTROL } from "@/puck/components/panel-control";
 import { PropHeader } from "@/puck/components/prop-header";
 import { SwitchInput } from "@/puck/components/switch-input";
+import { DynamicTextarea } from "@/puck/fields/dynamic-values/dynamic-text-input";
 import { LinksSection } from "@/puck/fields/link/ui/links-section";
 import { withContentField } from "@/puck/utils/with-content-field";
-import { Textarea } from "@/shared/ui/textarea";
 
 import { COPYRIGHT_DEFAULT_CONTENT } from "./defaults";
 import type { CopyrightBlockContent } from "./types";
@@ -55,12 +54,11 @@ export const CopyrightContentField: Field<CopyrightBlockContent | undefined> =
             }
             onReset={() => reset("extraText")}
           />
-          <Textarea
-            id="extraText"
+          <DynamicTextarea
+            name="extraText"
             value={value.extraText ?? ""}
-            onChange={(event) => update("extraText", event.target.value)}
+            onChange={(next) => update("extraText", next)}
             rows={2}
-            className={PANEL_CONTROL.textArea}
             placeholder="All rights reserved."
           />
         </div>
