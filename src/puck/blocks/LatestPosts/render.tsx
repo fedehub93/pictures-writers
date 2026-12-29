@@ -30,6 +30,11 @@ import { LatestPostsUi } from "./ui/latest-posts";
 export type LatestPostsRenderProps = LatestPostsBlockProps & {
   /** The candidate collection; the render applies the filter and the limit. */
   items: LatestPost[];
+  /**
+   * Archive pages drive the listing with their own category, ignoring the
+   * authored filter.
+   */
+  categorySlugOverride?: string | null;
   /** Editor-only: the canvas marks an empty collection instead of vanishing. */
   editing?: boolean;
   /** Puck's render context, present on both the canvas and the public page. */
@@ -46,8 +51,10 @@ export type LatestPostsRenderProps = LatestPostsBlockProps & {
 export function selectLatestPosts(
   items: LatestPost[],
   content: LatestPostsContent | undefined,
+  categorySlugOverride?: string | null,
 ): LatestPost[] {
-  const categorySlug = content?.categorySlug?.trim();
+  const categorySlug =
+    categorySlugOverride?.trim() || content?.categorySlug?.trim();
 
   const filtered = categorySlug
     ? items.filter((post) =>
@@ -68,6 +75,7 @@ export function selectLatestPosts(
 export const renderLatestPostsBlock = ({
   content,
   items,
+  categorySlugOverride,
   editing,
   puck,
   styles,
@@ -75,7 +83,7 @@ export const renderLatestPostsBlock = ({
 }: LatestPostsRenderProps): ReactNode => {
   const { layout, size, spacing, typography, decoration } =
     resolveStyleGroups(styles);
-  const posts = selectLatestPosts(items, content);
+  const posts = selectLatestPosts(items, content, categorySlugOverride);
   const show = {
     image: content?.showImage ?? LATEST_POSTS_DEFAULT_CONTENT.showImage,
     date: content?.showDate ?? LATEST_POSTS_DEFAULT_CONTENT.showDate,

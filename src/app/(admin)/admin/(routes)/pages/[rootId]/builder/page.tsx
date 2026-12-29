@@ -16,7 +16,13 @@ import {
 } from "@/modules/blog/posts/server/queries";
 import { getPublishedReviews } from "@/modules/reviews/server/queries";
 import { REVIEWS_MAX_LIMIT } from "@/modules/reviews/lib/published-reviews";
+import { getProductCategoryOptions } from "@/modules/shop/product-categories/server/queries";
+import {
+  getLatestPublishedProducts,
+  PRODUCTS_PREVIEW_LIMIT,
+} from "@/modules/shop/products/server/queries";
 import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
+import { PRODUCTS_COLLECTION } from "@/puck/blocks/Products/defaults";
 import { REVIEWS_COLLECTION } from "@/puck/blocks/Reviews/defaults";
 
 import {
@@ -41,14 +47,23 @@ const PageIdPage = async ({
   // Dynamic collection blocks preview a server snapshot of the same public
   // query. It is read here, once, when the builder opens: the canvas never
   // fetches collection data from the browser.
-  const [siteLayout, settings, latestPosts, categories, reviews] =
-    await Promise.all([
-      getSiteLayoutPreview({ userId: session.id }),
-      getSettings(),
-      getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
-      getCategoryOptions(),
-      getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
-    ]);
+  const [
+    siteLayout,
+    settings,
+    latestPosts,
+    latestProducts,
+    categories,
+    productCategories,
+    reviews,
+  ] = await Promise.all([
+    getSiteLayoutPreview({ userId: session.id }),
+    getSettings(),
+    getLatestPublishedPosts({ limit: LATEST_POSTS_PREVIEW_LIMIT }),
+    getLatestPublishedProducts({ limit: PRODUCTS_PREVIEW_LIMIT }),
+    getCategoryOptions(),
+    getProductCategoryOptions(),
+    getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
+  ]);
 
   const dynamicValues = buildSettingsDynamicPickerMetadata(settings);
 
@@ -67,6 +82,10 @@ const PageIdPage = async ({
                 [LATEST_POSTS_COLLECTION]: {
                   items: latestPosts,
                   options: { categories },
+                },
+                [PRODUCTS_COLLECTION]: {
+                  items: latestProducts,
+                  options: { categories: productCategories },
                 },
                 [REVIEWS_COLLECTION]: {
                   items: reviews,

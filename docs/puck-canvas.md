@@ -65,8 +65,8 @@ contract from `getInertAnchorProps`.
 
 A Container whose HTML tag is `a` with a link target (external URL or entity Smart link) and a
 descendant that renders its own anchor (Button with a link, Image with an href, Link list,
-Copyright, Navbar entries, LatestPosts collection cards, an anchored nested Container, or a safe
-rich-text inline link in Heading/Text) shows a non-blocking warning in its properties panel: a
+Copyright, Navbar entries, LatestPosts/Products collection cards, an anchored nested Container, or a
+safe rich-text inline link in Heading/Text) shows a non-blocking warning in its properties panel: a
 link inside a linked Container is a nested link. The warning is rendered by the Container's
 editor-only inline link section inside the Layout group, directly under the Smart link fields, and
 adds nothing to the block render. It does not block editing, saving or publishing, and the
@@ -87,7 +87,12 @@ so at rest a text block's markup is the page's.
 The Post body block reads the entity's TipTap document from the template render's Puck metadata.
 Both paths use the same document renderer; the server-only embedded product card is injected by the
 public server entry, while the canvas draws an inert placeholder for that node so no database query
-enters the editor bundle.
+enters the editor bundle. The Product gallery block reads the product's gallery from the same
+metadata snapshot in editorial `sort` order, and renders nothing publicly when the product has no
+gallery. On an archive template the collection blocks (`LatestPosts`, `Products`) read the page's
+category context from the metadata and list that category's entities instead of their authored
+filter; the builder passes the sample category's filtered collections snapshot through the same
+metadata, and the category field is replaced by the context note in the panel.
 
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus

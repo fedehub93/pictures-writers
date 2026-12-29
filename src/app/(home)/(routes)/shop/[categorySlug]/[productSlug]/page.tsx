@@ -54,6 +54,7 @@ const Page = async (props: PageProps<"/shop/[categorySlug]/[productSlug]">) => {
       template,
       entitySources: buildProductDetailSources(product),
       body: product.tiptapDescription,
+      gallery: product.gallery,
     });
   }
 

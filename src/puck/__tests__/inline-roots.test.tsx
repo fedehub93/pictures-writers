@@ -173,6 +173,12 @@ const INLINE_CASES: InlineCase[] = [
   },
   {
     // Same empty-state contract as LatestPosts.
+    name: "Products",
+    props: {},
+    rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
+  },
+  {
+    // Same empty-state contract as LatestPosts.
     name: "Reviews",
     props: {},
     rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
@@ -190,6 +196,12 @@ const INLINE_CASES: InlineCase[] = [
         },
       },
     },
+    rootClasses: ["puck-dim", "puck-typo"],
+  },
+  {
+    // Empty-gallery contract mirrors PostBody: the canvas keeps a marker root.
+    name: "ProductGallery",
+    props: {},
     rootClasses: ["puck-dim", "puck-typo"],
   },
   {

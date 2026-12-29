@@ -52,6 +52,11 @@ const ShopCategoryPage = async (props: PageProps<"/shop/[categorySlug]">) => {
       return await renderTemplatePage({
         template,
         entitySources: buildProductCategoryArchiveSources(category),
+        category: {
+          kind: "product",
+          slug: category.slug,
+          title: category.title,
+        },
       });
     }
   }

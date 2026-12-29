@@ -4,37 +4,31 @@ import Image from "next/image";
 import { Button } from "@/shared/ui/button";
 
 import { cn } from "@/shared/lib/utils";
-import { getLessonRange, getPurchasedWebinar } from "@/data/webinars";
 import { formatDate, formatPrice } from "@/lib/format";
+import { getLessonRange } from "@/modules/shop/products/lib/lesson-range";
 import { WebinarLesson } from "@/modules/shop/products/types";
 
 interface WebinarCardProps {
-  rootId: string;
   title: string;
   categorySlug: string;
   slug: string;
   imageCover: { url: string; altText: string | null } | null;
-  seats: number;
   price: number;
   discountedPrice: number | null;
   lessons: WebinarLesson[];
   isOpen: boolean;
 }
 
-export const WebinarCard = async ({
-  rootId,
+export const WebinarCard = ({
   title,
   categorySlug,
   slug,
   imageCover,
-  seats,
   price,
   discountedPrice,
   lessons,
   isOpen,
 }: WebinarCardProps) => {
-  const purchasedWebinar = await getPurchasedWebinar(rootId!);
-  // const availableSeats = seats - purchasedWebinar;
   const href = `/shop/${categorySlug}/${slug}` as const;
 
   const { start, end } = getLessonRange(lessons);

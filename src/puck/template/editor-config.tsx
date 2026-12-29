@@ -6,9 +6,10 @@ import { pickComponentConfigs } from "../region/palettes";
 import { withTemplateDynamicPreview } from "./preview";
 
 /**
- * Blocks a Page template composes from: the page palette minus the dynamic
- * collection blocks (`LatestPosts`, `Reviews`), which receive the entity's
- * category context with a later ticket. Every compatible field gains the
+ * Blocks a Page template composes from: the page palette plus the
+ * entity-driven blocks (`PostBody`, `ProductGallery`) and the collection
+ * blocks (`LatestPosts`, `Products`, `Reviews`), which read the page's
+ * category context on archive templates. Every compatible field gains the
  * dynamic-value picker from the picker catalog the builder passes through Puck
  * metadata, and each block previews its props against the sample entity.
  */
@@ -22,6 +23,10 @@ const TEMPLATE_COMPONENT_NAMES = [
   "Text",
   "Button",
   "PostBody",
+  "ProductGallery",
+  "LatestPosts",
+  "Products",
+  "Reviews",
 ] as const;
 
 const templateComponents = pickComponentConfigs(
@@ -65,7 +70,13 @@ export const templateEditorConfig: Config = {
     },
     dynamic: {
       title: "Dynamic",
-      components: ["PostBody"],
+      components: [
+        "PostBody",
+        "ProductGallery",
+        "LatestPosts",
+        "Products",
+        "Reviews",
+      ],
     },
   },
   components: previewComponents,

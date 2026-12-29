@@ -7,13 +7,16 @@ import { resolveSmartLinksInPuckData } from "@/modules/site-regions/server/resol
 
 import type { SavedComponents } from "@/puck/config";
 import { PuckRender } from "@/puck/render-config";
-import type { TemplateMetadata } from "@/puck/template/metadata";
+import type {
+  TemplateCategoryContext,
+  TemplateMetadata,
+} from "@/puck/template/metadata";
 import { hydratePuckForms } from "@/puck/utils/hydrate-puck-forms";
 
 import type { DynamicSources } from "@/shared/lib/dynamic-sources";
 import { resolveDynamicValuesWithSettings } from "@/shared/lib/resolve-dynamic-values-with-settings";
 
-import type { TiptapContent } from "@/types";
+import type { Gallery, TiptapContent } from "@/types";
 
 import type { ResolvedTemplate } from "./resolve-template";
 
@@ -32,10 +35,14 @@ export async function renderTemplatePage({
   template,
   entitySources,
   body,
+  gallery,
+  category,
 }: {
   template: ResolvedTemplate;
   entitySources: DynamicSources;
   body?: TiptapContent | null;
+  gallery?: Gallery[] | null;
+  category?: TemplateCategoryContext | null;
 }): Promise<ReactElement> {
   const stored = (template.puckData ?? EMPTY_DOCUMENT) as Data<SavedComponents>;
   const hydrated = await hydratePuckForms(stored);
@@ -44,7 +51,13 @@ export async function renderTemplatePage({
     withLinks,
     entitySources,
   );
-  const metadata: TemplateMetadata = { template: { body: body ?? null } };
+  const metadata: TemplateMetadata = {
+    template: {
+      body: body ?? null,
+      gallery: gallery ?? [],
+      category: category ?? null,
+    },
+  };
 
   return <PuckRender initialData={resolved} metadata={metadata} />;
 }

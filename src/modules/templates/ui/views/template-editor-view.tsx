@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { useSidebar } from "@/shared/ui/sidebar";
 
 import { PuckEditor } from "@/puck/editor-shell";
-import type { SiteRegionMetadata } from "@/puck/metadata";
+import type { TemplateCanvasMetadata } from "@/puck/template/metadata";
 import { templateEditorConfig } from "@/puck/template/editor-config";
 
 import { EMPTY_PUCK_DATA, PAGE_TYPE_LABELS } from "../../constants";
@@ -29,7 +29,7 @@ export const TemplateEditorView = ({
    * through `puck.metadata`. Read on the server so no block has to fetch them
    * from the browser.
    */
-  metadata: SiteRegionMetadata;
+  metadata: TemplateCanvasMetadata;
   sampleOptions: readonly TemplateSampleOption[];
   selectedSampleId: string | null;
 }) => {

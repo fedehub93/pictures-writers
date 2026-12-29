@@ -8,6 +8,7 @@ import { spacingGroupField } from "@/puck/fields/spacing";
 import { createStylesField } from "@/puck/fields/styles";
 import { typographyGroupField } from "@/puck/fields/typography";
 import { readCollectionPreview } from "@/puck/collection-preview";
+import { readTemplateCategoryContext } from "@/puck/template/metadata";
 
 import { LATEST_POSTS_DEFAULT_PROPS } from "../defaults";
 import { LATEST_POSTS_COLLECTION } from "./defaults";
@@ -42,6 +43,10 @@ const LatestPostsEditorRender: PuckComponent<LatestPostsBlockProps> = ({
     LatestPost,
     LatestPostsPreviewOptions
   >(puck.metadata, LATEST_POSTS_COLLECTION);
+  const category = readTemplateCategoryContext(puck.metadata);
+  const isOtherArchive = category !== null && category.kind !== "post";
+  const categorySlugOverride =
+    category?.kind === "post" ? category.slug : null;
 
   // The fragment keeps this component's return type an element even when the
   // render decides the collection has no cards; it adds no markup.
@@ -49,7 +54,8 @@ const LatestPostsEditorRender: PuckComponent<LatestPostsBlockProps> = ({
     <>
       {renderLatestPostsBlock({
         ...props,
-        items: preview.items,
+        items: isOtherArchive ? [] : preview.items,
+        categorySlugOverride,
         editing: puck.isEditing,
         puck,
       })}

@@ -16,6 +16,7 @@ const created = {
   productRoots: [] as string[],
   productCategories: [] as string[],
   categories: [] as string[],
+  media: [] as string[],
 };
 
 function unique(prefix: string) {
@@ -134,7 +135,7 @@ async function createProduct({
     },
   });
 
-  return { id: root.id, slug: root.slug };
+  return { id: root.id, slug: root.slug, versionId: version.id };
 }
 
 async function createProductCategory(title: string, createdAt: Date) {
@@ -150,6 +151,7 @@ beforeEach(() => {
   created.productRoots.length = 0;
   created.productCategories.length = 0;
   created.categories.length = 0;
+  created.media.length = 0;
 });
 
 afterEach(async () => {
@@ -168,6 +170,9 @@ afterEach(async () => {
   }
   if (created.categories.length > 0) {
     await db.category.deleteMany({ where: { id: { in: created.categories } } });
+  }
+  if (created.media.length > 0) {
+    await db.media.deleteMany({ where: { id: { in: created.media } } });
   }
 });
 
@@ -311,5 +316,72 @@ describe("loadTemplateSample", () => {
       older.id,
     );
     expect(picked.selected).toEqual({ id: older.id, title: "Older shop" });
+  });
+
+  it("returns a category context for archive samples", async () => {
+    const category = await db.category.create({
+      data: {
+        title: "Sample archive category",
+        slug: unique("cat"),
+        createdAt: new Date("2025-07-01T00:00:00Z"),
+      },
+    });
+    created.categories.push(category.id);
+
+    const sample = await loadTemplateSample("POST_CATEGORY_ARCHIVE");
+
+    expect(sample.category).toEqual({
+      kind: "post",
+      slug: category.slug,
+      title: category.title,
+    });
+    expect(sample.gallery).toEqual([]);
+  });
+
+  it("returns the sample product's gallery in editorial order", async () => {
+    const category = await createProductCategory("Gallery shop", new Date());
+    const product = await createProduct({
+      title: "Gallery sample product",
+      firstPublishedAt: new Date("2025-06-01T00:00:00Z"),
+      categoryId: category.id,
+    });
+
+    const createMedia = async (altText: string) => {
+      const id = randomUUID();
+      const media = await db.media.create({
+        data: {
+          id,
+          name: `media-${unique("name")}`,
+          altText,
+          storedFile: {
+            create: {
+              key: `default/${id}/1/original`,
+              driver: "local",
+              contentType: "image/jpeg",
+              size: 10,
+            },
+          },
+        },
+      });
+      created.media.push(media.id);
+      return media;
+    };
+    const first = await createMedia("Sample gallery first");
+    const second = await createMedia("Sample gallery second");
+    await db.productGallery.createMany({
+      data: [
+        { productId: product.versionId, mediaId: second.id, sort: 2 },
+        { productId: product.versionId, mediaId: first.id, sort: 1 },
+      ],
+    });
+
+    const sample = await loadTemplateSample("PRODUCT_DETAIL");
+
+    expect(sample.category).toBeNull();
+    expect(sample.gallery.map((entry) => entry.media.altText)).toEqual([
+      "Sample gallery first",
+      "Sample gallery second",
+    ]);
+    expect(sample.gallery.map((entry) => entry.sort)).toEqual([1, 2]);
   });
 });

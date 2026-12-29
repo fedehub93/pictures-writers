@@ -88,8 +88,9 @@ describe("renderConfigForRegion", () => {
 
   it("registers the dynamic collection blocks on pages only", () => {
     expect(Object.keys(pageRenderConfig.components)).toContain("LatestPosts");
+    expect(Object.keys(pageRenderConfig.components)).toContain("Products");
     expect(Object.keys(pageRenderConfig.components)).toContain("Reviews");
-    for (const name of ["LatestPosts", "Reviews"]) {
+    for (const name of ["LatestPosts", "Products", "Reviews"]) {
       expect(
         Object.keys(renderConfigForRegion("HEADER").components),
       ).not.toContain(name);
