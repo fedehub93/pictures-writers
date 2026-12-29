@@ -1,7 +1,7 @@
 # Schema JSON-LD — Pictures Writers
 
 **Document version:** v1
-**Last updated:** 2026-09-23
+**Last updated:** 2026-12-29
 **Status:** Fase 6 della roadmap SEO
 
 ---
@@ -18,6 +18,8 @@ Tutti i componenti vivono in `src/app/(home)/_components/seo/json-ld/` e usano `
 | Blog `/blog/<page>`/categoria/tag | ItemList | `item-list.tsx` |
 | Pagine prodotto shop | Product + BreadcrumbList + FAQPage | `product.tsx` |
 | Prodotto `WEBINAR` | Course + Event (per lezione) | `course.tsx` + `event.tsx` |
+
+> **Page template:** con un template assegnato a post detail, prodotto o archivio categoria, gli stessi schema restano garantiti: sono emessi a livello di route dall'entità e dalle settings, indipendentemente dal documento Puck del template (stesso payload del fallback hard-coded). Resta aperto il `BreadcrumbList` mancante sul `BlogPosting`.
 
 ---
 
