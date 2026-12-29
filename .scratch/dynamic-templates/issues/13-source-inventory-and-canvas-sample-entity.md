@@ -6,10 +6,25 @@ Parent: the [spec](../spec.md) (source: the "Assemble the final spec" wayfinder 
 
 **Blocked by:** 12 (Hydrate pass, dispatcher and Post body block).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every source in the spec's tables resolves both on a rendered page and in the canvas, with the registry's formatting (localized date, formatted price)
-- [ ] Image and link sources resolve to validated URLs; a source resolving to nothing renders empty text, a missing whole-value falls to the consuming block's empty state
-- [ ] The sample pick is carried in the URL and never persisted; the default sample is the most recently published entity of the page type
-- [ ] Category, tag and author edits revalidate the route patterns and listing surfaces (tests)
-- [ ] Lint, typecheck and the test suite are green
+- [x] Every source in the spec's tables resolves both on a rendered page and in the canvas, with the registry's formatting (localized date, formatted price)
+- [x] Image and link sources resolve to validated URLs; a source resolving to nothing renders empty text, a missing whole-value falls to the consuming block's empty state
+- [x] The sample pick is carried in the URL and never persisted; the default sample is the most recently published entity of the page type
+- [x] Category, tag and author edits revalidate the route patterns and listing surfaces (tests)
+- [x] Lint, typecheck and the test suite are green
+
+## Comments
+
+**2026-12-29 — landed in `63fcff46`** (`feat(templates): ship the source inventory and canvas sample preview`, branch `master`, amended before the ticket commit).
+
+What landed, per the ticket's scope:
+
+- **Source inventory in the registry** (`src/modules/templates/registry.ts` + `src/shared/lib/dynamic-source-definitions.ts`, `dynamic-settings-sources.ts`): post detail, product detail, both category archives and the settings vocabulary per the spec tables, each source declaring its label, context group, compatibility category, registry formatter and HTML escaper. Product `metadata.*` sources are registered per product type (EBOOK/WEBINAR/SERVICE/AFFILIATE) and only resolve when the stored metadata matches the product's own type. Settings definitions live in shared code because the pages module consumes the settings-only pass too; the shared `dynamic-formatters` moved out of the templates module with them.
+- **Validated values and formatting** (`src/modules/templates/lib/template-sources.ts`): every sources-map entry is built through its registry definition, so localized dates, formatted prices, the free label, author/category/tag lists and per-type metadata formatting come from the registry, and URL/image sources pass through the shared safe-href / safe-image validation. Missing or unsafe values become `null`/empty text; whole-value missing sources resolve to the consuming block's own empty state.
+- **Canvas sample preview** (`template-sample.ts`, the template builder page, `src/puck/template/preview.tsx`, `metadata.ts`): the builder reads the sample entity server-side once, builds the same merged entity + settings map the public pass uses, and passes `{ body, sources, sample }` through Puck metadata. The template editor blocks resolve their serializable props (tokens and image/link unions) with the same pure resolver; Puck's transformed inline rich-text/slot props pass through untouched so live editing fields never get sample text written over the raw tokens. Default sample = most recently published post/product (or most recent category for archives), the URL pick is `?sample=<id>` (parsed/built by `template-sample-url.ts`, never written to the template), and `TemplateSampleSelect` updates the URL with `router.replace`.
+- **Revalidation**: new `category`, `tag` and `author` scopes in `revalidate-content.ts` revalidate the blog archive route pattern, the shop category/product route patterns for categories, the `/blog` and `/shop` listing surfaces, home and every public Page route. Category, tag and product-category create/update/updateSeo/remove calls and user profile updates (tRPC and legacy PATCH) now call them.
+
+**Code review (two-axis, standards + spec).** Standards findings closed before the amend: added a direct test comparing the canvas-resolved props with the public hydrate pass for the same block; removed duplicated archive-loader/type/revalidation shapes; refined the settings definitions helper to take the social list directly; updated `docs/puck-canvas.md`. Spec findings closed: added the missing shop route patterns to the category scope; added route-level hostile-input test (markup entity title, unsafe settings URL/logo, unknown token, dynamic link/image) proving nothing reaches the page raw or with a `javascript:` URL; added URL-state tests (pure href/parse helpers and a builder-page test proving `?sample` reaches the metadata sources and leaves the template version untouched). Judgement calls: category scope is shared by blog and product categories (the spec fixes three new scopes, so it revalidates both families of patterns); `category` updateSeo/remove and every user profile update revalidate too (coarse but idempotent and closes the same staleness gap); service/affiliate metadata sources are registered alongside ebook/webinar because the product model carries all four types; `getPublishedPostBySlug` now orders post categories by editorial sort so the public and sample passes agree. The canvas content-field token chips/resolved-preview presentation remains the picker ticket's editor work; the canvas wrapper deliberately leaves the live richtext field untouched.
+
+**Verification output.** Full suite `npm run test:run` → 386 files, 3704 tests, 0 failures; `npm run lint` (quiet) exit 0; `npm run typecheck` exit 0; `npm run check:doc-citations` → 113 docs, 0 broken citations; `npm run build:agent` → compiled successfully with migrations up to date. The pre-existing untracked `.scratch/security/` directory was left untouched.
