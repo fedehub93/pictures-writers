@@ -1,3 +1,36 @@
+import {
+  formatLocalizedDate,
+  formatPriceValue,
+} from "@/modules/templates/lib/dynamic-formatters";
+import type {
+  DynamicSourceCategory,
+  DynamicSourceEscaper,
+} from "@/modules/templates/lib/dynamic-sources";
+
+/**
+ * One Dynamic source a page type or the shared settings block offers
+ * (ADR-0057/0059): its closed-grammar key, the compatibility category that
+ * decides which fields the picker offers it in, the formatter fixed in the
+ * registry, and the escaper used when the value lands in Content-field HTML.
+ * The v1 source inventory attaches its entries to page types when its ticket
+ * lands.
+ */
+export type DynamicSourceDefinition<TValue = unknown> = {
+  key: string;
+  category: DynamicSourceCategory;
+  formatter: (value: TValue) => string | null;
+  escaper: DynamicSourceEscaper;
+};
+
+/**
+ * The formatters the registry fixes per source (ADR-0058): dates are
+ * localized, prices formatted, never left to the block consuming the value.
+ */
+export const DYNAMIC_SOURCE_FORMATTERS = {
+  localizedDate: formatLocalizedDate,
+  price: formatPriceValue,
+} as const;
+
 /**
  * Page types supported by the data model. Kept in sync with the
  * `TemplatePageType` Prisma enum, which requires a migration to extend; the
