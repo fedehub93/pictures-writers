@@ -2,14 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { formatDate, formatPrice } from "@/shared/lib/format";
 
-import { DYNAMIC_SOURCE_FORMATTERS } from "@/modules/templates/registry";
 import {
   dynamicImageSource,
   dynamicTextSource,
   dynamicUrlSource,
   type DynamicSources,
-} from "@/modules/templates/lib/dynamic-sources";
-import { resolveDynamicValuesInPuckData } from "@/modules/templates/lib/resolve-dynamic-values";
+} from "@/shared/lib/dynamic-sources";
+import { resolveDynamicValuesInPuckData } from "@/shared/lib/resolve-dynamic-values";
 
 const PUBLISHED_AT = new Date("2026-12-12T10:00:00Z");
 
@@ -18,7 +17,7 @@ const sources: DynamicSources = {
   "post.summary": dynamicTextSource("Tom & Jerry"),
   "post.authors": dynamicTextSource("Federico, Maya"),
   "post.publishedAt": dynamicTextSource(
-    DYNAMIC_SOURCE_FORMATTERS.localizedDate(PUBLISHED_AT),
+    formatDate({ date: PUBLISHED_AT }),
   ),
   "post.cover": dynamicImageSource({
     src: "/media/the-shining.jpg",
@@ -26,9 +25,7 @@ const sources: DynamicSources = {
   }),
   "post.url": dynamicUrlSource("/the-shining/"),
   "post.nothing": dynamicTextSource(null),
-  "product.price": dynamicTextSource(
-    DYNAMIC_SOURCE_FORMATTERS.price(19.9),
-  ),
+  "product.price": dynamicTextSource(formatPrice(19.9)),
   "settings.siteName": dynamicTextSource("Pictures Writers"),
   "settings.social.youtube": dynamicUrlSource(
     "https://www.youtube.com/@pictureswriters",

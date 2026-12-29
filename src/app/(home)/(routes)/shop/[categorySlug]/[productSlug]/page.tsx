@@ -8,6 +8,10 @@ import {
   getPublishedProductsBuilding,
 } from "@/modules/shop/products";
 
+import { buildProductDetailSources } from "@/modules/templates/lib/template-sources";
+import { renderTemplatePage } from "@/modules/templates/server/render-template";
+import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+
 export const revalidate = 86400;
 
 export const dynamicParams = true;
@@ -40,6 +44,17 @@ const Page = async (props: PageProps<"/shop/[categorySlug]/[productSlug]">) => {
 
   if (!product || !product.category) {
     return notFound();
+  }
+
+  const template = await resolveTemplate("PRODUCT_DETAIL", {
+    productRootId: product.rootId,
+  });
+  if (template) {
+    return await renderTemplatePage({
+      template,
+      entitySources: buildProductDetailSources(product),
+      body: product.tiptapDescription,
+    });
   }
 
   return <ProductDetailView product={product} />;

@@ -10,7 +10,7 @@ import {
   type DynamicLinkRef,
   type DynamicSources,
   type DynamicSourceValue,
-} from "@/modules/templates/lib/dynamic-sources";
+} from "@/shared/lib/dynamic-sources";
 
 /**
  * The pure resolver over (document, sources map) → resolved document

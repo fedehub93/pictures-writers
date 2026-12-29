@@ -1,8 +1,8 @@
-import { format } from "date-fns";
 import { PanelBottomIcon, PanelTopIcon } from "lucide-react";
 
 import type { SiteRegionKey } from "@/generated/prisma";
 
+import { formatDateTime } from "@/shared/lib/format";
 import { Badge } from "@/shared/ui/badge";
 import {
   Card,
@@ -26,10 +26,6 @@ const REGION_ICONS: Record<SiteRegionKey, typeof PanelTopIcon> = {
   HEADER: PanelTopIcon,
   FOOTER: PanelBottomIcon,
 };
-
-function formatDate(value: Date | null): string {
-  return value ? format(value, "d MMM yyyy, HH:mm") : "—";
-}
 
 const SiteRegionCard = ({ region }: { region: SiteRegionSummary }) => {
   const Icon = REGION_ICONS[region.key];
@@ -79,11 +75,11 @@ const SiteRegionCard = ({ region }: { region: SiteRegionSummary }) => {
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground">Last updated</span>
-            <span>{formatDate(region.updatedAt)}</span>
+            <span>{formatDateTime(region.updatedAt)}</span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-muted-foreground">Published at</span>
-            <span>{formatDate(region.publishedAt)}</span>
+            <span>{formatDateTime(region.publishedAt)}</span>
           </div>
         </div>
       </CardContent>

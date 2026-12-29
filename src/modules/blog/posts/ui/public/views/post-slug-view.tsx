@@ -13,7 +13,10 @@ import { getPublishedProductByRootId } from "@/modules/shop/products/server/quer
 
 import { WidgetProductPop } from "@/shared/components/widget/product-pop";
 
-import { getPublishedPostBySlug } from "@/modules/blog/posts/server/queries";
+import {
+  getPublishedPostBySlug,
+  type GetPublishedPostBySlug,
+} from "@/modules/blog/posts/server/queries";
 import { PostTemplate } from "@/modules/blog/posts/ui/public/components/post-template";
 
 import { BlogPostingJsonLd } from "@/app/(home)/_components/seo/json-ld/blog-posting";
@@ -21,9 +24,11 @@ import { FaqPageJsonLd } from "@/app/(home)/_components/seo/json-ld/faq-page";
 
 interface PostSlugViewProps {
   slug: string;
+  /** The dispatcher's already-loaded post, so the fallback does not query twice. */
+  post?: GetPublishedPostBySlug;
 }
 
-export const PostSlugView = async ({ slug }: PostSlugViewProps) => {
+export const PostSlugView = async ({ slug, post: resolvedPost }: PostSlugViewProps) => {
   const {
     siteUrl,
     siteName,
@@ -33,7 +38,10 @@ export const PostSlugView = async ({ slug }: PostSlugViewProps) => {
   } = await getSettings();
   const publisherLogo = logoUrl ? absoluteMediaUrl(logoUrl, siteUrl) : null;
 
-  const post = await getPublishedPostBySlug(slug);
+  const post =
+    resolvedPost === undefined
+      ? await getPublishedPostBySlug(slug)
+      : resolvedPost;
 
   if (!post) {
     return notFound();

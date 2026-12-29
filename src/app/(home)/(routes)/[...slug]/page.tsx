@@ -10,8 +10,13 @@ import { PuckRender } from "@/puck/render-config";
 
 import {
   getPaginatedPostsByFilters,
+  getPublishedPostBySlug,
   getPublishedPostsBuilding,
 } from "@/modules/blog/posts/server/queries";
+
+import { buildPostDetailSources } from "@/modules/templates/lib/template-sources";
+import { renderTemplatePage } from "@/modules/templates/server/render-template";
+import { resolveTemplate } from "@/modules/templates/server/resolve-template";
 
 import { getSettings } from "@/data/settings";
 
@@ -89,7 +94,23 @@ const Page = async (props: PageProps<"/[...slug]">) => {
     return <PuckRender initialData={page.puckData} />;
   }
 
-  return <PostSlugView slug={slugPath} />;
+  // The page-then-post catch-all dispatches the post detail just before the
+  // hard-coded view; no matching template falls through to PostSlugView.
+  const post = await getPublishedPostBySlug(slugPath);
+  if (post) {
+    const template = await resolveTemplate("POST_DETAIL", {
+      postRootId: post.rootId,
+    });
+    if (template) {
+      return await renderTemplatePage({
+        template,
+        entitySources: buildPostDetailSources(post),
+        body: post.tiptapBodyData,
+      });
+    }
+  }
+
+  return <PostSlugView slug={slugPath} post={post} />;
 };
 
 export default Page;

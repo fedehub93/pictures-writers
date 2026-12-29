@@ -177,6 +177,20 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "PostBody",
+    props: { styles: CSS_ID_STYLES },
+    metadata: {
+      template: {
+        body: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Body" }] },
+          ],
+        },
+      },
+    },
+  },
+  {
     name: "Brand",
     region: "HEADER",
     props: {
@@ -322,7 +336,12 @@ function renderPublic(testCase: BlockCase, props: Record<string, unknown>) {
         render({
           ...props,
           id: `anim-${testCase.name}`,
-          puck: { ...PUCK, isEditing: false, dragRef: null },
+          puck: {
+            ...PUCK,
+            metadata: testCase.metadata ?? {},
+            isEditing: false,
+            dragRef: null,
+          },
         }),
       );
     }

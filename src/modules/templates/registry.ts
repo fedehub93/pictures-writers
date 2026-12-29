@@ -5,7 +5,7 @@ import {
 import type {
   DynamicSourceCategory,
   DynamicSourceEscaper,
-} from "@/modules/templates/lib/dynamic-sources";
+} from "@/shared/lib/dynamic-sources";
 
 /**
  * One Dynamic source a page type or the shared settings block offers
@@ -150,3 +150,32 @@ export const TEMPLATE_PAGE_TYPE_REGISTRY: Record<
     ],
   },
 };
+
+/** The two taxonomy target columns of `TemplateAssignment`. */
+const CATEGORY_TARGET_COLUMNS: readonly AssignmentTargetColumn[] = [
+  "postCategoryId",
+  "productCategoryId",
+];
+
+/**
+ * The scope and target column a page type's category overrides ride on:
+ * `CATEGORY` for a detail type (the term containing its entity), `ENTITY` for
+ * an archive (the term is the entity). Derived from the registry declaration
+ * itself — the same pairing the database CHECK enforces — so the assignment
+ * writer and the admin list can never invent a pairing the schema rejects.
+ * Returns `null` for a page type that admits no category level.
+ */
+export function getCategoryAssignmentScope(
+  pageType: TemplatePageTypeValue,
+): { scope: "CATEGORY" | "ENTITY"; target: AssignmentTargetColumn } | null {
+  for (const admitted of TEMPLATE_PAGE_TYPE_REGISTRY[pageType].admittedScopes) {
+    if (
+      admitted.target !== null &&
+      CATEGORY_TARGET_COLUMNS.includes(admitted.target)
+    ) {
+      return admitted;
+    }
+  }
+
+  return null;
+}

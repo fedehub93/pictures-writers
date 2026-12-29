@@ -178,6 +178,21 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-layout", "puck-dim", "puck-typo", "puck-deco"],
   },
   {
+    name: "PostBody",
+    props: {},
+    metadata: {
+      template: {
+        body: {
+          type: "doc",
+          content: [
+            { type: "paragraph", content: [{ type: "text", text: "Body" }] },
+          ],
+        },
+      },
+    },
+    rootClasses: ["puck-dim", "puck-typo"],
+  },
+  {
     // Without Installation metadata the brand has nothing to draw.
     name: "Brand",
     region: "HEADER",
@@ -294,9 +309,19 @@ type TestableComponent = {
 };
 
 function componentFor(name: string, region?: InlineCase["region"]) {
+  const palette = componentsFor(region) as unknown as Record<
+    string,
+    TestableComponent
+  >;
+
+  // Template-only blocks (PostBody) live in the shared registry without being
+  // offered in the page palette.
   return (
-    componentsFor(region) as unknown as Record<string, TestableComponent>
-  )[name];
+    palette[name] ??
+    (editorComponentConfigs as unknown as Record<string, TestableComponent>)[
+      name
+    ]
+  );
 }
 
 function defaultsFor(name: string) {

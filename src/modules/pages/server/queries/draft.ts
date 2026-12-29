@@ -6,6 +6,8 @@ import { hydratePuckForms } from "@/puck/utils/hydrate-puck-forms";
 
 import { resolveSmartLinksInPuckData } from "@/modules/site-regions/server/resolve-link";
 
+import { resolveDynamicValuesWithSettings } from "@/shared/lib/resolve-dynamic-values-with-settings";
+
 const DRAFT_STATUSES = [ContentStatus.DRAFT, ContentStatus.CHANGED];
 
 export const getPublishedDraftPagesBuilding = async () => {
@@ -62,17 +64,21 @@ export const getDraftPageBySlug = async (slug: string) => {
     ? await hydratePuckForms(version.puckData)
     : null;
 
+  let resolvedPuckData: typeof hydratedPuckData = null;
+  if (hydratedPuckData) {
+    const withLinks = await resolveSmartLinksInPuckData(hydratedPuckData);
+    resolvedPuckData = await resolveDynamicValuesWithSettings(withLinks);
+  }
+
   const hydratedPage = {
     id: version.id,
     rootId: root.id,
     title: version.title,
     slug: root.slug,
-    // The preview predicts publication: forms are hydrated and Smart links are
-    // resolved against their live targets, exactly as the published read does.
-    // The stored draft document keeps the raw Smart links.
-    puckData: hydratedPuckData
-      ? await resolveSmartLinksInPuckData(hydratedPuckData)
-      : null,
+    // The preview predicts publication: forms are hydrated, Smart links are
+    // resolved against their live targets and settings tokens resolve, exactly
+    // as the published read does. The stored draft keeps the raw document.
+    puckData: resolvedPuckData,
     publishedAt: version.publishedAt,
     firstPublishedAt: root.firstPublishedAt,
     updatedAt: version.updatedAt,

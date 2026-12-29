@@ -18,6 +18,7 @@ import { SearchBar } from "./blocks/SearchBar";
 import { NavbarBlock } from "./blocks/NavbarBlock";
 import { LatestPosts, type LatestPostsBlockProps } from "./blocks/LatestPosts";
 import { Reviews, type ReviewsBlockProps } from "./blocks/Reviews";
+import { PostBody, type PostBodyBlockProps } from "./blocks/PostBody";
 
 import type { FormProps } from "./fields/form";
 
@@ -42,6 +43,7 @@ export type SavedComponents = {
   Button: ButtonProps;
   LatestPosts: LatestPostsBlockProps;
   Reviews: ReviewsBlockProps;
+  PostBody: PostBodyBlockProps;
 };
 
 export type HydratedComponents = {
@@ -55,6 +57,7 @@ export type HydratedComponents = {
   Button: ButtonProps;
   LatestPosts: LatestPostsBlockProps;
   Reviews: ReviewsBlockProps;
+  PostBody: PostBodyBlockProps;
 };
 
 /**
@@ -100,6 +103,7 @@ export const editorComponentConfigs: Config["components"] = {
   NavbarBlock,
   LatestPosts,
   Reviews,
+  PostBody,
 };
 
 export type PageEditorConfig = Config<HydratedComponents, RootProps>;
