@@ -11,6 +11,7 @@ import {
 import { buildProductDetailSources } from "@/modules/templates/lib/template-sources";
 import { renderTemplatePage } from "@/modules/templates/server/render-template";
 import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+import { TemplateProductDetailJsonLd } from "@/modules/templates/server/template-structured-data";
 
 export const revalidate = 86400;
 
@@ -50,12 +51,17 @@ const Page = async (props: PageProps<"/shop/[categorySlug]/[productSlug]">) => {
     productRootId: product.rootId,
   });
   if (template) {
-    return await renderTemplatePage({
-      template,
-      entitySources: buildProductDetailSources(product),
-      body: product.tiptapDescription,
-      gallery: product.gallery,
-    });
+    return (
+      <>
+        <TemplateProductDetailJsonLd product={product} />
+        {await renderTemplatePage({
+          template,
+          entitySources: buildProductDetailSources(product),
+          body: product.tiptapDescription,
+          gallery: product.gallery,
+        })}
+      </>
+    );
   }
 
   return <ProductDetailView product={product} />;

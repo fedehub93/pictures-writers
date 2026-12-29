@@ -15,8 +15,10 @@ import {
 } from "@/modules/blog/posts/server/queries";
 
 import { buildPostDetailSources } from "@/modules/templates/lib/template-sources";
+import { normalizePostBodyForAdBlocks } from "@/modules/templates/server/normalize-post-body";
 import { renderTemplatePage } from "@/modules/templates/server/render-template";
 import { resolveTemplate } from "@/modules/templates/server/resolve-template";
+import { TemplatePostDetailJsonLd } from "@/modules/templates/server/template-structured-data";
 
 import { getSettings } from "@/data/settings";
 
@@ -102,11 +104,23 @@ const Page = async (props: PageProps<"/[...slug]">) => {
       postRootId: post.rootId,
     });
     if (template) {
-      return await renderTemplatePage({
-        template,
-        entitySources: buildPostDetailSources(post),
+      const templateBody = await normalizePostBodyForAdBlocks({
+        postRootId: post.rootId,
+        categoryRootIds: post.categories.map((entry) => entry.category.id),
+        tagRootIds: post.tags.map((tag) => tag.id),
         body: post.tiptapBodyData,
       });
+
+      return (
+        <>
+          <TemplatePostDetailJsonLd post={post} />
+          {await renderTemplatePage({
+            template,
+            entitySources: buildPostDetailSources(post),
+            body: templateBody,
+          })}
+        </>
+      );
     }
   }
 

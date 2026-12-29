@@ -6,11 +6,27 @@ Parent: the [spec](../spec.md) (source: the legacy-parity review after tickets 0
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Templated post detail, product detail and both category archives emit the same `application/ld+json` payloads as the hard-coded fallback for the same entity and settings (same types and fields, no duplicates), and template content or tokens cannot alter, suppress or duplicate them
-- [ ] Templated post detail renders the body with active ad blocks inserted with the legacy selection, placement and word count; the canvas preview matches the same normalization for the sample post; product body rendering is unchanged
-- [ ] A templated post category archive with zero published posts redirects to `/blog` and a templated product category archive with zero published products redirects to `/shop/ebooks`, matching the legacy target
-- [ ] The hard-coded views are left untouched, `generateMetadata` output remains identical with and without a template, and the layout structured data is unchanged
-- [ ] Tests cover JSON-LD payload parity for all four page types, ad-block normalization parity public and canvas, and archive redirect parity; lint, typecheck and the full suite are green, and the production build against the agent database passes
-- [ ] The SEO schema document records that templated pages keep the same structured data as the fallback
+- [x] Templated post detail, product detail and both category archives emit the same `application/ld+json` payloads as the hard-coded fallback for the same entity and settings (same types and fields, no duplicates), and template content or tokens cannot alter, suppress or duplicate them
+- [x] Templated post detail renders the body with active ad blocks inserted with the legacy selection, placement and word count; the canvas preview matches the same normalization for the sample post; product body rendering is unchanged
+- [x] A templated post category archive with zero published posts redirects to `/blog` and a templated product category archive with zero published products redirects to `/shop/ebooks`, matching the legacy target
+- [x] The hard-coded views are left untouched, `generateMetadata` output remains identical with and without a template, and the layout structured data is unchanged
+- [x] Tests cover JSON-LD payload parity for all four page types, ad-block normalization parity public and canvas, and archive redirect parity; lint, typecheck and the full suite are green, and the production build against the agent database passes
+- [x] The SEO schema document records that templated pages keep the same structured data as the fallback
+
+## Comments
+
+**2026-12-29 — landed in `6aab7de3`** (`feat(templates): keep legacy parity on templated pages`, branch `master`).
+
+What landed, per the ticket's scope:
+
+- **Route-level structured data** (`src/modules/templates/server/template-structured-data.tsx`): new server components compose the existing JSON-LD leaf components from the same entity row and Installation settings as the hard-coded views — `BlogPosting` + `FAQPage` on post detail, `Product` (or `Course` + `Event` for a webinar with lessons) + `BreadcrumbList` + `FAQPage` on product detail, `BreadcrumbList` on product category archive, and `ItemList` on post category archive. The post category `ItemList` is derived from the category's published posts read through the same query as the legacy view, independent of the template's collection blocks. No legacy view file was modified and no helper was extracted from them; the layout `Organization`/`WebSite` stay untouched.
+- **Post body ad normalization** (`src/modules/templates/server/normalize-post-body.ts`): shared server helper runs the legacy `getAdBlocks` selection and `normalizeContent` placement/word-count normalization. The templated post detail route normalizes the post's body before rendering it, and the template builder canvas normalizes the sample post's body through the same helper (`loadTemplateSample` now reads sample category/tag ids for the exclusions). Product bodies stay raw on both paths.
+- **Archive redirects**: a templated post category archive with zero published posts redirects to `/blog`; a templated product category archive with zero published products redirects to `/shop/ebooks`. The fallback routes keep their existing outcome for missing categories.
+- **SEO schema doc** (`docs/marketing/seo/schema.md`): the page-template note now records the same structured data as the fallback, no duplicates, and that template content/tokens cannot alter, suppress or duplicate it.
+- **Tests**: route-level JSON-LD payload parity for all four page types (including product/webinar variants, FAQs and entity tokens), ad-block normalization parity for hard-coded vs templated public post and canvas sample (active, excluded by post/category/tag, minWords, BEFORE/AFTER placement, product raw), and empty archive redirect parity with and without a template. Existing archive tests were updated to seed a published post where they asserted template dispatch rather than the new empty-archive redirect, and JSON-LD was stripped only from assertions about collection-block/visible markup where structured data now legitimately contains the entity title.
+
+**Code review (two-axis, standards + spec).** Standards: new server modules carry `"server-only"`, route changes use path aliases, test cleanup restores settings and deletes all seeded campaign/media/taxonomy rows, and the schema guide that owns the JSON-LD contract was updated. Spec: all four page types match the hard-coded payloads with template tokens present, post ad blocks match the legacy selection/normalization public and canvas, product bodies remain raw, empty archive redirects match the legacy targets, and legacy view files stay byte-for-byte untouched. No outstanding findings.
+
+**Verification output.** `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run check:doc-citations` 114 docs (1 untracked), 0 broken citations; `npm run test:run` 395 files, 3793 tests, 0 failures; `npm run build:agent` compiled successfully with migrations up to date (only the pre-existing `.media-storage` trace warning). The pre-existing modified `docs/marketing/README.md`, `docs/marketing/email/newsletter.md`, untracked `.scratch/security/` and `docs/marketing/strategy/piano-ripresa-2027.md` were left untouched.

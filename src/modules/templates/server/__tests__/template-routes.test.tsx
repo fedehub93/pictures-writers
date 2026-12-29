@@ -15,6 +15,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 import {
+  AdItemSourceType,
+  AdLayoutType,
+  AdPositionPlacement,
+  AdPositionReference,
   ContentStatus,
   ProductAcquisitionMode,
   ProductType,
@@ -23,6 +27,7 @@ import {
 } from "@/generated/prisma";
 import { formatDate, formatPrice } from "@/shared/lib/format";
 import { db } from "@/shared/lib/db";
+import { EbookType } from "@/modules/shop/products/types";
 
 import Page, {
   generateMetadata as generatePostMetadata,
@@ -48,6 +53,7 @@ const created = {
   users: [] as string[],
   tags: [] as string[],
   media: [] as string[],
+  adCampaigns: [] as string[],
 };
 
 let settingsId = "";
@@ -215,7 +221,13 @@ async function createPost({
     },
   });
 
-  return { rootId: root.id, slug, title };
+  return {
+    rootId: root.id,
+    versionId: version.id,
+    slug,
+    title,
+    categoryId: category.id,
+  };
 }
 
 async function createProduct({
@@ -340,6 +352,81 @@ async function renderNode(node: React.ReactNode) {
   return new Response(stream).text();
 }
 
+function extractJsonLd(html: string): Record<string, unknown>[] {
+  return [
+    ...html.matchAll(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+    ),
+  ].map((match) => JSON.parse(match[1] ?? "null") as Record<string, unknown>);
+}
+
+function stripJsonLd(html: string): string {
+  return html.replace(
+    /<script type="application\/ld\+json">[\s\S]*<\/script>/g,
+    "",
+  );
+}
+
+async function expectRedirect(
+  node: React.ReactNode | Promise<React.ReactNode>,
+  target: string,
+) {
+  await expect(
+    (async () => renderNode(await node))(),
+  ).rejects.toThrow(`NEXT_REDIRECT:${target}`);
+}
+
+async function createAdBlock({
+  title,
+  reference = AdPositionReference.PARAGRAPH,
+  referenceCount = 1,
+  placement = AdPositionPlacement.AFTER,
+  minWords = 0,
+  excludedPostIds = [],
+  excludedCategoryIds = [],
+  excludedTagIds = [],
+}: {
+  title: string;
+  reference?: AdPositionReference;
+  referenceCount?: number;
+  placement?: AdPositionPlacement;
+  minWords?: number;
+  excludedPostIds?: string[];
+  excludedCategoryIds?: string[];
+  excludedTagIds?: string[];
+}) {
+  const campaign = await db.adCampaign.create({
+    data: { name: `Ad campaign ${unique("ad")}`, isActive: true },
+  });
+  created.adCampaigns.push(campaign.id);
+
+  await db.adBlock.create({
+    data: {
+      label: `${title} block`,
+      layoutType: AdLayoutType.SINGLE,
+      campaignId: campaign.id,
+      isActive: true,
+      placement,
+      reference,
+      referenceCount,
+      minWords,
+      excludedPostIds,
+      excludedCategoryIds,
+      excludedTagIds,
+      items: {
+        create: {
+          sourceType: AdItemSourceType.STATIC,
+          title,
+          description: `${title} description`,
+          imageUrl: "/media/ad.jpg",
+          url: "https://ads.example/",
+          isActive: true,
+        },
+      },
+    },
+  });
+}
+
 function postProps(slug: string): PageProps<"/[...slug]"> {
   return {
     params: Promise.resolve({ slug: [slug] }),
@@ -409,6 +496,7 @@ beforeEach(async () => {
   created.users.length = 0;
   created.tags.length = 0;
   created.media.length = 0;
+  created.adCampaigns.length = 0;
 
   await db.settings.update({
     where: { id: settingsId },
@@ -451,6 +539,11 @@ afterEach(async () => {
   }
   if (created.media.length > 0) {
     await db.media.deleteMany({ where: { id: { in: created.media } } });
+  }
+  if (created.adCampaigns.length > 0) {
+    await db.adCampaign.deleteMany({
+      where: { id: { in: created.adCampaigns } },
+    });
   }
   if (created.categories.length > 0) {
     await db.category.deleteMany({ where: { id: { in: created.categories } } });
@@ -780,8 +873,9 @@ describe("route-level template dispatch", () => {
         searchParams: Promise.resolve({}),
       }),
     );
-    expect(postArchiveHtml).not.toContain(product.title);
-    expect(postArchiveHtml).not.toContain(post.title);
+    const postArchiveBody = stripJsonLd(postArchiveHtml);
+    expect(postArchiveBody).not.toContain(product.title);
+    expect(postArchiveBody).not.toContain(post.title);
 
     const productArchiveTemplate = await createTemplate({
       pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
@@ -803,8 +897,9 @@ describe("route-level template dispatch", () => {
     const productArchiveHtml = await renderNode(
       await ShopCategoryPage(shopCategoryProps(product.categorySlug)),
     );
-    expect(productArchiveHtml).not.toContain(post.title);
-    expect(productArchiveHtml).not.toContain(product.title);
+    const productArchiveBody = stripJsonLd(productArchiveHtml);
+    expect(productArchiveBody).not.toContain(post.title);
+    expect(productArchiveBody).not.toContain(product.title);
   });
 
   it("dispatches the shop category archive template", async () => {
@@ -852,6 +947,11 @@ describe("route-level template dispatch", () => {
       data: { title: `Blog ${unique("cat")}`, slug: unique("cat") },
     });
     created.categories.push(category.id);
+    await createPost({
+      title: "Blog archive post",
+      bodyText: "Body",
+      categoryId: category.id,
+    });
     const template = await createTemplate({
       pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
       document: {
@@ -1140,7 +1240,9 @@ describe("source inventory on rendered templates", () => {
     });
     await assignDefault(TemplatePageType.POST_DETAIL, template.id);
 
-    const html = await renderNode(await Page(postProps(post.slug)));
+    const html = stripJsonLd(
+      await renderNode(await Page(postProps(post.slug))),
+    );
 
     expect(html).not.toContain('<script>alert(2)</script>');
     expect(html).not.toContain("<img src=x");
@@ -1159,7 +1261,11 @@ describe("source inventory on rendered templates", () => {
       },
     });
     created.categories.push(postCategory.id);
-    await createPost({ title: "Archive post", bodyText: "Body" });
+    await createPost({
+      title: "Archive post",
+      bodyText: "Body",
+      categoryId: postCategory.id,
+    });
     const blogTemplate = await createTemplate({
       pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
       document: {
@@ -1346,3 +1452,498 @@ describe("SEO regression", () => {
     expect(withTemplate?.title).toBe("SEO blog category title");
   });
 });
+
+describe("legacy parity on templated pages", () => {
+  async function seedSettings() {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: {
+        siteUrl: "https://parity.example",
+        siteName: "Parity Site",
+        organizationName: "Parity Org",
+        logoUrl: "https://cdn.parity.example/logo.png",
+        contactEmail: "hello@parity.example",
+        defaultCountry: "IT",
+        locale: "it-IT",
+      },
+    });
+  }
+
+  function templateWithBody(marker: string) {
+    return {
+      root: {},
+      content: [
+        textBlock("title", `<p>{{ post.title }} ${marker}</p>`),
+        { type: "PostBody", props: { id: "body" } },
+      ],
+    };
+  }
+
+  it("emits the same BlogPosting and FAQPage JSON-LD on a templated post detail", async () => {
+    await seedSettings();
+    const post = await createPost({
+      title: "Parity post",
+      bodyText: "Parity body",
+      seoTitle: "Parity post SEO",
+    });
+    const cover = await createMedia("Parity post cover");
+    const author = await db.user.create({
+      data: {
+        firstName: "Ada",
+        lastName: "Lovelace",
+        email: `${unique("parity-author")}@example.test`,
+      },
+    });
+    created.users.push(author.id);
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        imageCoverId: cover.id,
+        authors: { create: { userId: author.id, sort: 0 } },
+        faqs: {
+          create: [
+            {
+              question: "Parity question",
+              answer: "Parity answer",
+              sort: 0,
+            },
+          ],
+        },
+        tiptapBodyData: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Parity body" }],
+            },
+            {
+              type: "image",
+              attrs: { src: "https://cdn.parity.example/body.jpg", alt: "Body" },
+            },
+          ],
+        },
+      },
+    });
+
+    const hardCodedHtml = await renderNode(await Page(postProps(post.slug)));
+    const hardCoded = extractJsonLd(hardCodedHtml);
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: templateWithBody(
+        "{{ post.title }} application/ld+json </script><script type=\"application/ld+json\">{\"@type\":\"Fake\"}</script>",
+      ) as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const templatedHtml = await renderNode(await Page(postProps(post.slug)));
+    const templated = extractJsonLd(templatedHtml);
+
+    expect(templated).toEqual(hardCoded);
+    expect(templated.map((entry) => entry["@type"])).toEqual([
+      "BlogPosting",
+      "FAQPage",
+    ]);
+    expect(hardCodedHtml).not.toContain('"@type":"Fake"');
+    expect(templatedHtml).not.toContain('"@type":"Fake"');
+  });
+
+  it("emits the same Product, BreadcrumbList and FAQPage JSON-LD on a templated product detail", async () => {
+    await seedSettings();
+    const product = await createProduct({
+      title: "Parity product",
+      descriptionText: "Parity product description",
+      withSeo: true,
+    });
+    await db.productRoot.update({
+      where: { id: product.rootId },
+      data: { type: ProductType.EBOOK },
+    });
+    const cover = await createMedia("Parity product cover");
+    const galleryImage = await createMedia("Parity product gallery");
+    await db.productVersion.update({
+      where: { id: product.versionId },
+      data: {
+        metadata: {
+          type: "EBOOK",
+          edition: "First",
+          publishedAt: null,
+          author: null,
+          formats: [
+            {
+              type: EbookType.PDF,
+              url: "/media/parity-ebook.pdf",
+              size: 1024,
+              pages: 120,
+            },
+          ],
+        },
+        imageCoverId: cover.id,
+        gallery: { create: [{ mediaId: galleryImage.id, sort: 1 }] },
+        faqs: {
+          create: [
+            {
+              question: "Product parity question",
+              answer: "Product parity answer",
+              sort: 0,
+            },
+          ],
+        },
+      },
+    });
+
+    const hardCodedHtml = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    const hardCoded = extractJsonLd(hardCodedHtml);
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ product.title }} product-template-marker</p>"),
+          { type: "PostBody", props: { id: "body" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, template.id);
+
+    const templatedHtml = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    const templated = extractJsonLd(templatedHtml);
+
+    expect(templated).toEqual(hardCoded);
+    expect(templated.map((entry) => entry["@type"])).toEqual([
+      "Product",
+      "BreadcrumbList",
+      "FAQPage",
+    ]);
+  });
+
+  it("emits the same Course, Event, BreadcrumbList and FAQPage JSON-LD on a templated webinar", async () => {
+    await seedSettings();
+    const product = await createProduct({
+      title: "Parity webinar",
+      descriptionText: "Parity webinar description",
+      withSeo: true,
+    });
+    await db.productVersion.update({
+      where: { id: product.versionId },
+      data: {
+        metadata: {
+          type: "WEBINAR",
+          seats: 20,
+          platform: "Zoom",
+          isOpen: true,
+          lessons: [
+            {
+              title: "Lesson one",
+              date: "2026-09-07",
+              startTime: "10:00",
+              endTime: "12:00",
+            },
+          ],
+        },
+        faqs: {
+          create: [
+            {
+              question: "Webinar parity question",
+              answer: "Webinar parity answer",
+              sort: 0,
+            },
+          ],
+        },
+      },
+    });
+
+    const hardCodedHtml = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    const hardCoded = extractJsonLd(hardCodedHtml);
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ product.title }} webinar-template-marker</p>"),
+          { type: "PostBody", props: { id: "body" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, template.id);
+
+    const templatedHtml = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    const templated = extractJsonLd(templatedHtml);
+
+    expect(templated).toEqual(hardCoded);
+    expect(templated.map((entry) => entry["@type"])).toEqual([
+      "Course",
+      "Event",
+      "BreadcrumbList",
+      "FAQPage",
+    ]);
+  });
+
+  it("emits the same ItemList JSON-LD on a templated post category archive", async () => {
+    await seedSettings();
+    const category = await db.category.create({
+      data: { title: `Parity blog ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(category.id);
+    const otherCategory = await db.category.create({
+      data: { title: `Other blog ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(otherCategory.id);
+    const post = await createPost({
+      title: "Category parity post",
+      bodyText: "Body",
+      categoryId: category.id,
+    });
+    await createPost({
+      title: "Other category post",
+      bodyText: "Body",
+      categoryId: otherCategory.id,
+    });
+
+    const hardCodedHtml = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const hardCoded = extractJsonLd(hardCodedHtml);
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ category.title }}</p>"),
+          {
+            type: "LatestPosts",
+            props: {
+              id: "listing",
+              content: { limit: 12, categorySlug: otherCategory.slug },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_CATEGORY_ARCHIVE, template.id);
+
+    const templatedHtml = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+    const templated = extractJsonLd(templatedHtml);
+
+    expect(templated).toEqual(hardCoded);
+    expect(templated.map((entry) => entry["@type"])).toEqual(["ItemList"]);
+    const items = templated[0]?.itemListElement as
+      | Array<Record<string, unknown>>
+      | undefined;
+    expect(items?.map((item) => item.name)).toEqual([post.title]);
+  });
+
+  it("emits the same BreadcrumbList JSON-LD on a templated product category archive", async () => {
+    await seedSettings();
+    const product = await createProduct({
+      title: "Category parity product",
+      descriptionText: "Body",
+    });
+
+    const hardCodedHtml = await renderNode(
+      await ShopCategoryPage(shopCategoryProps(product.categorySlug)),
+    );
+    const hardCoded = extractJsonLd(hardCodedHtml);
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [textBlock("title", "<p>{{ category.title }}</p>")],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      template.id,
+    );
+
+    const templatedHtml = await renderNode(
+      await ShopCategoryPage(shopCategoryProps(product.categorySlug)),
+    );
+    const templated = extractJsonLd(templatedHtml);
+
+    expect(templated).toEqual(hardCoded);
+    expect(templated.map((entry) => entry["@type"])).toEqual([
+      "BreadcrumbList",
+    ]);
+  });
+
+  it("normalizes the templated post body with active, included ad blocks and leaves product bodies raw", async () => {
+    await seedSettings();
+    const post = await createPost({
+      title: "Ad parity post",
+      bodyText: "Body paragraph marker",
+    });
+    const tag = await db.tag.create({
+      data: { title: "Ad parity tag", slug: unique("tag") },
+    });
+    created.tags.push(tag.id);
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: { tags: { connect: { id: tag.id } } },
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        tiptapBodyData: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "Body paragraph marker" }],
+            },
+          ],
+        },
+      },
+    });
+
+    await createAdBlock({
+      title: "Public Before Ad",
+      placement: AdPositionPlacement.BEFORE,
+    });
+    await createAdBlock({
+      title: "Public After Ad",
+      placement: AdPositionPlacement.AFTER,
+    });
+    await createAdBlock({ title: "Public Short Ad", minWords: 9999 });
+    await createAdBlock({
+      title: "Public Excluded Post Ad",
+      excludedPostIds: [post.rootId],
+    });
+    await createAdBlock({
+      title: "Public Excluded Category Ad",
+      excludedCategoryIds: [post.categoryId],
+    });
+    await createAdBlock({
+      title: "Public Excluded Tag Ad",
+      excludedTagIds: [tag.id],
+    });
+
+    const hardCodedHtml = await renderNode(await Page(postProps(post.slug)));
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: templateWithBody("ad-template-marker") as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+    const templatedHtml = await renderNode(await Page(postProps(post.slug)));
+
+    for (const html of [hardCodedHtml, templatedHtml]) {
+      expect(html).toContain("Public Before Ad");
+      expect(html).toContain("Public After Ad");
+      expect(html).toContain("Body paragraph marker");
+      expect(html.indexOf("Public Before Ad")).toBeLessThan(
+        html.indexOf("Body paragraph marker"),
+      );
+      expect(html.indexOf("Public After Ad")).toBeGreaterThan(
+        html.indexOf("Body paragraph marker"),
+      );
+      expect(html.match(/>Public Before Ad</g)).toHaveLength(1);
+      expect(html.match(/>Public After Ad</g)).toHaveLength(1);
+      expect(html).not.toContain("Public Short Ad");
+      expect(html).not.toContain("Public Excluded Post Ad");
+      expect(html).not.toContain("Public Excluded Category Ad");
+      expect(html).not.toContain("Public Excluded Tag Ad");
+    }
+
+    // Product bodies stay raw even while an active campaign would match a post.
+    const product = await createProduct({
+      title: "Raw product body",
+      descriptionText: "Raw product description marker",
+    });
+    const productTemplate = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "PostBody", props: { id: "body" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, productTemplate.id);
+    const productHtml = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    expect(productHtml).toContain("Raw product description marker");
+    expect(productHtml).not.toContain("Public Before Ad");
+    expect(productHtml).not.toContain("Public After Ad");
+  });
+
+  it("keeps the post category archive redirect to /blog when a template is assigned", async () => {
+    const category = await db.category.create({
+      data: { title: `Empty blog ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(category.id);
+
+    await expectRedirect(
+      BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+      "/blog",
+    );
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [textBlock("title", "<p>{{ category.title }}</p>")],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_CATEGORY_ARCHIVE, template.id);
+
+    await expectRedirect(
+      BlogPage({
+        params: Promise.resolve({ slug: category.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+      "/blog",
+    );
+  });
+
+  it("keeps the product category archive redirect to /shop/ebooks when a template is assigned", async () => {
+    const category = await db.productCategory.create({
+      data: { title: `Empty shop ${unique("shop")}`, slug: unique("shop") },
+    });
+    created.productCategories.push(category.id);
+
+    await expectRedirect(
+      ShopCategoryPage(shopCategoryProps(category.slug)),
+      "/shop/ebooks",
+    );
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [textBlock("title", "<p>{{ category.title }}</p>")],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      template.id,
+    );
+
+    await expectRedirect(
+      ShopCategoryPage(shopCategoryProps(category.slug)),
+      "/shop/ebooks",
+    );
+  });
+});
+

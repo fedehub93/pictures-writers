@@ -19,7 +19,7 @@ Tutti i componenti vivono in `src/app/(home)/_components/seo/json-ld/` e usano `
 | Pagine prodotto shop | Product + BreadcrumbList + FAQPage | `product.tsx` |
 | Prodotto `WEBINAR` | Course + Event (per lezione) | `course.tsx` + `event.tsx` |
 
-> **Page template:** con un template assegnato a post detail, prodotto o archivio categoria, gli stessi schema restano garantiti: sono emessi a livello di route dall'entità e dalle settings, indipendentemente dal documento Puck del template (stesso payload del fallback hard-coded). Resta aperto il `BreadcrumbList` mancante sul `BlogPosting`.
+> **Page template:** con un template assegnato a post detail, prodotto o archivio categoria, gli stessi schema restano garantiti: sono emessi a livello di route dall'entità e dalle settings, indipendentemente dal documento Puck del template (stesso payload del fallback hard-coded, stessi tipi e campi e nessun duplicato). Il contenuto e i token del template non possono alterarli, sopprimerli o duplicarli; l'`ItemList` dell'archivio categoria post è derivato dai post pubblicati della categoria e il `BreadcrumbList` dell'archivio prodotto dalla categoria stessa. Resta aperto il `BreadcrumbList` mancante sul `BlogPosting`.
 
 ---
 
