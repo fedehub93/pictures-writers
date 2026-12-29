@@ -18,6 +18,13 @@ export type TemplateSample = {
 };
 
 /**
+ * The viewed post's categories, forwarded to the Widget sidebar block so a
+ * widget-post filter set to "current category" matches the post being viewed.
+ * Only a post detail template carries this context; other templates pass none.
+ */
+export type TemplatePostCategories = { category: { id: string } }[];
+
+/**
  * The category whose archive page is being rendered, when the page is an
  * archive. Collection blocks read it to list that category's entities instead
  * of their authored filter.
@@ -34,16 +41,18 @@ export type TemplateCategoryContext = {
  * The public render and the builder canvas both read the entity's TipTap body
  * from this bag, so the Post body block stays the only block that renders the
  * entity's rich text and neither path queries from the browser. The gallery
- * travels the same way for the gallery block, and the category context lets
- * collection blocks list the archive's category. The canvas also receives the
- * same sources map the public pass resolves against, plus the sample's
- * identity for the builder UI.
+ * travels the same way for the gallery block, the category context lets
+ * collection blocks list the archive's category, and the post categories let
+ * the Widget sidebar block filter widget posts like the legacy sidebar. The
+ * canvas also receives the same sources map the public pass resolves against,
+ * plus the sample's identity for the builder UI.
  */
 export type TemplateMetadata = DynamicPickerMetadata & {
   template?: {
     body?: TiptapContent | null;
     gallery?: Gallery[];
     category?: TemplateCategoryContext | null;
+    postCategories?: TemplatePostCategories | null;
     sources?: DynamicSources;
     sample?: TemplateSample | null;
   };
@@ -139,6 +148,33 @@ export function readTemplateCategoryContext(
   if (typeof title !== "string" || !title.trim()) return null;
 
   return { kind, slug, title };
+}
+
+/**
+ * Read the viewed post's categories from Puck metadata. A malformed or absent
+ * payload degrades to no post context, so the sidebar renders without a
+ * current-post category filter instead of throwing.
+ */
+export function readTemplatePostCategories(
+  metadata: Metadata | undefined,
+): TemplatePostCategories | undefined {
+  const template = readTemplateBag(metadata);
+  if (!template || !Array.isArray(template.postCategories)) return undefined;
+
+  const categories: TemplatePostCategories = [];
+  for (const entry of template.postCategories) {
+    if (
+      !isRecord(entry) ||
+      !isRecord(entry.category) ||
+      typeof entry.category.id !== "string" ||
+      !entry.category.id
+    ) {
+      continue;
+    }
+    categories.push({ category: { id: entry.category.id } });
+  }
+
+  return categories;
 }
 
 /** Read the sample entity's display identity from Puck metadata. */

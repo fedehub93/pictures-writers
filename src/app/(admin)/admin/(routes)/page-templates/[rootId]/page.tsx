@@ -19,6 +19,8 @@ import {
 import { LATEST_POSTS_COLLECTION } from "@/puck/blocks/LatestPosts/defaults";
 import { PRODUCTS_COLLECTION } from "@/puck/blocks/Products/defaults";
 import { REVIEWS_COLLECTION } from "@/puck/blocks/Reviews/defaults";
+import { SIDEBAR_WIDGETS_COLLECTION } from "@/puck/blocks/WidgetSidebar/defaults";
+import { loadSidebarWidgetSnapshot } from "@/puck/blocks/WidgetSidebar/snapshot";
 import type { TemplateCanvasMetadata } from "@/puck/template/metadata";
 
 import { parseTemplateSampleId } from "@/modules/templates/lib/template-sample-url";
@@ -71,6 +73,7 @@ const TemplateEditorPage = async ({
     blogCategories,
     productCategories,
     reviews,
+    sidebarWidgets,
   ] = await Promise.all([
     getLatestPublishedPosts({
       limit: LATEST_POSTS_PREVIEW_LIMIT,
@@ -83,6 +86,7 @@ const TemplateEditorPage = async ({
     getCategoryOptions(),
     getProductCategoryOptions(),
     getPublishedReviews({ limit: REVIEWS_MAX_LIMIT }),
+    loadSidebarWidgetSnapshot(sample.postCategories ?? undefined),
   ]);
 
   const metadata: TemplateCanvasMetadata = {
@@ -92,6 +96,7 @@ const TemplateEditorPage = async ({
       body: sample.body,
       gallery: sample.gallery,
       category: sample.category,
+      postCategories: sample.postCategories,
       sources,
       sample: sample.selected,
     },
@@ -106,6 +111,9 @@ const TemplateEditorPage = async ({
       },
       [REVIEWS_COLLECTION]: {
         items: reviews,
+      },
+      [SIDEBAR_WIDGETS_COLLECTION]: {
+        items: sidebarWidgets,
       },
     },
     dynamicValues: {

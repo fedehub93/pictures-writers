@@ -12,6 +12,7 @@ import {
 
 import type {
   TemplateCategoryContext,
+  TemplatePostCategories,
   TemplateSample,
 } from "@/puck/template/metadata";
 import type { Gallery, TiptapContent } from "@/types";
@@ -31,8 +32,9 @@ import type {
 /**
  * The sample entity a template builder previews against, read server-side
  * when the builder opens (ADR-0059): the entity's sources map, its TipTap body
- * for the Post body block, and the published entities the builder lets the
- * user pick from. Nothing here is persisted — the URL carries the selection.
+ * for the Post body block, its categories for the sidebar widget-post filter,
+ * and the published entities the builder lets the user pick from. Nothing
+ * here is persisted — the URL carries the selection.
  */
 export type TemplateEditorSample = {
   options: TemplateSample[];
@@ -43,6 +45,8 @@ export type TemplateEditorSample = {
   gallery: Gallery[];
   /** The sample category whose archive the canvas previews. */
   category: TemplateCategoryContext | null;
+  /** The sample post's categories for the sidebar widget-post filter. */
+  postCategories: TemplatePostCategories | null;
   /** The sample product's type, so its metadata.* picker sources match. */
   productType: TemplateProductType | null;
 };
@@ -54,6 +58,7 @@ const EMPTY_SAMPLE: TemplateEditorSample = {
   body: null,
   gallery: [],
   category: null,
+  postCategories: null,
   productType: null,
 };
 
@@ -158,6 +163,9 @@ async function loadPostSample(
     productType: null,
     gallery: [],
     category: null,
+    postCategories: version.categories.map(({ category }) => ({
+      category: { id: category.id },
+    })),
     entitySources: buildPostDetailSources({
       slug: root.slug,
       title: version.title,
@@ -227,6 +235,7 @@ async function loadProductSample(
     productType: root.type,
     gallery,
     category: null,
+    postCategories: null,
     entitySources: buildProductDetailSources({
       slug: root.slug,
       type: root.type,
@@ -311,6 +320,7 @@ function buildCategorySample(
     body: null,
     gallery: [],
     category: { kind, slug: category.slug, title: category.title },
+    postCategories: null,
     productType: null,
   };
 }

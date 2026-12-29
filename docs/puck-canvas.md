@@ -94,6 +94,17 @@ category context from the metadata and list that category's entities instead of 
 filter; the builder passes the sample category's filtered collections snapshot through the same
 metadata, and the category field is replaced by the context note in the panel.
 
+The Widget sidebar block (template palette only) renders the enabled `POST_SIDEBAR` widgets in their
+editorial `sort` order through the same legacy widget components the hard-coded post sidebar uses,
+wrapped by default in the legacy sticky container (`offsetTop` 100, `offsetBottom` 20). The public
+server render queries the enabled widgets and passes the viewed post's categories on a post detail
+template, so a "current category" widget-post filter matches the post being viewed; other templates
+pass no post context. The builder reads the same resolved widget list once server-side, filtered
+against the sample post's categories for a post detail template, and passes it through the
+collections metadata snapshot for the canvas (the canvas renders the matching data views, never
+querying from the browser). An empty sidebar renders nothing publicly and keeps a selectable marker
+in the canvas.
+
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus
 settings sources map and passes it, with the sample identity, through Puck metadata; each template

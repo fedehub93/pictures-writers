@@ -56,6 +56,7 @@ import { ProductsServer } from "./blocks/Products/server";
 import { ReviewsServer } from "./blocks/Reviews/server";
 import { PostBodyServer } from "./blocks/PostBody/server";
 import { ProductGalleryServer } from "./blocks/ProductGallery/server";
+import { WidgetSidebarServer } from "./blocks/WidgetSidebar/server";
 
 /**
  * Apply a block's default props to the public render.
@@ -110,6 +111,7 @@ export const RENDER_COMPONENT_NAMES = [
   "Reviews",
   "PostBody",
   "ProductGallery",
+  "WidgetSidebar",
 ] as const;
 
 export type RenderComponentName = (typeof RENDER_COMPONENT_NAMES)[number];
@@ -207,6 +209,11 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
     // The product gallery travels in the template render's Puck metadata; the
     // server adapter reads it from there and renders the shared block.
     render: (props) => <ProductGalleryServer {...props} />,
+  },
+  WidgetSidebar: {
+    // The sidebar queries the enabled POST_SIDEBAR widgets on the server; the
+    // canvas receives the same resolved shape through template metadata.
+    render: (props) => <WidgetSidebarServer {...props} />,
   },
 };
 
