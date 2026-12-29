@@ -6,10 +6,28 @@ Parent: the [spec](../spec.md) (source: the "Assemble the final spec" wayfinder 
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Migration deploys on the test database; the partial unique indexes (one default per page type, one rule per (type, category), one per (type, entity)) are written by hand in the migration SQL and enforced
-- [ ] Deleting a template, a category or an entity removes its rules (cascade — no orphan rules possible)
-- [ ] The registry contract test passes: every page type declares entity model, context, route patterns and admitted scopes
-- [ ] The hand-written SQL is checked against a seeded scratch database per the migration-check doc
-- [ ] The Prisma client is regenerated; lint, typecheck and the test suite are green
+- [x] Migration deploys on the test database; the partial unique indexes (one default per page type, one rule per (type, category), one per (type, entity)) are written by hand in the migration SQL and enforced
+- [x] Deleting a template, a category or an entity removes its rules (cascade — no orphan rules possible)
+- [x] The registry contract test passes: every page type declares entity model, context, route patterns and admitted scopes
+- [x] The hand-written SQL is checked against a seeded scratch database per the migration-check doc
+- [x] The Prisma client is regenerated; lint, typecheck and the test suite are green
+
+## Comments
+
+**2026-12-29 — landed in `2be41826`** (`feat(templates): store page templates and register their page types`, branch `feat/dynamic-templates-09-schema-registry`).
+
+What landed, with no UI and no rendering, per the ticket's scope:
+
+- **Storage** (`prisma/schema.prisma` + migration `20261229120000_add_page_templates`): `TemplateRoot`/`TemplateVersion` on the Site-region precedent — id identity, non-unique display `name`, no slug, no URL; lean version (`puckData`, status, version, author — no SEO row, no cover). `TemplateAssignment` carries the page type, the template, the scope and exactly one of the four nullable cascading target FKs.
+- **Hand-written SQL**: five partial unique indexes (one default per page type; one rule per (type, category) and one per (type, entity), split per column because the targets live in four tables); a `TemplateAssignment_target_check` allow-list pinning which target column each (page type, scope) pair may write (a missing arm for a future page type fails closed); and a composite FK (`templateRootId`, `pageType` → `TemplateRoot`(`id`, `pageType`)) refusing rules whose page type disagrees with their template's.
+- **Registry** (`src/modules/templates/registry.ts`): the four v1 page types, each declaring entity model, context (detail/archive), route patterns and admitted scopes. The dynamic-source entries are deliberately not here — they land with ticket 13, as the ticket states; ADR-0057's entry contract lists sources, so this staging is visible here rather than in the ADR.
+
+**Scope semantics, decided with the user during implementation.** The user asked for a design that scales to the posts' tags (a tag archive page type someday). The three scope values stay as ADR-0057 fixed them, but their meaning is level-based, not table-based: `CATEGORY` targets a taxonomy term *containing* a detail page's entity (admitted only for the two detail types); `ENTITY` targets the page type's *own* entity, whatever table it lives in — a post/product root for details, the category itself for archives (admitting `CATEGORY` there would duplicate the `ENTITY` level). A future tag archive therefore costs exactly what ADR-0057 promises: one enum value, one registry entry with `entityModel: "Tag"`, one nullable `tagId` column plus its CHECK arm — no new scope vocabulary, no taxonomy redesign (`Category`/`Tag` separation is already decided by ADR-0012).
+
+**Migration check, per `docs/agents/migration-check.md`** (the migration is pure DDL, so there is no data transform; what the check proves is the two-phase deploy on a real prior state and the hand-written constraints on seeded rows): scratch database `pictures_writers_migration_check` on the test container — pre-migration migrations deployed with the new migration set aside, parents seeded (`Category`, `ProductCategory`, `PostRoot`, `ProductRoot`), the migration applied on top, then asserted: 7 legal rules accepted (one per level/target, coherent templates); 11 illegal rules each rejected naming its constraint — duplicate default, duplicate (type, category), duplicate (type, entity) for detail and archive targets, `TYPE_DEFAULT` with a target, scoped rule with no target, two targets, three mis-scoped (page type, scope) pairs, and a rule whose page type disagrees with its template's (composite FK); all five cascade deletes left zero rules. Scratch database dropped afterwards. The agent database had the earlier draft applied, so its record was cleared and the updated migration re-applied by the final `build:agent`.
+
+**Code review (two-axis, standards + spec)** found no hard violations; its one substantive finding — the migration comments claimed a guarantee the constraints did not deliver (the DB accepted mis-scoped rules, and nothing tied a rule's page type to its template's) — was closed structurally in the same commit: the (page type, scope) → column allow-list CHECK and the composite FK above, with three new database tests covering mis-scoped rules and template/page-type disagreement. The composite FK immediately caught five incoherent fixtures in the first draft of the test suite, which is the clearest argument for making it structural. Judgement calls kept as-is: test placement in `server/__tests__` follows the persistence-suite prior art the spec itself cites; the fixture-cleanup shape matches `page-root-version.test.ts`.
+
+**Verification output.** Registry contract test 7/7 (`npm run test:unit`); template-assignment suite 18/18 against the migrated test database (the suite's global setup deploys the migration — checklist item 1); full suite `npm run test:run` → 370 files, 3564 tests, 0 failures; `npm run lint` (quiet) exit 0; `npm run typecheck` exit 0; `npm run build:agent` → migration applied, build compiled successfully; `npm run check:doc-citations` → 0 broken citations. `npx prisma generate` run after every schema edit; `generated/prisma` is gitignored by design.
