@@ -138,7 +138,13 @@ Everything below is decided; the ADR links record the hard-to-reverse core. Term
 
 ### Admin surface
 
-- A new **Templates** section in the admin: list per page type, create/edit in the builder, publish/unpublish, and the v1 minimal assignment UI (type default + per-category override).
+- A new **Page templates** section in the admin, under Content (sidebar label "Page templates", URL `/admin/page-templates`, gated by `page_templates.read`): list per page type, create/edit in the builder, publish/unpublish, and the v1 minimal assignment UI (type default + per-category override).
+
+#### Permissions
+
+- New backoffice area `page_templates` with actions `read`, `create`, `update`, `delete`, `publish` (`PAGE_TEMPLATES_READ/CREATE/UPDATE/DELETE/PUBLISH` in `PERMISSIONS`). Separate from `pages` and from the marketing email templates' `templates` area: publishing a template changes the public rendering of an entire page type, and reusing `templates` would govern it with the email permission. The migration inserts the catalog rows and grants all five actions to `ADMIN` and `EDITOR` idempotently (the `site_layout` precedent).
+- The tRPC router is `pageTemplates`, mapped to the area through `AREA_ALIASES` (`pageTemplates` → `page_templates`). Read procedures (`get*`) require `read`, creation `create`, save `update`, publish/unpublish `publish`, delete `delete`; assignment mutations require `publish` explicitly via `permissionProcedure`, because they change what visitors see immediately and path-derived mapping would send them to `update` or `delete`.
+- Gating: the list/layout requires `page_templates.read`; creating a template requires `create`; opening a template's builder requires `update`; publish/unpublish and assignment writes require `publish`; deletion requires `delete`. UI controls (Save, Publish, Delete, assign) are hidden with `usePermission` when the permission is missing. `read` covers list, detail, version history and drafts in the admin section, with no draft/live split (drafts never render publicly), like `pages.read`.
 
 ### Source inventory (v1)
 
