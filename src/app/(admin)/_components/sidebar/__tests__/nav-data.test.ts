@@ -76,6 +76,7 @@ describe("admin navigation structure", () => {
       "Tags",
       "Widgets",
       "Site layout",
+      "Page templates",
     ]);
   });
 

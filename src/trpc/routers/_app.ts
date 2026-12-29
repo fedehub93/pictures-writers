@@ -14,6 +14,7 @@ import { formsRouter } from "@/modules/forms/server/procedures";
 import { formSubmissionsRouter } from "@/modules/forms/submissions/server/procedures";
 import { mediaRouter } from "@/modules/media/server/procedures";
 import { ordersRouter } from "@/modules/shop/orders/server/procedures";
+import { pageTemplatesRouter } from "@/modules/templates/server/procedures";
 import { productCategoriesRouter } from "@/modules/shop/product-categories/server/procedures";
 import { productsRouter } from "@/modules/shop/products/server/procedures";
 import { pagesRouter } from "@/modules/pages/server/procedures";
@@ -43,6 +44,7 @@ export const appRouter = createTRPCRouter({
   mailSettings: settingsRouter,
   media: mediaRouter,
   orders: ordersRouter,
+  pageTemplates: pageTemplatesRouter,
   pages: pagesRouter,
   posts: postsRouter,
   productCategories: productCategoriesRouter,

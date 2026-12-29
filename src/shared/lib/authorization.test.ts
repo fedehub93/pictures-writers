@@ -82,6 +82,27 @@ describe("authorization policy", () => {
     ]);
   });
 
+  it("maps pageTemplates procedures to the page_templates permission area", () => {
+    expect(getProcedurePermissions("pageTemplates.create")).toEqual([
+      PERMISSIONS.PAGE_TEMPLATES_CREATE,
+      "page_templates.manage",
+    ]);
+    expect(getProcedurePermissions("pageTemplates.update")).toEqual([
+      PERMISSIONS.PAGE_TEMPLATES_UPDATE,
+      "page_templates.manage",
+    ]);
+    expect(getProcedurePermissions("pageTemplates.publish")).toEqual([
+      PERMISSIONS.PAGE_TEMPLATES_PUBLISH,
+    ]);
+    expect(getProcedurePermissions("pageTemplates.unpublish")).toEqual([
+      PERMISSIONS.PAGE_TEMPLATES_PUBLISH,
+    ]);
+    expect(getProcedurePermissions("pageTemplates.delete")).toEqual([
+      PERMISSIONS.PAGE_TEMPLATES_DELETE,
+      "page_templates.manage",
+    ]);
+  });
+
   it("keeps read access exact while allowing manage as a mutation fallback", () => {
     expect(getPermissionAlternatives("users.read")).toEqual(["users.read"]);
     expect(getPermissionAlternatives("users.update")).toEqual([

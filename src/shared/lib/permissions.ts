@@ -30,6 +30,11 @@ export const PERMISSIONS = {
   SITE_LAYOUT_READ: "site_layout.read",
   SITE_LAYOUT_UPDATE: "site_layout.update",
   SITE_LAYOUT_PUBLISH: "site_layout.publish",
+  PAGE_TEMPLATES_READ: "page_templates.read",
+  PAGE_TEMPLATES_CREATE: "page_templates.create",
+  PAGE_TEMPLATES_UPDATE: "page_templates.update",
+  PAGE_TEMPLATES_DELETE: "page_templates.delete",
+  PAGE_TEMPLATES_PUBLISH: "page_templates.publish",
   PRODUCTS_READ: "products.read",
   PRODUCTS_CREATE: "products.create",
   PRODUCTS_UPDATE: "products.update",
@@ -110,6 +115,7 @@ const AREA_ALIASES: Record<string, string> = {
   productCategories: "product-categories",
   scheduler: "posts",
   siteRegions: "site_layout",
+  pageTemplates: "page_templates",
 };
 
 const READ_OPERATIONS = new Set([

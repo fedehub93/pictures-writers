@@ -1,5 +1,6 @@
-export function formatBytes(bytes: number, decimals = 2) {
-  if (!+bytes) return "0 Bytes";
+import { format } from "date-fns";
+
+export function formatBytes(bytes: number, decimals = 2) {  if (!+bytes) return "0 Bytes";
 
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
@@ -54,3 +55,11 @@ export const formatDate = ({
 export const convertToSubcurrency = (amount: number, factor = 100) => {
   return Math.round(amount * factor);
 };
+
+/**
+ * Backoffice timestamp: day, month, year and time, with an em dash for the
+ * empty value so tables keep an honest cell instead of a blank.
+ */
+export function formatDateTime(value: Date | null): string {
+  return value ? format(value, "d MMM yyyy, HH:mm") : "—";
+}

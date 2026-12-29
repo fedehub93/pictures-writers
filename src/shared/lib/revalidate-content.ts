@@ -19,6 +19,7 @@ export type RevalidateScope =
   | "review"
   | "settings"
   | "widgets"
+  | "template"
   | "all";
 
 /**
@@ -47,6 +48,12 @@ export type RevalidateScope =
  * - **settings**: root layout (navbar/footer) — settings affect the whole site
  * - **widgets**: root layout only — widgets render on every post page (sidebar, bottom,
  *   popup) and potentially the home/hero, so a change invalidates the whole site.
+ * - **template**: one route pattern of a Page template's page type. A template
+ *   has no URL of its own, so the `slug` argument is a route pattern from the
+ *   page-type registry (src/modules/templates/registry.ts), revalidated as a
+ *   page file — which replaces every dynamic page the template can serve.
+ *   Publishing, unpublishing, reassigning or deleting a template revalidates
+ *   each of its type's patterns (ADR-0059).
  * - **all**: root layout — emergency "revalidate everything" (replaces the old webhook build)
  *
  * `sitemap.xml` and the two `llms` files are not revalidated: they are generated
@@ -56,10 +63,20 @@ export function revalidateContent(
   scope: RevalidateScope,
   slug?: string,
 ): void {
+  // A template never renders a standalone page: the slug argument is a route
+  // pattern from the page-type registry, and it is revalidated as a page file
+  // so every dynamic page of that type re-renders. Handled before the generic
+  // slug path below, which would treat the pattern as a concrete URL.
+  if (scope === "template") {
+    if (slug) {
+      revalidatePath(leadingSlash(slug), "page");
+    }
+    return;
+  }
+
   // Revalidate the specific content page if a slug is provided
   if (slug) {
-    const normalizedSlug = slug.startsWith("/") ? slug : `/${slug}`;
-    revalidatePath(normalizedSlug);
+    revalidatePath(leadingSlash(slug));
   }
 
   switch (scope) {
@@ -114,4 +131,9 @@ export function revalidateContent(
       revalidatePath("/", "layout");
       break;
   }
+}
+
+/** Normalize a path or route pattern to its leading-slash form. */
+function leadingSlash(value: string): string {
+  return value.startsWith("/") ? value : `/${value}`;
 }

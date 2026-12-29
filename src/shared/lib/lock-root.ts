@@ -10,7 +10,8 @@ export type RootLockTable =
   | "PageRoot"
   | "PostRoot"
   | "ProductRoot"
-  | "SiteRegion";
+  | "SiteRegion"
+  | "TemplateRoot";
 
 /**
  * Acquire a `SELECT ... FOR UPDATE` row lock on a root inside a transaction.
@@ -18,8 +19,8 @@ export type RootLockTable =
  * Call this at the start of any transaction that mutates the publication state
  * of a root (publish, unpublish, schedule, edit) so concurrent writers cannot
  * interleave and end up with a lost update or two live versions. Shared by the
- * Page, Post, Product and Site region root/version models so all serialize the
- * same way.
+ * Page, Post, Product, Site region and Template root/version models so all
+ * serialize the same way.
  */
 export async function acquireRootLock(
   tx: Prisma.TransactionClient,
@@ -40,6 +41,9 @@ export async function acquireRootLock(
       return;
     case "SiteRegion":
       await tx.$queryRaw`SELECT id FROM "SiteRegion" WHERE id = ${rootId} FOR UPDATE`;
+      return;
+    case "TemplateRoot":
+      await tx.$queryRaw`SELECT id FROM "TemplateRoot" WHERE id = ${rootId} FOR UPDATE`;
       return;
     default: {
       const unexpectedTable: never = table;

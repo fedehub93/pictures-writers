@@ -38,6 +38,19 @@ describe("revalidateContent", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/", "layout");
   });
 
+  it("revalidates the page-type route pattern when a template changes", () => {
+    // A template has no URL of its own: what changes is every dynamic page
+    // of its page type, so the scope revalidates the registry's route
+    // pattern as a page file.
+    revalidateContent("template", "/(home)/(routes)/[...slug]");
+
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledTimes(1);
+  });
+
   it("revalidates every public Page route when a review changes", () => {
     revalidateContent("review");
 
