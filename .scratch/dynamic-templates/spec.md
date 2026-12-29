@@ -1,6 +1,7 @@
 # Spec: Page templates and dynamic values
 
 Status: approved by the user (final review, 2026-12-29) — the map's destination
+Amended: approved by the user (2026-12-29) — legacy parity, widget sidebar block and product action button (tickets 16–18)
 Effort: `.scratch/dynamic-templates/` (wayfinder map `map.md`)
 Decisions recorded in ADR-0057, ADR-0058, ADR-0059; vocabulary in `GLOSSARY.md` "Page templates".
 
@@ -17,6 +18,8 @@ Introduce the **Page template**: a Puck document with no URL of its own, created
 Inside a template, editors compose the page from the existing blocks plus content of the entity being viewed, through **dynamic values**. Every compatible field gains a small dynamic button opening a picker of the **dynamic sources** compatible with that field — the post's title, cover and date; the product's price and gallery; the category's description — grouped by context (Post / Product / Category / Site), each previewing its value. A text field mixes free text and **tokens** (`Read more about {{ post.title }}`); an image or link field holds exactly one dynamic source, shown as a chip. **Installation settings** (site name, logo, contact email, social channels, organisation data) are available as sources on *every* page, templated or not.
 
 The editor works against a **sample entity** — a real published post or product the user picks — so the canvas shows the template as it will actually render, resolving through the same resolver the published page uses. A dedicated **Post body** block renders the entity's rich-text body wherever the editor places it.
+
+Page templates replace only the legacy **UI**; the non-UI behaviour of the hard-coded fallback stays: templated pages emit the same structured data (JSON-LD), normalize the post body through the active ad blocks, and keep the empty-archive redirects. The legacy hard-coded views are never modified and remain the fallback for installations that do not assign a template. The legacy post sidebar comes back as a **Widget sidebar** block (enabled widgets, no longer hard-coded), and product flows (Stripe checkout, ebook download, submission) are exposed through one generic **Action button** block backed by a code-registered action catalog, never through a family of special buttons.
 
 ## User Stories
 
@@ -62,6 +65,20 @@ The editor works against a **sample entity** — a real published post or produc
 40. As a **developer**, I want the registry to fix each source's formatter and escaper, so that rendering and escaping are decided once, centrally, not per field.
 41. As a **developer**, I want the same pure resolver used by the public render and the canvas, so that preview and production cannot drift apart.
 42. As a **developer**, I want resolution as one hydrate pass over the document on the Smart-link walk precedent, so that the pipeline stays a single, testable seam.
+43. As a **search engine**, I want a templated post, product or archive page to expose the same structured data as the hard-coded fallback, so that assigning a template never changes the rich results the page earns.
+44. As a **site owner**, I want template content and dynamic values to never alter, suppress or duplicate the entity's JSON-LD, so that editors cannot break SEO by designing a page.
+45. As a **site visitor**, I want a templated post body to keep the active ad blocks in the same positions and targeting as the legacy view, so that ad campaigns keep delivering on templated posts.
+46. As a **site editor**, I want the template canvas to preview the post body with the same ad-block normalization as the published page, so that the design preview matches production.
+47. As a **site visitor**, I want an empty post category archive to keep redirecting to `/blog` and an empty product category archive to `/shop/ebooks` even with a template assigned, so that empty taxonomy pages behave as before.
+48. As a **site editor**, I want a **Widget sidebar** block that renders every enabled `POST_SIDEBAR` widget in the legacy order, so that I can recreate the legacy blog sidebar inside a template.
+49. As a **site visitor**, I want the templated sidebar to stay sticky by default and to filter widget posts with the current post's categories, so that it behaves like the legacy sidebar.
+50. As a **site editor**, I want the canvas to preview enabled widgets from a server snapshot with a selectable marker when there are none, so that I can place the sidebar without browser queries.
+51. As a **site editor**, I want one generic **Action button** block in product templates with an action picked from a catalog, so that I can add checkout, download or submission without a family of special button blocks.
+52. As a **site visitor**, I want the Action button to run the same Stripe checkout, gated ebook download or submission navigation as the legacy product page, and to degrade the same way when a flow is unavailable, so that templated products keep working.
+53. As a **site editor**, I want the Action button to show only on product detail templates and to preview the sample product's availability in the canvas, so that I never place a button that cannot work on the entity.
+54. As a **developer**, I want new product actions to be registered in a code catalog, so that extending the Action button is mechanical and the normal Button stays a simple link block.
+55. As a **developer**, I want the legacy hard-coded views left untouched and parity proven by tests comparing both branches, so that installations that do not adopt templates keep working exactly as before.
+56. As a **site owner**, I want product templates to offer checkout, download and submission through the Action button, so that assigning a product template does not stop sales or lead flows.
 
 ## Implementation Decisions
 
@@ -96,6 +113,14 @@ Everything below is decided; the ADR links record the hard-to-reverse core. Term
 
 - A shared server helper, `resolveTemplate(pageType, ref)`, is called per route just before the hard-coded view: the page-then-post catch-all for the post detail, the shop category and product routes for product pages. Each route keeps its shape; templates render on the same route files as the views they override.
 
+### Legacy parity
+
+- **The hard-coded views are never modified.** An assigned template replaces their UI, but the non-UI behaviour they emit is carried by the templated branch itself; the legacy code stays byte-for-byte the fallback for installations that do not adopt templates.
+- **Structured data (JSON-LD) is route-level and entity-derived.** The route that renders a template emits the entity's JSON-LD automatically, from the same entity row and Installation settings the hard-coded view uses, independently of the template's Puck document. The editor cannot suppress or alter it; a template's dynamic values and blocks never change structured data. The set matches the hard-coded fallback exactly: `BlogPosting` + `FAQPage` on post detail; `Product` (or `Course` + `Event` for a webinar with valid lessons) + `BreadcrumbList` + `FAQPage` on product detail; `BreadcrumbList` on product category archive; `ItemList` on post category archive, derived from the category's published posts with the same model read as the hard-coded view, independent of the collection blocks the template configures. `Organization` + `WebSite` stay in the layout on every page. The template branch composes the existing JSON-LD leaf components on its own; no helper is extracted from the legacy views. The pre-existing missing `BreadcrumbList` on `BlogPosting` stays out (separate SEO gap).
+- **Post body ad blocks are preserved.** On a templated post detail the entity's TipTap body runs through the legacy ad-block selection (active campaign and block, exclusions by post/category/tag) and placement/word-count normalization before the Post body block renders it; the canvas sample preview applies the same normalization to the sample post's body. Product bodies never had ad-block normalization and stay raw.
+- **Empty archive redirects are preserved.** A templated post category archive with zero published posts still redirects to `/blog`; a templated product category archive with zero published products still redirects to `/shop/ebooks`, matching the hard-coded target. A missing category keeps the hard-coded route's outcome.
+- **Legacy UI not carried over:** `POST_BOTTOM` widgets, the `MODAL_POPUP` product pop, product FAQ/review sections, and the legacy `PostTemplate` quirk that renders nothing when a post has no categories remain out of this parity work (see Out of Scope and roadmap). The legacy Widget model itself is untouched.
+
 ### Composition — ADR-0058
 
 - **One mechanism, hybrid by field kind.** Text fields hold free text with **tokens** inline — the Shopify model. Whole-value fields (image, link target) hold authored content or **exactly one** dynamic value of the compatible category, stored as a Smart-link-style discriminated union resolved at render. The field's type decides only what the picker offers and admits; the interpolation semantics never differ.
@@ -124,9 +149,24 @@ Everything below is decided; the ADR links record the hard-to-reverse core. Term
 - The registry declares each source's **formatter and escaper**. A token in a plain string prop lands as text React escapes anyway; a token inside Content-field HTML is HTML-escaped at substitution; a whole-value image or link source resolves to a **validated URL** through the same semantics Smart-link resolution already uses. Entity content is **never interpolated into raw HTML**.
 - A recognized source resolving to nothing (a post without authors) renders as **empty text**; a missing whole-value falls to the consuming **block's own empty state**. No system-injected placeholder, ever: the design stays the author's.
 
-### SEO
+### Widget sidebar block
+
+- A new **Widget sidebar** block is available in the **template palette only** (initially). It has no content fields — only the shared style and animation fields every block has — and renders the enabled `POST_SIDEBAR` widgets in their editorial `sort` order through the same widget components the legacy post sidebar uses (search box, posts, category, products, socials).
+- It wraps the widgets in the legacy sticky container by default (`offsetTop = 100`, `offsetBottom = 20`), like the hard-coded post sidebar.
+- On a post detail template the widget-post filter receives the viewed post's categories (the sample post's categories in the canvas); on other templates the block renders the widgets without a post-category context.
+- The public render queries the enabled widgets on the server and renders nothing when there are none; the canvas keeps a selectable marker in that case and previews the enabled widgets from a server snapshot passed through Puck metadata (the collection-preview pattern), never fetching from the browser. The legacy sidebar and post template code stay untouched.
+
+### Product action button
+
+- A new **Action button** block is available in the **template palette only** and is offered only in `PRODUCT_DETAIL` templates. It is one generic block, not a family: the author picks one action from a code-registered catalog; the block reuses the Button's visual fields (label, variant, icon, styles, animation) but has no link target. The normal **Button** block stays a plain link block, untouched.
+- v1 action catalog: `product.checkout` (paid products: creates the Stripe hosted checkout session with the product id and redirects; when the Stripe Integration is unavailable, renders the same checkout-unavailable notice as legacy), `product.download` (ebook in form mode with a form: opens the gated download modal with the product form, reCAPTCHA, email delivery, submission recording, automations and analytics event of legacy), `product.submission` (form-mode webinar/service: navigates to the product's submission sub-route). Applicability follows the hard-coded views: an action not applicable to the current entity renders no button publicly (the canvas shows the selectable marker with the reason). Adding a future action is a catalog entry, not a new block.
+- Product context travels through Puck metadata from the server render and the builder sample snapshot — product identity, slug/url, type, acquisition mode, form and hydrated form content when present, title, cover and the boolean checkout availability (no integration secrets). The public template render resolves the same server-side context the hard-coded view uses; the canvas previews actions against the sample product.
+- The sticky mobile bottom CTA and the scroll-to-summary behavior stay layout concerns (recreatable with a Button and styles), not actions.
+
+### SEO and structured data
 
 - Metadata stays **out of the canvas**, exactly as today: each route's `generateMetadata` produces title/description/canonical from the entity's SEO row. Assigning a template never changes a page's SEO, and the fallback is identical in both branches.
+- Structured data stays out of the canvas too, and is emitted at route level for the templated branch (see Legacy parity above): same `application/ld+json` payloads as the hard-coded fallback for the same entity and settings, never suppressed or changed by the template document. The legacy views are not modified; the template branch composes the existing JSON-LD components itself.
 
 ### Picker UX — validated by the prototype ("Assemble the final spec" inputs, ticket 07)
 
@@ -217,16 +257,22 @@ A good test here asserts **external behavior only** — what the resolver produc
 - **The picker** is a UI seam tested as the Puck suites test fields: rendering the compatible sources only, the context grouping, the two triggers, the chip for whole-value, and the save-time warning listing unrecognized tokens. Prior art: the rich-text field suites (decoration, caret insertion) and the block field suites in the Puck tests. The builder probe (browser probe against the agent environment) verifies the popover end-to-end in the real editor, as the prototype's headless check did.
 - **The registry** gets a contract test: every declared source has formatter and escaper, every page type declares route patterns and admitted scopes — the invariants the pipeline depends on.
 - **SEO regression**: assigning a template leaves `generateMetadata` output unchanged (same title/description/canonical as the hard-coded branch).
+- **Legacy parity tests**: route-level integration comparing the `application/ld+json` payloads extracted from the rendered HTML of the hard-coded and templated branches for all four page types (same types and fields, no duplicates, template content/tokens cannot alter them), plus metadata identity; seeded active/excluded ad blocks produce the same normalized post body on the public template and the canvas sample, while product bodies stay raw; empty category archives with and without a template redirect to the same target. Prior art: the existing SEO regression tests and the route-level template suites.
+- **Widget sidebar block**: rendering tests for enabled `POST_SIDEBAR` widgets in `sort` order through the legacy widget components, sticky default, public omission and canvas marker when none are enabled, post-category context on public and sample, server-snapshot preview, template-palette-only registration. Prior art: the collection-block and template sample/builder suites.
+- **Action button**: block render tests for each catalog action per product type/acquisition mode, checkout request/redirect and unavailable notice, download modal flow (reCAPTCHA, email delivery, submission recording and GTM event mocked), submission navigation target, inapplicable action omission, sample-product canvas metadata, palette restriction to `PRODUCT_DETAIL`, action-catalog contract, unchanged Button behavior. Prior art: the product-detail degradation tests, the Puck block suites and the template sample/builder tests.
 
 ## Out of Scope
 
 - **Conditional header/footer per template** — a redesign of the Site regions; separate effort.
-- **Retiring the legacy Widget model** (`POST_SIDEBAR`/`POST_BOTTOM`/`MODAL_POPUP`) — overlaps the new system but is its own effort.
+- **Retiring the legacy Widget model** (`POST_SIDEBAR`/`POST_BOTTOM`/`MODAL_POPUP`) — overlaps the new system but is its own effort. The Widget sidebar block reads the existing `POST_SIDEBAR` widgets; the `POST_BOTTOM` widgets and the `MODAL_POPUP` product pop are not carried over in this round.
 - **User-defined page types at runtime** — page types are code-registered by design.
 - **The per-entity override UI** — the engine covers entity scope (ADR-0057); only the UI is post-v1.
 - **The implementation itself** — this spec is the destination; build tickets are born from it.
 - **Always-on source styling, per-token fallback, per-occurrence formatting, i18n of token strings** — deliberate grammar extensions, held out of v1 (`\{{` reserves the syntax space).
 - **Author public pages** as link sources (no author routes exist today).
+- **FAQ and product-scoped reviews blocks** — FAQ sections and product reviews stay future blocks; structured-data parity already preserves the FAQ and review schema. No new FAQ source or product review filter in this round.
+- **Sticky mobile product CTA and scroll-to-summary** — layout concerns, recreatable with the Button block and styles, not Action button actions.
+- **The missing `BreadcrumbList` on `BlogPosting`** — a pre-existing SEO gap, tracked separately, not part of legacy parity.
 
 ## Further Notes
 
@@ -246,6 +292,9 @@ A good test here asserts **external behavior only** — what the resolver produc
 | Picker: popover with two triggers, chip, save-time warn | [Prototype: the dynamic tags picker](issues/07-prototype-the-dynamic-tags-picker.md) |
 | Competitor model (Shopify interpolation, WordPress chain, Elementor cautionary tale) | [How competitors model dynamic templates](issues/01-how-competitors-model-dynamic-templates.md) (branch `research/competitors`) |
 | Puck 0.24: zero core changes needed, no `templates` option | [What the Puck fork offers for dynamic tags](issues/02-what-the-puck-fork-offers-for-dynamic-tags.md) (branch `research/puck-fork`) |
+| Legacy parity: route-level structured data, post ad blocks, empty archive redirects, legacy untouched | Ticket 16 · `docs/marketing/seo/schema.md` note |
+| Widget sidebar block | Ticket 17 |
+| Product action button and action catalog | Ticket 18 |
 
 ### Post-v1 roadmap (fog that graduated or was deferred by decision)
 
@@ -253,6 +302,9 @@ A good test here asserts **external behavior only** — what the resolver produc
 - Per-entity override UI on top of the existing `ENTITY` scope.
 - Grammar extensions: `\{{` escape syntax, per-token fallback, per-occurrence formatting.
 - A gallery block (whole-list rendering) if the implementation split does not already carry it.
+- FAQ block and product-scoped reviews block (FAQ and review structured data already preserved by ticket 16).
+- `POST_BOTTOM` widgets and the `MODAL_POPUP` product pop (legacy Widget model retirement remains its own effort).
+- Further product action catalog entries; sticky mobile CTA as a layout pattern if needed.
 
 ### Proposed implementation split
 
@@ -266,6 +318,14 @@ Ordered; each ticket lands testable. Born as `ready-for-agent` issues (09–15) 
 6. **Picker** — the popover (compatible sources, context groups, previews, search), the in-field/canvas button and `{{` typeahead triggers, the whole-value chip, the view-only token decoration in rich text, the save-time warn pass; Puck suites + builder probe.
 7. **Gallery + archive listings** — the whole-gallery block (if not already carried by 5) and the category-context wiring of the collection blocks in archives.
 
+### Follow-up tickets (legacy parity and blocks, 2026-12-29)
+
+Born from the post-implementation review, at the user's instruction, as `ready-for-agent` issues 16–18:
+
+- **Legacy parity on templated pages** — ticket 16: route-level JSON-LD parity, post ad-block normalization public and canvas, empty archive redirects, parity tests, SEO schema note.
+- **Sidebar widget block** — ticket 17: enabled `POST_SIDEBAR` widgets as a template-only block with sticky default and server snapshot preview.
+- **Product action button** — ticket 18: one generic Action button block with a code-registered catalog (checkout, download, submission), product context in metadata, legacy degradation.
+
 ### Caveats carried from the research
 
 - Every statement about Elementor's conflict resolution carries a **community-source caveat** — it is officially undocumented; our scoped rule table exists precisely to make that failure mode structurally impossible.
@@ -276,3 +336,4 @@ Ordered; each ticket lands testable. Born as `ready-for-agent` issues (09–15) 
 - Text legitimately displaying `{{ }}` interpolates when the key is registered; `\{{` is held in reserve.
 - Hand-typed tokens can be wrong; the picker is the intended path, and save-time validation only warns.
 - A post source pasted into a product template renders literally (registry vocabulary mismatch) — covered by the fail-safe and surfaced by the warn pass.
+- A product template without an Action button does not process checkout, ebook download or submission: those flows are exposed through the Action button block (ticket 18), not injected by the template itself.
