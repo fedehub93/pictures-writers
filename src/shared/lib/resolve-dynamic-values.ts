@@ -54,6 +54,7 @@ export function resolveDynamicValuesInPuckData<T>(
   return resolveNode(data, sources, false) as T;
 }
 
+
 function resolveNode(
   node: unknown,
   sources: DynamicSources,

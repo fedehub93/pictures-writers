@@ -8,6 +8,7 @@ import type { Prisma } from "@/generated/prisma";
 
 import { createTagSeo } from "@/lib/seo";
 import { buildListOrderBy } from "@/shared/lib/list-sorting";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 
 import { tagInsertSchema, tagUpdateSchema, tagUpdateSeoSchema } from "../schemas";
 
@@ -38,6 +39,7 @@ export const tagsRouter = createTRPCRouter({
       }
 
       await createTagSeo(tag);
+      revalidateContent("tag", `blog/${tag.slug}`);
 
       return tag;
     }),
@@ -56,7 +58,7 @@ export const tagsRouter = createTRPCRouter({
         });
       }
 
-      return db.tag.update({
+      const updated = await db.tag.update({
         where: { id: input.id },
         data: {
           title: input.title,
@@ -64,6 +66,9 @@ export const tagsRouter = createTRPCRouter({
           description: input.description,
         },
       });
+      revalidateContent("tag", `blog/${updated.slug}`);
+
+      return updated;
     }),
 
   updateSeo: protectedProcedure
@@ -80,7 +85,7 @@ export const tagsRouter = createTRPCRouter({
         });
       }
 
-      return db.seo.update({
+      const updated = await db.seo.update({
         where: { id: tag.seoId },
         data: {
           title: input.title,
@@ -92,6 +97,9 @@ export const tagsRouter = createTRPCRouter({
           noFollow: input.noFollow,
         },
       });
+      revalidateContent("tag", `blog/${tag.slug}`);
+
+      return updated;
     }),
 
   remove: protectedProcedure
@@ -119,6 +127,7 @@ export const tagsRouter = createTRPCRouter({
           where: { id: tag.seoId },
         });
       }
+      revalidateContent("tag", `blog/${tag.slug}`);
 
       return deletedTag;
     }),

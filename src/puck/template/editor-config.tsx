@@ -1,15 +1,16 @@
-import type { Config } from "@puckeditor/core";
+import type { ComponentConfig, Config } from "@puckeditor/core";
 
 import { editorComponentConfigs } from "../config";
 import { RootEditor } from "../root";
 import { pickComponentConfigs } from "../region/palettes";
+import { withTemplateDynamicPreview } from "./preview";
 
 /**
  * Blocks a Page template composes from: the page palette minus the dynamic
  * collection blocks (`LatestPosts`, `Reviews`). Those receive the entity's
  * category context with a later ticket, so offering them now would render
- * dead listings. The dynamic-value fields and the entity body block join the
- * same later tickets; v1 is the basic Puck document.
+ * dead listings. The dynamic-value fields join the same later ticket; v1 is
+ * the basic Puck document with resolved canvas previews.
  */
 const TEMPLATE_COMPONENT_NAMES = [
   "Container",
@@ -23,12 +24,26 @@ const TEMPLATE_COMPONENT_NAMES = [
   "PostBody",
 ] as const;
 
+const templateComponents = pickComponentConfigs(
+  TEMPLATE_COMPONENT_NAMES,
+  editorComponentConfigs,
+);
+
+const previewComponents = Object.fromEntries(
+  Object.entries(templateComponents).map(([name, component]) => [
+    name,
+    withTemplateDynamicPreview(component as ComponentConfig<Record<string, unknown>>),
+  ]),
+) as Config["components"];
+
 /**
  * Puck editor palette for a Page template.
  *
  * A plain `RootEditor` root, not the page editor root: a template has no site
  * layout preview of its own — it renders inside the entity's page, whose
- * header and footer come from the Site regions, not from the template.
+ * header and footer come from the Site regions, not from the template. Every
+ * block resolves its props against the sample entity snapshot the builder
+ * page passes through Puck metadata.
  */
 export const templateEditorConfig: Config = {
   categories: {
@@ -53,9 +68,6 @@ export const templateEditorConfig: Config = {
       components: ["PostBody"],
     },
   },
-  components: pickComponentConfigs(
-    TEMPLATE_COMPONENT_NAMES,
-    editorComponentConfigs,
-  ),
+  components: previewComponents,
   root: RootEditor,
 };

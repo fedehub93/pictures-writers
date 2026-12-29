@@ -1,18 +1,26 @@
 import {
-  dynamicImageSource,
-  dynamicTextSource,
-  dynamicUrlSource,
-  type DynamicImageValue,
-  type DynamicSources,
+  buildDynamicSourceValue,
+  type AnyDynamicSourceDefinition,
+} from "@/shared/lib/dynamic-source-definitions";
+import type {
+  DynamicImageValue,
+  DynamicSources,
+  DynamicSourceValue,
 } from "@/shared/lib/dynamic-sources";
 
-import { DYNAMIC_SOURCE_FORMATTERS } from "../registry";
+import {
+  CATEGORY_ARCHIVE_DYNAMIC_SOURCES,
+  POST_DETAIL_DYNAMIC_SOURCES,
+  PRODUCT_DETAIL_DYNAMIC_SOURCES,
+  getProductMetadataDynamicSourceDefinitions,
+  type TemplateProductType,
+} from "../registry";
 
 /**
  * Pure builders for the entity half of a template's sources map. The settings
- * half comes from the shared settings builder; the hydrate pass receives both.
- * Structural inputs keep these builders usable against the public entity
- * queries without pulling a server module into the pure layer.
+ * half comes from the shared settings builder; the hydrate pass and the canvas
+ * both consume the merged map. Every entry is produced through its registry
+ * definition, so the registry's formatter and escaper are the only ones used.
  */
 
 type MediaSourceInput = {
@@ -24,6 +32,14 @@ function toImageValue(
   media: MediaSourceInput | null | undefined,
 ): DynamicImageValue | null {
   return media ? { src: media.url, alt: media.altText ?? undefined } : null;
+}
+
+function put(
+  sources: Record<string, DynamicSourceValue>,
+  definition: AnyDynamicSourceDefinition,
+  raw: unknown,
+): void {
+  sources[definition.key] = buildDynamicSourceValue(definition, raw);
 }
 
 export type PostDetailSourceInput = {
@@ -47,31 +63,39 @@ export type PostDetailSourceInput = {
 export function buildPostDetailSources(
   post: PostDetailSourceInput,
 ): DynamicSources {
-  return {
-    "post.title": dynamicTextSource(post.title),
-    "post.description": dynamicTextSource(post.description),
-    "post.publishedAt": dynamicTextSource(
-      DYNAMIC_SOURCE_FORMATTERS.localizedDate(post.publishedAt),
-    ),
-    "post.authorNames": dynamicTextSource(
-      post.authors
-        .map(({ user }) => `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim())
-        .filter(Boolean)
-        .join(", "),
-    ),
-    "post.categoryTitles": dynamicTextSource(
-      post.categories.map(({ category }) => category.title).join(", "),
-    ),
-    "post.tagTitles": dynamicTextSource(
-      post.tags.map((tag) => tag.title).join(", "),
-    ),
-    "post.cover": dynamicImageSource(toImageValue(post.imageCover)),
-    "post.url": dynamicUrlSource(`/${post.slug}/`),
-  };
+  const sources: Record<string, DynamicSourceValue> = {};
+
+  put(sources, POST_DETAIL_DYNAMIC_SOURCES.title, post.title);
+  put(sources, POST_DETAIL_DYNAMIC_SOURCES.description, post.description);
+  put(sources, POST_DETAIL_DYNAMIC_SOURCES.publishedAt, post.publishedAt);
+  put(
+    sources,
+    POST_DETAIL_DYNAMIC_SOURCES.authorNames,
+    post.authors.map(({ user }) => user),
+  );
+  put(
+    sources,
+    POST_DETAIL_DYNAMIC_SOURCES.categoryTitles,
+    post.categories.map(({ category }) => category.title),
+  );
+  put(
+    sources,
+    POST_DETAIL_DYNAMIC_SOURCES.tagTitles,
+    post.tags.map((tag) => tag.title),
+  );
+  put(
+    sources,
+    POST_DETAIL_DYNAMIC_SOURCES.cover,
+    toImageValue(post.imageCover),
+  );
+  put(sources, POST_DETAIL_DYNAMIC_SOURCES.url, `/${post.slug}/`);
+
+  return sources;
 }
 
 export type ProductDetailSourceInput = {
   slug: string;
+  type: TemplateProductType;
   title: string;
   price: number | null;
   discountedPrice: number | null;
@@ -82,6 +106,7 @@ export type ProductDetailSourceInput = {
     media: MediaSourceInput;
     sort: number;
   }>;
+  metadata: unknown;
 };
 
 export function buildProductDetailSources(
@@ -89,32 +114,49 @@ export function buildProductDetailSources(
 ): DynamicSources {
   const gallery = [...product.gallery].sort((a, b) => a.sort - b.sort);
   const firstGalleryImage = gallery[0]?.media ?? null;
+  const sources: Record<string, DynamicSourceValue> = {};
 
-  return {
-    "product.title": dynamicTextSource(product.title),
-    "product.price": dynamicTextSource(
-      DYNAMIC_SOURCE_FORMATTERS.price(product.price),
-    ),
-    "product.discountedPrice": dynamicTextSource(
-      DYNAMIC_SOURCE_FORMATTERS.price(product.discountedPrice),
-    ),
-    "product.isFree": dynamicTextSource(
-      product.acquisitionMode === "FREE" ? "Gratuito" : "",
-    ),
-    "product.categoryTitle": dynamicTextSource(product.category?.title),
-    "product.cover": dynamicImageSource(toImageValue(product.imageCover)),
-    "product.firstGalleryImage": dynamicImageSource(
-      toImageValue(firstGalleryImage),
-    ),
-    "product.url": dynamicUrlSource(
-      product.category
-        ? `/shop/${product.category.slug}/${product.slug}/`
-        : null,
-    ),
-    "product.categoryUrl": dynamicUrlSource(
-      product.category ? `/shop/${product.category.slug}/` : null,
-    ),
-  };
+  put(sources, PRODUCT_DETAIL_DYNAMIC_SOURCES.title, product.title);
+  put(sources, PRODUCT_DETAIL_DYNAMIC_SOURCES.price, product.price);
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.discountedPrice,
+    product.discountedPrice,
+  );
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.isFree,
+    product.acquisitionMode,
+  );
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.categoryTitle,
+    product.category?.title ?? null,
+  );
+  put(sources, PRODUCT_DETAIL_DYNAMIC_SOURCES.cover, toImageValue(product.imageCover));
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.firstGalleryImage,
+    toImageValue(firstGalleryImage),
+  );
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.url,
+    product.category ? `/shop/${product.category.slug}/${product.slug}/` : null,
+  );
+  put(
+    sources,
+    PRODUCT_DETAIL_DYNAMIC_SOURCES.categoryUrl,
+    product.category ? `/shop/${product.category.slug}/` : null,
+  );
+
+  for (const definition of getProductMetadataDynamicSourceDefinitions(
+    product.type,
+  )) {
+    put(sources, definition, product.metadata);
+  }
+
+  return sources;
 }
 
 export type CategoryArchiveSourceInput = {
@@ -126,19 +168,28 @@ export type CategoryArchiveSourceInput = {
 export function buildPostCategoryArchiveSources(
   category: CategoryArchiveSourceInput,
 ): DynamicSources {
-  return {
-    "category.title": dynamicTextSource(category.title),
-    "category.description": dynamicTextSource(category.description),
-    "category.url": dynamicUrlSource(`/blog/${category.slug}/`),
-  };
+  return buildCategoryArchiveSources(category, `/blog/${category.slug}/`);
 }
 
 export function buildProductCategoryArchiveSources(
   category: CategoryArchiveSourceInput,
 ): DynamicSources {
-  return {
-    "category.title": dynamicTextSource(category.title),
-    "category.description": dynamicTextSource(category.description),
-    "category.url": dynamicUrlSource(`/shop/${category.slug}/`),
-  };
+  return buildCategoryArchiveSources(category, `/shop/${category.slug}/`);
+}
+
+function buildCategoryArchiveSources(
+  category: CategoryArchiveSourceInput,
+  url: string,
+): DynamicSources {
+  const sources: Record<string, DynamicSourceValue> = {};
+
+  put(sources, CATEGORY_ARCHIVE_DYNAMIC_SOURCES.title, category.title);
+  put(
+    sources,
+    CATEGORY_ARCHIVE_DYNAMIC_SOURCES.description,
+    category.description,
+  );
+  put(sources, CATEGORY_ARCHIVE_DYNAMIC_SOURCES.url, url);
+
+  return sources;
 }

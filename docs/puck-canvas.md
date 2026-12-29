@@ -89,6 +89,15 @@ Both paths use the same document renderer; the server-only embedded product card
 public server entry, while the canvas draws an inert placeholder for that node so no database query
 enters the editor bundle.
 
+A Page template's canvas previews its Dynamic values through the same pure resolver the published
+render uses. The builder page reads the sample entity server-side once, builds the entity plus
+settings sources map and passes it, with the sample identity, through Puck metadata; each template
+editor block resolves its plain props and whole-value unions against that map before rendering
+(`src/puck/template/preview.tsx`). Puck's transformed inline rich-text and slot props are live
+editor fields, so the preview passes them through untouched rather than replacing the raw stored
+tokens with resolved sample text. The sample pick is builder state in the `?sample=` URL parameter,
+never a field on the template.
+
 ## Style state preview
 
 Decoration and Typography Hover are authored under

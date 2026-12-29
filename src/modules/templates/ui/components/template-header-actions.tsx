@@ -20,14 +20,19 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 
 import { useTemplatePublishing } from "../hooks/use-template-publishing";
-import type { TemplateEditorState } from "../types";
+import type { TemplateEditorState, TemplateSampleOption } from "../types";
+import { TemplateSampleSelect } from "./template-sample-select";
 
 const usePuck = createUsePuck<Config>();
 
 export const TemplateHeaderActions = ({
   template,
+  sampleOptions,
+  selectedSampleId,
 }: {
   template: TemplateEditorState;
+  sampleOptions: readonly TemplateSampleOption[];
+  selectedSampleId: string | null;
 }) => {
   const trpc = useTRPC();
   const appState = usePuck((state) => state.appState);
@@ -113,6 +118,11 @@ export const TemplateHeaderActions = ({
 
   return (
     <div className="flex items-center gap-2">
+      <TemplateSampleSelect
+        options={sampleOptions}
+        selectedId={selectedSampleId}
+      />
+
       {!isPublished && (
         <Badge
           variant="outline"

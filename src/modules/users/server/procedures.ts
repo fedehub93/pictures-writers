@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 
 import { db } from "@/shared/lib/db";
 import { PERMISSIONS } from "@/shared/lib/authorization";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 import { createTRPCRouter, permissionProcedure } from "@/trpc/init";
 
 import {
@@ -223,6 +224,9 @@ export const usersRouter = createTRPCRouter({
           await deleteOwnedFileObjects([result.previousAvatar]),
         );
       }
+
+      // A user's name is an author byline on posts, listings and templates.
+      revalidateContent("author");
 
       return result.updated;
     }),

@@ -1,0 +1,274 @@
+import "server-only";
+
+import { ProductType } from "@/generated/prisma";
+
+import { db } from "@/shared/lib/db";
+import type { DynamicSources } from "@/shared/lib/dynamic-sources";
+
+import {
+  mediaAddressSelect,
+  withMediaUrl,
+} from "@/modules/media/lib/media-address";
+
+import type { TemplateSample } from "@/puck/template/metadata";
+import type { TiptapContent } from "@/types";
+
+import {
+  buildPostCategoryArchiveSources,
+  buildPostDetailSources,
+  buildProductCategoryArchiveSources,
+  buildProductDetailSources,
+} from "../lib/template-sources";
+import type { TemplatePageTypeValue } from "../registry";
+
+/**
+ * The sample entity a template builder previews against, read server-side
+ * when the builder opens (ADR-0059): the entity's sources map, its TipTap body
+ * for the Post body block, and the published entities the builder lets the
+ * user pick from. Nothing here is persisted — the URL carries the selection.
+ */
+export type TemplateEditorSample = {
+  options: TemplateSample[];
+  selected: TemplateSample | null;
+  entitySources: DynamicSources;
+  body: TiptapContent | null;
+};
+
+const EMPTY_SAMPLE: TemplateEditorSample = {
+  options: [],
+  selected: null,
+  entitySources: {},
+  body: null,
+};
+
+/**
+ * Read the sample entity for a page type. `requestedSampleId` comes from the
+ * builder URL; an id that is not among the published entities of the page
+ * type falls back to the default — the most recently published entity (the
+ * most recent category for an archive).
+ */
+export async function loadTemplateSample(
+  pageType: TemplatePageTypeValue,
+  requestedSampleId?: string | null,
+): Promise<TemplateEditorSample> {
+  switch (pageType) {
+    case "POST_DETAIL":
+      return loadPostSample(requestedSampleId);
+    case "PRODUCT_DETAIL":
+      return loadProductSample(requestedSampleId);
+    case "POST_CATEGORY_ARCHIVE":
+      return loadPostCategorySample(requestedSampleId);
+    case "PRODUCT_CATEGORY_ARCHIVE":
+      return loadProductCategorySample(requestedSampleId);
+  }
+}
+
+/** Pick the requested published option, or the first (most recent) one. */
+function selectOption(
+  options: TemplateSample[],
+  requestedSampleId?: string | null,
+): TemplateSample | null {
+  if (options.length === 0) return null;
+
+  return (
+    options.find((option) => option.id === requestedSampleId) ?? options[0]!
+  );
+}
+
+async function loadPostSample(
+  requestedSampleId?: string | null,
+): Promise<TemplateEditorSample> {
+  const roots = await db.postRoot.findMany({
+    where: { liveVersion: { isNot: null } },
+    orderBy: [{ firstPublishedAt: "desc" }, { id: "asc" }],
+    select: {
+      id: true,
+      liveVersion: { select: { title: true } },
+    },
+  });
+
+  const options = roots.flatMap((root) =>
+    root.liveVersion
+      ? [{ id: root.id, title: root.liveVersion.title }]
+      : [],
+  );
+  const selected = selectOption(options, requestedSampleId);
+  if (!selected) return { ...EMPTY_SAMPLE, options };
+
+  const root = await db.postRoot.findUnique({
+    where: { id: selected.id },
+    select: {
+      id: true,
+      slug: true,
+      liveVersion: {
+        select: {
+          title: true,
+          description: true,
+          publishedAt: true,
+          tiptapBodyData: true,
+          imageCover: { select: { ...mediaAddressSelect, altText: true } },
+          authors: {
+            select: {
+              user: { select: { firstName: true, lastName: true } },
+            },
+            orderBy: { sort: "asc" },
+          },
+          categories: {
+            select: { category: { select: { title: true } } },
+            orderBy: { sort: "asc" },
+          },
+          tags: { select: { title: true } },
+        },
+      },
+    },
+  });
+
+  const version = root?.liveVersion;
+  if (!root || !version) return { ...EMPTY_SAMPLE, options };
+
+  return {
+    options,
+    selected,
+    entitySources: buildPostDetailSources({
+      slug: root.slug,
+      title: version.title,
+      description: version.description,
+      publishedAt: version.publishedAt,
+      authors: version.authors,
+      categories: version.categories,
+      tags: version.tags,
+      imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
+    }),
+    body: (version.tiptapBodyData as TiptapContent | null) ?? null,
+  };
+}
+
+async function loadProductSample(
+  requestedSampleId?: string | null,
+): Promise<TemplateEditorSample> {
+  const roots = await db.productRoot.findMany({
+    where: productSampleWhere,
+    orderBy: [{ firstPublishedAt: "desc" }, { id: "asc" }],
+    select: {
+      id: true,
+      liveVersion: { select: { title: true } },
+    },
+  });
+
+  const options = roots.flatMap((root) =>
+    root.liveVersion
+      ? [{ id: root.id, title: root.liveVersion.title }]
+      : [],
+  );
+  const selected = selectOption(options, requestedSampleId);
+  if (!selected) return { ...EMPTY_SAMPLE, options };
+
+  const root = await db.productRoot.findUnique({
+    where: { id: selected.id },
+    include: {
+      liveVersion: {
+        include: {
+          category: { select: { title: true, slug: true } },
+          imageCover: { select: { ...mediaAddressSelect, altText: true } },
+          gallery: {
+            select: {
+              sort: true,
+              media: { select: { ...mediaAddressSelect, altText: true } },
+            },
+            orderBy: { sort: "asc" },
+          },
+        },
+      },
+    },
+  });
+
+  const version = root?.liveVersion;
+  if (!root || !version) return { ...EMPTY_SAMPLE, options };
+
+  return {
+    options,
+    selected,
+    entitySources: buildProductDetailSources({
+      slug: root.slug,
+      type: root.type,
+      title: version.title,
+      price: version.price,
+      discountedPrice: version.discountedPrice,
+      acquisitionMode: version.acquisitionMode,
+      category: version.category,
+      imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
+      gallery: version.gallery.map(({ media, sort }) => ({
+        media: withMediaUrl(media),
+        sort,
+      })),
+      metadata: version.metadata,
+    }),
+    body: (version.tiptapDescription as TiptapContent | null) ?? null,
+  };
+}
+
+const productSampleWhere = {
+  type: { not: ProductType.AFFILIATE },
+  liveVersion: { is: { category: { isNot: null } } },
+} as const;
+
+async function loadPostCategorySample(
+  requestedSampleId?: string | null,
+): Promise<TemplateEditorSample> {
+  const categories = await loadCategoryRows("post");
+  return buildCategorySample(
+    categories,
+    requestedSampleId,
+    buildPostCategoryArchiveSources,
+  );
+}
+
+async function loadProductCategorySample(
+  requestedSampleId?: string | null,
+): Promise<TemplateEditorSample> {
+  const categories = await loadCategoryRows("product");
+  return buildCategorySample(
+    categories,
+    requestedSampleId,
+    buildProductCategoryArchiveSources,
+  );
+}
+
+type CategorySampleRow = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+};
+
+function loadCategoryRows(
+  kind: "post" | "product",
+): Promise<CategorySampleRow[]> {
+  const query = {
+    orderBy: [{ createdAt: "desc" as const }, { id: "asc" as const }],
+    select: { id: true, title: true, slug: true, description: true },
+  };
+
+  return kind === "post"
+    ? db.category.findMany(query)
+    : db.productCategory.findMany(query);
+}
+
+function buildCategorySample(
+  categories: CategorySampleRow[],
+  requestedSampleId: string | null | undefined,
+  buildSources: (category: CategorySampleRow) => DynamicSources,
+): TemplateEditorSample {
+  const options = categories.map(({ id, title }) => ({ id, title }));
+  const category =
+    categories.find((candidate) => candidate.id === requestedSampleId) ??
+    categories[0];
+  if (!category) return { ...EMPTY_SAMPLE, options };
+
+  return {
+    options,
+    selected: { id: category.id, title: category.title },
+    entitySources: buildSources(category),
+    body: null,
+  };
+}

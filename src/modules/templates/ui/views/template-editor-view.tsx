@@ -12,18 +12,26 @@ import { templateEditorConfig } from "@/puck/template/editor-config";
 
 import { EMPTY_PUCK_DATA, PAGE_TYPE_LABELS } from "../../constants";
 import { TemplateHeaderActions } from "../components/template-header-actions";
-import type { TemplateEditorData } from "../types";
+import type {
+  TemplateEditorData,
+  TemplateSampleOption,
+} from "../types";
 
 export const TemplateEditorView = ({
   template,
   metadata,
+  sampleOptions,
+  selectedSampleId,
 }: {
   template: TemplateEditorData;
   /**
-   * Installation details the canvas previews through `puck.metadata`. Read on
-   * the server so no block has to fetch settings from the browser.
+   * Installation details and the sample entity snapshot the canvas previews
+   * through `puck.metadata`. Read on the server so no block has to fetch them
+   * from the browser.
    */
   metadata: SiteRegionMetadata;
+  sampleOptions: readonly TemplateSampleOption[];
+  selectedSampleId: string | null;
 }) => {
   const { setOpen } = useSidebar();
 
@@ -50,7 +58,13 @@ export const TemplateEditorView = ({
       rootLabel={template.name}
       header={{
         title: `${template.name} · ${PAGE_TYPE_LABELS[template.pageType].title}`,
-        actions: <TemplateHeaderActions template={template} />,
+        actions: (
+          <TemplateHeaderActions
+            template={template}
+            sampleOptions={sampleOptions}
+            selectedSampleId={selectedSampleId}
+          />
+        ),
         showPreview: true,
       }}
     />
