@@ -264,6 +264,7 @@ model User {
 
   pageVersions       PageVersion[]
   siteRegionVersions SiteRegionVersion[]
+  templateVersions   TemplateVersion[]
 
   postVersions PostVersion[]
   categories   Category[]
@@ -689,6 +690,117 @@ model SiteRegionVersion {
   @@index([status, scheduledAt])
 }
 
+enum TemplatePageType {
+  POST_DETAIL
+  PRODUCT_DETAIL
+  POST_CATEGORY_ARCHIVE
+  PRODUCT_CATEGORY_ARCHIVE
+}
+
+enum TemplateAssignmentScope {
+  TYPE_DEFAULT
+  CATEGORY
+  ENTITY
+}
+
+/// Logical identity of a Page template (ADR-0057). Carries the page type it
+/// serves plus a non-unique display name; the identity is the id, because many
+/// templates can serve one page type. No slug and no URL: a template never
+/// renders as a standalone page. See GLOSSARY.md "Page templates".
+model TemplateRoot {
+  id String @id @default(uuid())
+
+  pageType TemplatePageType
+  name     String
+
+  firstPublishedAt DateTime?
+
+  currentVersion   TemplateVersion? @relation("TemplateRootCurrentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  currentVersionId String?          @unique
+
+  liveVersion   TemplateVersion? @relation("TemplateRootLiveVersion", fields: [liveVersionId], references: [id], onDelete: SetNull)
+  liveVersionId String?          @unique
+
+  versions    TemplateVersion[]
+  assignments TemplateAssignment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+/// One revision of a Page template. Deliberately lean — `puckData`, status,
+/// version and author — with no SEO row and no cover: a template renders the
+/// entity's SEO and cover, never its own.
+model TemplateVersion {
+  id String @id @default(uuid())
+
+  version Int
+
+  status   ContentStatus @default(DRAFT)
+  /// [PuckData]
+  puckData Json?         @db.JsonB
+
+  root   TemplateRoot @relation(fields: [rootId], references: [id], onDelete: Cascade)
+  rootId String
+
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId String?
+
+  publishedAt DateTime?
+  scheduledAt DateTime?
+
+  currentForRoot TemplateRoot? @relation("TemplateRootCurrentVersion")
+  liveForRoot    TemplateRoot? @relation("TemplateRootLiveVersion")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([rootId, version])
+  @@index([rootId])
+  @@index([status, scheduledAt])
+}
+
+/// One Assignment rule (ADR-0057): the page type, the template, a scope and
+/// exactly one of the four nullable target FKs — the page type and the scope
+/// pick the meaningful column, and the registry
+/// (src/modules/templates/registry.ts) records which one that is. CATEGORY
+/// rules target a taxonomy term containing a detail page's entity; ENTITY
+/// rules target the page type's own entity, which is a post/product root for
+/// details and the category itself for archives. Every FK cascades, so orphan
+/// rules are structurally impossible. The partial unique indexes (one default
+/// per page type, one rule per (type, category), one per (type, entity)), the
+/// (page type, scope) → target-column allow-list and the rule-to-template
+/// page-type agreement live in hand-written migration SQL, because Prisma
+/// cannot express any of them.
+model TemplateAssignment {
+  id String @id @default(uuid())
+
+  pageType TemplatePageType
+  scope    TemplateAssignmentScope
+
+  template      TemplateRoot @relation(fields: [templateRootId], references: [id], onDelete: Cascade)
+  templateRootId String
+
+  postCategory      Category?       @relation(fields: [postCategoryId], references: [id], onDelete: Cascade)
+  postCategoryId    String?
+  productCategory   ProductCategory? @relation(fields: [productCategoryId], references: [id], onDelete: Cascade)
+  productCategoryId String?
+  postRoot   PostRoot?   @relation(fields: [postRootId], references: [id], onDelete: Cascade)
+  postRootId String?
+  productRoot   ProductRoot? @relation(fields: [productRootId], references: [id], onDelete: Cascade)
+  productRootId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([pageType, scope])
+  @@index([templateRootId])
+  @@index([postCategoryId])
+  @@index([productCategoryId])
+  @@index([postRootId])
+  @@index([productRootId])
+}
+
 /// Logical post identity. Owns the stable slug, the first publication date,
 /// and the two special version pointers (current draft + live version).
 /// See GLOSSARY.md "Post".
@@ -705,6 +817,7 @@ model PostRoot {
   liveVersionId String?      @unique
 
   versions PostVersion[]
+  templateAssignments TemplateAssignment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -781,6 +894,7 @@ model Category {
   description String?
 
   postCategories PostCategory[]
+  templateAssignments TemplateAssignment[]
 
   seo   Seo?    @relation(fields: [seoId], references: [id])
   seoId String?
@@ -1185,6 +1299,7 @@ model ProductRoot {
   liveVersionId String?         @unique
 
   versions ProductVersion[]
+  templateAssignments TemplateAssignment[]
 
   reviews    Reviews[]
   orderItems OrderItem[]
@@ -1257,6 +1372,7 @@ model ProductCategory {
   description String?
 
   productVersions ProductVersion[]
+  templateAssignments TemplateAssignment[]
 
   seo   Seo?    @relation(fields: [seoId], references: [id])
   seoId String?

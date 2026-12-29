@@ -1,0 +1,119 @@
+/**
+ * Page types supported by the data model. Kept in sync with the
+ * `TemplatePageType` Prisma enum, which requires a migration to extend; the
+ * contract test asserts the two never drift apart.
+ */
+export const TEMPLATE_PAGE_TYPES = [
+  "POST_DETAIL",
+  "PRODUCT_DETAIL",
+  "POST_CATEGORY_ARCHIVE",
+  "PRODUCT_CATEGORY_ARCHIVE",
+] as const;
+
+export type TemplatePageTypeValue = (typeof TEMPLATE_PAGE_TYPES)[number];
+
+/**
+ * The Prisma model the page type's entity lives in. Detail types read a
+ * post/product root; archive types read the taxonomy term whose listing they
+ * render. A future page type (a tag archive) adds one value here plus its own
+ * nullable target column — the scope vocabulary does not change.
+ */
+export type TemplateEntityModel =
+  | "PostRoot"
+  | "ProductRoot"
+  | "Category"
+  | "ProductCategory";
+
+/**
+ * How the page presents its entity: a `detail` page renders one entity, an
+ * `archive` renders the listing of one term.
+ */
+export type TemplatePageContext = "detail" | "archive";
+
+/**
+ * The nullable target columns of `TemplateAssignment`. The page type and the
+ * scope pick the meaningful one; a rule sets exactly one of them, and a
+ * `TYPE_DEFAULT` rule sets none. The names mirror the Prisma columns.
+ */
+export type AssignmentTargetColumn =
+  | "postCategoryId"
+  | "productCategoryId"
+  | "postRootId"
+  | "productRootId";
+
+/**
+ * One scope a rule for the page type may carry, with the target column that
+ * scope writes. `CATEGORY` rules target a taxonomy term containing a detail
+ * page's entity; `ENTITY` rules target the page type's own entity, whatever
+ * table it lives in — a post/product root for a detail, the category itself
+ * for an archive. An archive therefore never admits `CATEGORY`: its entity is
+ * the term, so the level would duplicate `ENTITY`.
+ */
+export type AdmittedAssignmentScope =
+  | { scope: "TYPE_DEFAULT"; target: null }
+  | { scope: "CATEGORY" | "ENTITY"; target: AssignmentTargetColumn };
+
+/** One page type's declaration: everything the assignment engine, the Puck
+ * configuration and the revalidation scopes read. The dynamic-source entries
+ * join this entry with the source-inventory ticket. */
+export type TemplatePageTypeEntry = {
+  entityModel: TemplateEntityModel;
+  context: TemplatePageContext;
+  /** Route patterns revalidated when a template of this type publishes,
+   * unpublishes or is reassigned, in `revalidatePath` route-pattern form. */
+  routePatterns: readonly string[];
+  admittedScopes: readonly AdmittedAssignmentScope[];
+};
+
+/**
+ * The code-defined registry of page types (ADR-0057). Page types are never
+ * created at runtime: adding one is an enum value in `prisma/schema.prisma`,
+ * an entry here, and at most one nullable target column — carried by the
+ * migration the new page type needs anyway.
+ */
+export const TEMPLATE_PAGE_TYPE_REGISTRY: Record<
+  TemplatePageTypeValue,
+  TemplatePageTypeEntry
+> = {
+  POST_DETAIL: {
+    entityModel: "PostRoot",
+    context: "detail",
+    // The page-then-post catch-all is the route the post detail renders on.
+    routePatterns: ["/(home)/(routes)/[...slug]"],
+    admittedScopes: [
+      { scope: "TYPE_DEFAULT", target: null },
+      { scope: "CATEGORY", target: "postCategoryId" },
+      { scope: "ENTITY", target: "postRootId" },
+    ],
+  },
+  PRODUCT_DETAIL: {
+    entityModel: "ProductRoot",
+    context: "detail",
+    routePatterns: ["/(home)/(routes)/shop/[categorySlug]/[productSlug]"],
+    admittedScopes: [
+      { scope: "TYPE_DEFAULT", target: null },
+      { scope: "CATEGORY", target: "productCategoryId" },
+      { scope: "ENTITY", target: "productRootId" },
+    ],
+  },
+  POST_CATEGORY_ARCHIVE: {
+    entityModel: "Category",
+    context: "archive",
+    // `/blog/<category-slug>/` is served by the blog slug route, which also
+    // renders tag archives and pagination on the same route file.
+    routePatterns: ["/(home)/(routes)/blog/[slug]"],
+    admittedScopes: [
+      { scope: "TYPE_DEFAULT", target: null },
+      { scope: "ENTITY", target: "postCategoryId" },
+    ],
+  },
+  PRODUCT_CATEGORY_ARCHIVE: {
+    entityModel: "ProductCategory",
+    context: "archive",
+    routePatterns: ["/(home)/(routes)/shop/[categorySlug]"],
+    admittedScopes: [
+      { scope: "TYPE_DEFAULT", target: null },
+      { scope: "ENTITY", target: "productCategoryId" },
+    ],
+  },
+};
