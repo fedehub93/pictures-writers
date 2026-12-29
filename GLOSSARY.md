@@ -10,6 +10,7 @@ Read the sections for the terms in play; the whole file is not a prerequisite.
 - [Publishing state](#publishing-state)
 - [Content versioning](#content-versioning)
 - [Public rendering](#public-rendering)
+- [Page templates](#page-templates)
 - [Media](#media)
 - [Forms](#forms)
 - [Contacts and subscriptions](#contacts-and-subscriptions)
@@ -128,6 +129,36 @@ _Avoid_: Tag-based invalidation when referring to the chosen approach.
 **ISR backstop**:
 The coarse time-based `revalidate` value on public routes (24h) that self-heals content if an on-demand revalidation is missed. It is a safety net, not the source of freshness.
 _Avoid_: Cache TTL when referring to the strategy.
+
+## Page templates
+
+**Page template**:
+A reusable Puck document assigned to a page type and rendered for each matching dynamic page instead of the hard-coded view. It has no URL of its own and never renders as a standalone page.
+_Avoid_: template when an Email template is meant, dynamic template.
+
+**Page type**:
+One kind of dynamic page a template can serve, such as the post detail or a category archive. Page types are registered in code with their entity model, context and available dynamic sources; they are never created at runtime.
+_Avoid_: custom post type, content type.
+
+**Assignment rule**:
+The link between one page type and one template, scoped to the type default, one category, or a single entity. Resolution is most-specific-first: entity beats category beats default, with the hard-coded view as the final fallback.
+_Avoid_: display condition, condition set.
+
+**Dynamic value**:
+A value resolved at render time from the entity being viewed or from Installation settings, instead of fixed content stored in the document. It is what the author inserts with the editor's dynamic-value picker: a Token inside a text field, or the whole value of an image or link field.
+_Avoid_: variable, merge tag, dynamic tag (a competitor's name for the same idea).
+
+**Dynamic source**:
+The origin of a dynamic value — a field of the page's entity or an Installation setting — offered only where its type is compatible with the field consuming it.
+_Avoid_: dynamic tag when the origin is meant.
+
+**Token**:
+The occurrence of a dynamic value inside a field's authored content: the dynamic source's key between double braces, as in `{{ post.title }}`. Free text and tokens coexist in a text field; an unrecognized token renders as the text it is.
+_Avoid_: placeholder, variable, merge tag, dynamic tag when the occurrence is meant.
+
+**Sample entity**:
+The published post, product or category a template is edited against: while the template is open in the editor, every dynamic value resolves as if that entity were the one being rendered. It is an editing concern only — the published page resolves against the entity each real request is for.
+_Avoid_: preview entity, test data, dummy content.
 
 ## Media
 
