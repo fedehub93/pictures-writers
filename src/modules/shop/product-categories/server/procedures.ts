@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma";
 import { createProductCategorySeo } from "@/lib/seo";
 import { db } from "@/shared/lib/db";
 import { PERMISSIONS } from "@/shared/lib/permissions";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 import { createTRPCRouter, permissionProcedure } from "@/trpc/init";
 
 import {
@@ -34,6 +35,7 @@ export const productCategoriesRouter = createTRPCRouter({
       });
 
       await createProductCategorySeo(category);
+      revalidateContent("category", `shop/${category.slug}`);
 
       return db.productCategory.findUniqueOrThrow({
         where: { id: category.id },
@@ -55,7 +57,7 @@ export const productCategoriesRouter = createTRPCRouter({
         });
       }
 
-      return db.productCategory.update({
+      const updated = await db.productCategory.update({
         where: { id: input.id },
         data: {
           title: input.title,
@@ -63,6 +65,9 @@ export const productCategoriesRouter = createTRPCRouter({
           description: input.description,
         },
       });
+      revalidateContent("category", `shop/${updated.slug}`);
+
+      return updated;
     }),
 
   updateSeo: permissionProcedure(PERMISSIONS.PRODUCT_CATEGORIES_UPDATE)
@@ -79,7 +84,7 @@ export const productCategoriesRouter = createTRPCRouter({
         });
       }
 
-      return db.seo.update({
+      const updated = await db.seo.update({
         where: { id: category.seoId },
         data: {
           title: input.title,
@@ -91,6 +96,9 @@ export const productCategoriesRouter = createTRPCRouter({
           noFollow: input.noFollow,
         },
       });
+      revalidateContent("category", `shop/${category.slug}`);
+
+      return updated;
     }),
 
   remove: permissionProcedure(PERMISSIONS.PRODUCT_CATEGORIES_DELETE)
@@ -114,6 +122,7 @@ export const productCategoriesRouter = createTRPCRouter({
       if (category.seoId) {
         await db.seo.delete({ where: { id: category.seoId } });
       }
+      revalidateContent("category", `shop/${category.slug}`);
 
       return deletedCategory;
     }),

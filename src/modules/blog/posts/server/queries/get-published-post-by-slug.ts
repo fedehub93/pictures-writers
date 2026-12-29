@@ -34,6 +34,9 @@ export const getPublishedPostBySlug = async (slug: string) => {
                 },
               },
             },
+            orderBy: {
+              sort: "asc",
+            },
           },
           tags: {
             select: {

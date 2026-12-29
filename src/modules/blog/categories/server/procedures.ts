@@ -8,6 +8,7 @@ import type { Prisma } from "@/generated/prisma";
 
 import { createCategorySeo } from "@/lib/seo";
 import { buildListOrderBy } from "@/shared/lib/list-sorting";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 
 import {
   categoryInsertSchema,
@@ -42,6 +43,7 @@ export const categoriesRouter = createTRPCRouter({
       }
 
       await createCategorySeo(category);
+      revalidateContent("category", `blog/${category.slug}`);
 
       return category;
     }),
@@ -60,7 +62,7 @@ export const categoriesRouter = createTRPCRouter({
         });
       }
 
-      return db.category.update({
+      const updated = await db.category.update({
         where: { id: input.id },
         data: {
           title: input.title,
@@ -68,6 +70,9 @@ export const categoriesRouter = createTRPCRouter({
           description: input.description,
         },
       });
+      revalidateContent("category", `blog/${updated.slug}`);
+
+      return updated;
     }),
 
   updateSeo: protectedProcedure
@@ -84,7 +89,7 @@ export const categoriesRouter = createTRPCRouter({
         });
       }
 
-      return db.seo.update({
+      const updated = await db.seo.update({
         where: { id: category.seoId },
         data: {
           title: input.title,
@@ -96,6 +101,9 @@ export const categoriesRouter = createTRPCRouter({
           noFollow: input.noFollow,
         },
       });
+      revalidateContent("category", `blog/${category.slug}`);
+
+      return updated;
     }),
 
   remove: protectedProcedure
@@ -123,6 +131,7 @@ export const categoriesRouter = createTRPCRouter({
           where: { id: category.seoId },
         });
       }
+      revalidateContent("category", `blog/${category.slug}`);
 
       return deletedCategory;
     }),

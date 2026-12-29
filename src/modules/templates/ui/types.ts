@@ -2,7 +2,11 @@ import type { Data } from "@puckeditor/core";
 
 import type { ContentStatus } from "@/generated/prisma";
 
+import type { TemplateSample } from "@/puck/template/metadata";
+
 import type { TemplatePageTypeValue } from "../registry";
+
+export type TemplateSampleOption = TemplateSample;
 
 export interface TemplateEditorVersion {
   id: string;

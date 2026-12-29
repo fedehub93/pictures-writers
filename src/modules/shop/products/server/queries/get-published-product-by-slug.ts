@@ -103,6 +103,7 @@ export const getPublishedProductBySlug = async (slug: string) => {
 
   return {
     ...version,
+    type: root.type,
     imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
     gallery: version.gallery.map(({ media, sort }) => ({
       media: withMediaUrl(media),

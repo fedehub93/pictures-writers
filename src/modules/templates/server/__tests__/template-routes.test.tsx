@@ -21,6 +21,7 @@ import {
   TemplateAssignmentScope,
   TemplatePageType,
 } from "@/generated/prisma";
+import { formatDate, formatPrice } from "@/shared/lib/format";
 import { db } from "@/shared/lib/db";
 
 import Page, {
@@ -45,11 +46,43 @@ const created = {
   productCategories: [] as string[],
   seos: [] as string[],
   users: [] as string[],
+  tags: [] as string[],
+  media: [] as string[],
 };
 
 let settingsId = "";
-let originalSiteName: string | null = null;
-let originalSiteUrl: string | null = null;
+let originalSettings = {
+  siteName: null as string | null,
+  siteUrl: null as string | null,
+  logoUrl: null as string | null,
+  contactEmail: null as string | null,
+  organizationName: null as string | null,
+  organizationFounder: null as string | null,
+  organizationFoundingDate: null as string | null,
+  organizationAddress: null as string | null,
+};
+let originalSocialUrl: string | null = null;
+
+async function createMedia(altText: string) {
+  const id = randomUUID();
+  const media = await db.media.create({
+    data: {
+      id,
+      name: `media-${unique("name")}`,
+      altText,
+      storedFile: {
+        create: {
+          key: `default/${id}/1/original`,
+          driver: "local",
+          contentType: "image/jpeg",
+          size: 10,
+        },
+      },
+    },
+  });
+  created.media.push(media.id);
+  return media;
+}
 
 function unique(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}`;
@@ -331,11 +364,34 @@ function shopCategoryProps(
 
 beforeAll(async () => {
   const settings = await db.settings.findFirstOrThrow({
-    select: { id: true, siteName: true, siteUrl: true },
+    select: {
+      id: true,
+      siteName: true,
+      siteUrl: true,
+      logoUrl: true,
+      contactEmail: true,
+      organizationName: true,
+      organizationFounder: true,
+      organizationFoundingDate: true,
+      organizationAddress: true,
+    },
   });
   settingsId = settings.id;
-  originalSiteName = settings.siteName;
-  originalSiteUrl = settings.siteUrl;
+  originalSettings = {
+    siteName: settings.siteName,
+    siteUrl: settings.siteUrl,
+    logoUrl: settings.logoUrl,
+    contactEmail: settings.contactEmail,
+    organizationName: settings.organizationName,
+    organizationFounder: settings.organizationFounder,
+    organizationFoundingDate: settings.organizationFoundingDate,
+    organizationAddress: settings.organizationAddress,
+  };
+  const social = await db.socialChannel.findFirst({
+    where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+    select: { url: true },
+  });
+  originalSocialUrl = social?.url ?? null;
 });
 
 beforeEach(async () => {
@@ -347,23 +403,27 @@ beforeEach(async () => {
   created.productCategories.length = 0;
   created.seos.length = 0;
   created.users.length = 0;
+  created.tags.length = 0;
+  created.media.length = 0;
 
   await db.settings.update({
     where: { id: settingsId },
-    data: {
-      siteName: originalSiteName,
-      siteUrl: originalSiteUrl,
-    },
+    data: originalSettings,
+  });
+  await db.socialChannel.updateMany({
+    where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+    data: { url: originalSocialUrl },
   });
 });
 
 afterEach(async () => {
   await db.settings.update({
     where: { id: settingsId },
-    data: {
-      siteName: originalSiteName,
-      siteUrl: originalSiteUrl,
-    },
+    data: originalSettings,
+  });
+  await db.socialChannel.updateMany({
+    where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+    data: { url: originalSocialUrl },
   });
 
   if (created.templateRoots.length > 0) {
@@ -381,6 +441,12 @@ afterEach(async () => {
   }
   if (created.pageRoots.length > 0) {
     await db.pageRoot.deleteMany({ where: { id: { in: created.pageRoots } } });
+  }
+  if (created.tags.length > 0) {
+    await db.tag.deleteMany({ where: { id: { in: created.tags } } });
+  }
+  if (created.media.length > 0) {
+    await db.media.deleteMany({ where: { id: { in: created.media } } });
   }
   if (created.categories.length > 0) {
     await db.category.deleteMany({ where: { id: { in: created.categories } } });
@@ -401,10 +467,11 @@ afterEach(async () => {
 afterAll(async () => {
   await db.settings.update({
     where: { id: settingsId },
-    data: {
-      siteName: originalSiteName,
-      siteUrl: originalSiteUrl,
-    },
+    data: originalSettings,
+  });
+  await db.socialChannel.updateMany({
+    where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+    data: { url: originalSocialUrl },
   });
 });
 
@@ -605,6 +672,331 @@ describe("settings tokens on normal Puck pages", () => {
 
     expect(html).toContain(`Welcome ${siteName}`);
     expect(html).not.toContain("{{ settings.siteName }}");
+  });
+});
+
+describe("source inventory on rendered templates", () => {
+  it("renders every post detail and settings source, including dynamic image and link fields", async () => {
+    const post = await createPost({
+      title: "Inventory post title",
+      bodyText: "Inventory body",
+    });
+    const version = await db.postVersion.findFirstOrThrow({
+      where: { rootId: post.rootId },
+    });
+    const tag = await db.tag.create({
+      data: { title: "Inventory tag", slug: unique("tag") },
+    });
+    created.tags.push(tag.id);
+    const author = await db.user.create({
+      data: {
+        firstName: "Ada",
+        lastName: "Lovelace",
+        email: `${unique("author")}@example.test`,
+      },
+    });
+    created.users.push(author.id);
+    const cover = await createMedia("Post cover");
+    await db.postVersion.update({
+      where: { id: version.id },
+      data: {
+        imageCoverId: cover.id,
+        tags: { connect: { id: tag.id } },
+        authors: { create: { userId: author.id, sort: 0 } },
+      },
+    });
+    const category = await db.postCategory.findFirstOrThrow({
+      where: { postId: version.id },
+      include: { category: { select: { title: true } } },
+    });
+
+    await db.settings.update({
+      where: { id: settingsId },
+      data: {
+        siteName: "Inventory site",
+        siteUrl: "https://inventory.example",
+        logoUrl: "https://cdn.example/logo.png",
+        contactEmail: "hello@inventory.example",
+        organizationName: "Inventory org",
+        organizationFounder: "Founder Name",
+        organizationFoundingDate: "1999",
+        organizationAddress: "Via Inventario 1",
+      },
+    });
+    await db.socialChannel.updateMany({
+      where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+      data: { url: "https://youtube.com/@inventory" },
+    });
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock(
+            "post-sources",
+            "<p>{{ post.title }}|{{ post.description }}|{{ post.publishedAt }}|{{ post.authorNames }}|{{ post.categoryTitles }}|{{ post.tagTitles }}|{{ post.url }}</p>",
+          ),
+          textBlock(
+            "settings-sources",
+            "<p>{{ settings.siteName }}|{{ settings.contactEmail }}|{{ settings.organizationName }}|{{ settings.organizationFounder }}|{{ settings.organizationFoundingDate }}|{{ settings.organizationAddress }}|{{ settings.siteUrl }}|{{ settings.social.youtube }}</p>",
+          ),
+          {
+            type: "Image",
+            props: {
+              id: "cover",
+              image: { kind: "dynamic", sourceKey: "post.cover" },
+            },
+          },
+          {
+            type: "Button",
+            props: {
+              id: "cta",
+              button: {
+                variant: "primary",
+                link: {
+                  type: "dynamic",
+                  sourceKey: "post.url",
+                  label: "Read {{ post.title }}",
+                },
+              },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Inventory post title");
+    expect(html).toContain("Inventory post title description");
+    expect(html).toContain(formatDate({ date: new Date("2025-01-01T00:00:00Z") }));
+    expect(html).toContain("Ada Lovelace");
+    expect(html).toContain(category.category.title);
+    expect(html).toContain("Inventory tag");
+    expect(html).toContain(`/${post.slug}/`);
+    expect(html).toContain("Inventory site");
+    expect(html).toContain("hello@inventory.example");
+    expect(html).toContain("Inventory org");
+    expect(html).toContain("Founder Name");
+    expect(html).toContain("1999");
+    expect(html).toContain("Via Inventario 1");
+    expect(html).toContain("https://inventory.example");
+    expect(html).toContain("https://youtube.com/@inventory");
+    expect(html).toContain('alt="Post cover"');
+    expect(html).toContain('src="/media/');
+    expect(html).toContain("Read Inventory post title");
+    expect(html).not.toContain("{{");
+  });
+
+  it("renders product detail sources and the product's own metadata", async () => {
+    const product = await createProduct({
+      title: "Inventory product",
+      descriptionText: "Inventory description",
+    });
+    const version = await db.productVersion.findFirstOrThrow({
+      where: { rootId: product.rootId },
+    });
+    const category = await db.productCategory.update({
+      where: { id: product.categoryId },
+      data: { description: "Inventory category description" },
+    });
+    const cover = await createMedia("Product cover");
+    const galleryFirst = await createMedia("Gallery first");
+    const gallerySecond = await createMedia("Gallery second");
+    await db.productVersion.update({
+      where: { id: version.id },
+      data: {
+        imageCoverId: cover.id,
+        discountedPrice: 19.9,
+        gallery: {
+          create: [
+            { mediaId: gallerySecond.id, sort: 2 },
+            { mediaId: galleryFirst.id, sort: 1 },
+          ],
+        },
+      },
+    });
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock(
+            "sources",
+            "<p>{{ product.title }}|{{ product.price }}|{{ product.discountedPrice }}|{{ product.isFree }}|{{ product.categoryTitle }}|{{ product.metadata.platform }}|{{ product.metadata.seats }}|{{ product.metadata.isOpen }}|{{ product.url }}|{{ product.categoryUrl }}</p>",
+          ),
+          {
+            type: "Image",
+            props: {
+              id: "cover",
+              image: { kind: "dynamic", sourceKey: "product.cover" },
+            },
+          },
+          {
+            type: "Image",
+            props: {
+              id: "gallery",
+              image: {
+                kind: "dynamic",
+                sourceKey: "product.firstGalleryImage",
+              },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.PRODUCT_DETAIL, template.id);
+
+    const html = await renderNode(
+      await ProductPage(productProps(product.categorySlug, product.slug)),
+    );
+    const text = html.replaceAll("&nbsp;", "\u00a0");
+
+    expect(html).toContain("Inventory product");
+    expect(text).toContain(formatPrice(49));
+    expect(text).toContain(formatPrice(19.9));
+    expect(html).toContain(category.title);
+    expect(html).toContain("Zoom");
+    expect(html).toContain("20");
+    expect(html).toContain("Aperto");
+    expect(html).toContain(`/shop/${product.categorySlug}/${product.slug}/`);
+    expect(html).toContain(`/shop/${product.categorySlug}/`);
+    expect(html).toContain('alt="Product cover"');
+    expect(html).toContain('alt="Gallery first"');
+    expect(html).not.toContain('alt="Gallery second"');
+  });
+
+  it("keeps hostile entity content inert and rejects unsafe dynamic URLs end to end", async () => {
+    const hostileTitle =
+      `<img src=x onerror="alert(1)"> <script>alert(2)</script>`;
+    const post = await createPost({
+      title: hostileTitle,
+      bodyText: "Hostile body",
+    });
+
+    await db.settings.update({
+      where: { id: settingsId },
+      data: {
+        siteUrl: "javascript:alert(1)",
+        logoUrl: "javascript:alert(1)",
+      },
+    });
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("title", "<p>{{ post.title }} | {{ post.typo }}</p>"),
+          {
+            type: "Image",
+            props: {
+              id: "logo",
+              image: { kind: "dynamic", sourceKey: "settings.logoUrl" },
+            },
+          },
+          {
+            type: "Button",
+            props: {
+              id: "cta",
+              button: {
+                variant: "primary",
+                link: {
+                  type: "dynamic",
+                  sourceKey: "settings.siteUrl",
+                  label: "Read {{ post.title }}",
+                },
+              },
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).not.toContain('<script>alert(2)</script>');
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain("javascript:");
+    expect(html).not.toContain('href="javascript');
+    expect(html).toContain("{{ post.typo }}");
+    expect(html).toContain("Read");
+  });
+
+  it("renders every archive source on both archive routes", async () => {
+    const postCategory = await db.category.create({
+      data: {
+        title: "Inventory blog category",
+        slug: unique("cat"),
+        description: "Inventory blog description",
+      },
+    });
+    created.categories.push(postCategory.id);
+    await createPost({ title: "Archive post", bodyText: "Body" });
+    const blogTemplate = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock(
+            "sources",
+            "<p>{{ category.title }}|{{ category.description }}|{{ category.url }}</p>",
+          ),
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_CATEGORY_ARCHIVE, blogTemplate.id);
+
+    const blogHtml = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: postCategory.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(blogHtml).toContain("Inventory blog category");
+    expect(blogHtml).toContain("Inventory blog description");
+    expect(blogHtml).toContain(`/blog/${postCategory.slug}/`);
+
+    const product = await createProduct({
+      title: "Archive product",
+      descriptionText: "Body",
+    });
+    await db.productCategory.update({
+      where: { id: product.categoryId },
+      data: {
+        title: "Inventory shop category",
+        description: "Inventory shop description",
+      },
+    });
+    const productTemplate = await createTemplate({
+      pageType: TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [
+          textBlock(
+            "sources",
+            "<p>{{ category.title }}|{{ category.description }}|{{ category.url }}</p>",
+          ),
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(
+      TemplatePageType.PRODUCT_CATEGORY_ARCHIVE,
+      productTemplate.id,
+    );
+
+    const productHtml = await renderNode(
+      await ShopCategoryPage(shopCategoryProps(product.categorySlug)),
+    );
+
+    expect(productHtml).toContain("Inventory shop category");
+    expect(productHtml).toContain("Inventory shop description");
+    expect(productHtml).toContain(`/shop/${product.categorySlug}/`);
   });
 });
 

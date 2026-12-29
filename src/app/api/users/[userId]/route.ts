@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authAdmin } from "@/lib/auth-service";
 import { db } from "@/lib/db";
 import { PERMISSIONS } from "@/shared/lib/authorization";
+import { revalidateContent } from "@/shared/lib/revalidate-content";
 import {
   deleteOwnedFileObjects,
   reportOwnedFileCleanupFailures,
@@ -80,6 +81,9 @@ export async function PATCH(
         await deleteOwnedFileObjects([previousAvatar]),
       );
     }
+
+    // A user's name is an author byline on posts, listings and templates.
+    revalidateContent("author");
 
     return NextResponse.json(updatedUser);
   } catch (error) {

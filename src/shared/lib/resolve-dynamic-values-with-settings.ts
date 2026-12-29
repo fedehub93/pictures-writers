@@ -3,7 +3,7 @@ import "server-only";
 import { getSettings } from "@/data/settings";
 
 import type { DynamicSources } from "./dynamic-sources";
-import { buildSettingsDynamicSources } from "./dynamic-settings-sources";
+import { buildMergedDynamicSources } from "./dynamic-settings-sources";
 import { resolveDynamicValuesInPuckData } from "./resolve-dynamic-values";
 
 /**
@@ -18,10 +18,10 @@ export async function resolveDynamicValuesWithSettings<T>(
   entitySources?: DynamicSources,
 ): Promise<T> {
   const settings = await getSettings();
-  const settingsSources = buildSettingsDynamicSources(settings);
-  const sources: DynamicSources = entitySources
-    ? { ...settingsSources, ...entitySources }
-    : settingsSources;
+  const sources: DynamicSources = buildMergedDynamicSources(
+    settings,
+    entitySources,
+  );
 
   return resolveDynamicValuesInPuckData(puckData, sources);
 }

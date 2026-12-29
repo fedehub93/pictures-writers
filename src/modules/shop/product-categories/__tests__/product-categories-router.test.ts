@@ -19,6 +19,13 @@ vi.mock("@/trpc/init", async () => {
   };
 });
 
+vi.mock("next/cache", () => ({
+  revalidatePath: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
+
+import { revalidatePath } from "next/cache";
+
 import { createCallerFactory } from "@/trpc/init";
 
 import { db } from "@/shared/lib/db";
@@ -98,6 +105,7 @@ describe("productCategoriesRouter", () => {
     it("mutates the single row in place", async () => {
       const created = await createCategory({ title: "Old title" });
       const before = await db.productCategory.count();
+      vi.mocked(revalidatePath).mockClear();
 
       const updated = await caller.update({
         id: created.id,
@@ -116,6 +124,14 @@ describe("productCategoriesRouter", () => {
       });
       expect(rows).toHaveLength(1);
       expect(rows[0]!.id).toBe(created.id);
+
+      expect(revalidatePath).toHaveBeenCalledWith(`/shop/${updated.slug}`);
+      expect(revalidatePath).toHaveBeenCalledWith("/blog");
+      expect(revalidatePath).toHaveBeenCalledWith(
+        "/(home)/(routes)/blog/[slug]",
+        "page",
+      );
+      expect(revalidatePath).toHaveBeenCalledWith("/shop", "layout");
     });
 
     it("throws NOT_FOUND for an unknown category", async () => {

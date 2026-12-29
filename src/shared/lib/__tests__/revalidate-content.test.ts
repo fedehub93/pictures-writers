@@ -64,4 +64,61 @@ describe("revalidateContent", () => {
       "page",
     );
   });
+
+  it("revalidates category archive route patterns and listing surfaces on a category edit", () => {
+    revalidateContent("category", "blog/craft");
+
+    expect(revalidatePath).toHaveBeenCalledWith("/blog/craft");
+    expect(revalidatePath).toHaveBeenCalledWith("/blog");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/blog/[slug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/shop", "layout");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/shop/[categorySlug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/shop/[categorySlug]/[productSlug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+  });
+
+  it("revalidates the blog archive route and listing surfaces on a tag edit", () => {
+    revalidateContent("tag", "blog/noir");
+
+    expect(revalidatePath).toHaveBeenCalledWith("/blog/noir");
+    expect(revalidatePath).toHaveBeenCalledWith("/blog");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/blog/[slug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+    expect(revalidatePath).not.toHaveBeenCalledWith("/shop", "layout");
+  });
+
+  it("revalidates post surfaces on an author edit", () => {
+    revalidateContent("author");
+
+    expect(revalidatePath).toHaveBeenCalledWith("/blog");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/blog/[slug]",
+      "page",
+    );
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith(
+      "/(home)/(routes)/[...slug]",
+      "page",
+    );
+  });
 });

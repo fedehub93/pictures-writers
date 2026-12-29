@@ -17,6 +17,9 @@ export type RevalidateScope =
   | "home"
   | "product"
   | "review"
+  | "category"
+  | "tag"
+  | "author"
   | "settings"
   | "widgets"
   | "template"
@@ -45,6 +48,16 @@ export type RevalidateScope =
  *   bare `product.slug` would not match the two-segment URL.
  * - **review**: home (`/`), the `/shop` segment (product pages) and every public
  *   Page route, because `Reviews` can sit on any Page, not only `/`.
+ * - **category**: a blog or product category edit revalidates the category
+ *   archive route pattern, the `/blog` and `/shop` listing surfaces, the home
+ *   and every public Page route — templates on any route can render a category
+ *   title/url and collection blocks show categories. The optional slug is the
+ *   category's own path when it has one.
+ * - **tag**: a tag edit revalidates the blog archive route pattern (tags share
+ *   the `/blog/[slug]` route with categories), the `/blog` listing, the home
+ *   and every public Page route (post detail templates render tag titles).
+ * - **author**: a user profile edit can change the author names shown on post
+ *   detail templates, listings, the home and every public Page route.
  * - **settings**: root layout (navbar/footer) — settings affect the whole site
  * - **widgets**: root layout only — widgets render on every post page (sidebar, bottom,
  *   popup) and potentially the home/hero, so a change invalidates the whole site.
@@ -115,6 +128,34 @@ export function revalidateContent(
       // `Reviews` is available on every Page, so the public catch-all route is
       // invalidated too; otherwise a non-home Page carrying the block goes
       // stale until the ISR backstop.
+      revalidatePath("/(home)/(routes)/[...slug]", "page");
+      break;
+
+    case "category":
+      // Category pages share the blog archive route; product category pages
+      // live under the shop segment, and both vocabularies can appear in
+      // templated detail pages. Category titles also appear on listing cards,
+      // LatestPosts blocks and the home page.
+      revalidatePath("/blog");
+      revalidatePath("/(home)/(routes)/blog/[slug]", "page");
+      revalidatePath("/shop", "layout");
+      revalidatePath("/(home)/(routes)/shop/[categorySlug]", "page");
+      revalidatePath(
+        "/(home)/(routes)/shop/[categorySlug]/[productSlug]",
+        "page",
+      );
+      revalidatePath("/");
+      revalidatePath("/(home)/(routes)/[...slug]", "page");
+      break;
+
+    case "tag":
+    case "author":
+      // Tags render on the same `/blog/[slug]` route file as categories; a
+      // user's name can appear on post cards and listings; both can appear in
+      // Post detail templates anywhere a Page renders posts.
+      revalidatePath("/blog");
+      revalidatePath("/(home)/(routes)/blog/[slug]", "page");
+      revalidatePath("/");
       revalidatePath("/(home)/(routes)/[...slug]", "page");
       break;
 
