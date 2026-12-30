@@ -31,6 +31,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   Image: ImageIcon,
   Icon: SmileIcon,
   Button: MousePointerClickIcon,
+  ActionButton: MousePointerClickIcon,
   Form: FormIcon,
   Separator: SeparatorHorizontalIcon,
   Brand: TagIcon,
@@ -43,6 +44,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
 };
 
 export const ELEMENT_LABELS: Record<string, string> = {
+  ActionButton: "Action button",
   LinkList: "Link list",
   TopBar: "Top bar",
   SearchBar: "Search bar",

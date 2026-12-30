@@ -97,6 +97,7 @@ const TemplateEditorPage = async ({
       gallery: sample.gallery,
       category: sample.category,
       postCategories: sample.postCategories,
+      product: sample.product,
       sources,
       sample: sample.selected,
     },

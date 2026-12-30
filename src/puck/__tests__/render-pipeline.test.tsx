@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { config as pageEditorConfig } from "../config";
 import { editorConfigForRegion } from "../region/editor-config";
+import { getTemplateEditorConfig } from "../template/editor-config";
 import { renderConfigForRegion } from "../region/render-config";
 import { PuckRender, renderComponentConfigs } from "../render-config";
 import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
@@ -564,6 +565,8 @@ describe("consolidated Puck render pipeline", () => {
       pageEditorConfig,
       editorConfigForRegion("HEADER"),
       editorConfigForRegion("FOOTER"),
+      getTemplateEditorConfig("POST_DETAIL"),
+      getTemplateEditorConfig("PRODUCT_DETAIL"),
     ];
 
     type EditorComponent = { defaultProps?: object };

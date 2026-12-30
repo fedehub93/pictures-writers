@@ -9,6 +9,7 @@ import {
 } from "@/modules/shop/products";
 
 import { buildProductDetailSources } from "@/modules/templates/lib/template-sources";
+import { buildPublishedProductActionContext } from "@/modules/templates/server/product-action-context";
 import { renderTemplatePage } from "@/modules/templates/server/render-template";
 import { resolveTemplate } from "@/modules/templates/server/resolve-template";
 import { TemplateProductDetailJsonLd } from "@/modules/templates/server/template-structured-data";
@@ -51,6 +52,8 @@ const Page = async (props: PageProps<"/shop/[categorySlug]/[productSlug]">) => {
     productRootId: product.rootId,
   });
   if (template) {
+    const productContext = await buildPublishedProductActionContext(product);
+
     return (
       <>
         <TemplateProductDetailJsonLd product={product} />
@@ -59,6 +62,7 @@ const Page = async (props: PageProps<"/shop/[categorySlug]/[productSlug]">) => {
           entitySources: buildProductDetailSources(product),
           body: product.tiptapDescription,
           gallery: product.gallery,
+          product: productContext,
         })}
       </>
     );

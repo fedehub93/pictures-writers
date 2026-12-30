@@ -140,6 +140,31 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-dim", "puck-typo", "puck-deco", "puck-button", "puck-button-primary", "puck-button-box"],
   },
   {
+    name: "ActionButton",
+    props: {
+      action: "product.checkout",
+      button: { variant: "primary", label: "Acquire" },
+    },
+    metadata: {
+      template: {
+        product: {
+          id: "product-root-1",
+          rootId: "product-root-1",
+          slug: "webinar",
+          url: "/shop/courses/webinar/",
+          type: "WEBINAR",
+          acquisitionMode: "PAID",
+          form: null,
+          title: "Webinar",
+          cover: null,
+          checkoutAvailable: true,
+          siteName: "Acme",
+        },
+      },
+    },
+    rootClasses: ["puck-dim", "puck-typo", "puck-deco", "puck-button", "puck-button-primary", "puck-button-box"],
+  },
+  {
     name: "Image",
     props: { image: { src: "/cover.png", alt: "Cover" } },
     rootClasses: ["puck-dim"],

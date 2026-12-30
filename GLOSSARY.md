@@ -157,8 +157,16 @@ The occurrence of a dynamic value inside a field's authored content: the dynamic
 _Avoid_: placeholder, variable, merge tag, dynamic tag when the occurrence is meant.
 
 **Sample entity**:
-The published post, product or category a template is edited against: while the template is open in the editor, every dynamic value resolves as if that entity were the one being rendered. It is an editing concern only — the published page resolves against the entity each real request is for.
+The published post, product or category a template is edited against: while the template is open in the editor, every dynamic value resolves as if that entity were the one being rendered. It is an editing concern only - the published page resolves against the entity each real request is for.
 _Avoid_: preview entity, test data, dummy content.
+
+**Action button**:
+The template-only Puck block offered in product detail templates that authors a product action from the code-registered product action catalog while reusing the Button block's visual fields, with no link target. An action the current product cannot run renders no button publicly and keeps a selectable marker with the reason in the Canvas.
+_Avoid_: product button, checkout button, CTA block when the generic Action button block is meant.
+
+**Product action catalog**:
+The code-registered list of actions the Action button block exposes. Each entry declares its label, default label, behaviour and applicability to a product's type and acquisition mode; v1 registers `product.checkout`, `product.download` and `product.submission`. Adding a future action is a catalog entry, not a new block.
+_Avoid_: action list, button type.
 
 ## Media
 

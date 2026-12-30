@@ -9,6 +9,14 @@ import type { CollectionsPreviewMetadata } from "@/puck/collection-preview";
 import type { DynamicPickerMetadata } from "@/puck/fields/dynamic-values/metadata";
 import type { SiteRegionMetadata } from "@/puck/metadata";
 
+import {
+  PRODUCT_ACTION_ACQUISITION_MODES,
+  PRODUCT_ACTION_TYPES,
+  type ProductActionContext,
+  type ProductActionForm,
+} from "@/modules/shop/products/lib/product-actions";
+import type { FormRootInstance } from "@/modules/forms/builder/types/core";
+
 import type { Gallery, TiptapContent } from "@/types";
 
 /** The entity the editor canvas previews against. */
@@ -36,6 +44,15 @@ export type TemplateCategoryContext = {
 };
 
 /**
+ * The viewed product's context for the Action button block. The public
+ * template render resolves it from the same server-side product row the
+ * hard-coded view uses; the builder sample snapshot builds the same bag for
+ * the sample product. It never carries integration secrets, only the boolean
+ * checkout availability.
+ */
+export type TemplateProductContext = ProductActionContext;
+
+/**
  * Server snapshot a Page template's render passes through Puck metadata.
  *
  * The public render and the builder canvas both read the entity's TipTap body
@@ -44,8 +61,9 @@ export type TemplateCategoryContext = {
  * travels the same way for the gallery block, the category context lets
  * collection blocks list the archive's category, and the post categories let
  * the Widget sidebar block filter widget posts like the legacy sidebar. The
- * canvas also receives the same sources map the public pass resolves against,
- * plus the sample's identity for the builder UI.
+ * product context feeds the Action button's applicability and legacy flows on
+ * product detail templates. The canvas also receives the same sources map the
+ * public pass resolves against, plus the sample's identity for the builder UI.
  */
 export type TemplateMetadata = DynamicPickerMetadata & {
   template?: {
@@ -53,6 +71,7 @@ export type TemplateMetadata = DynamicPickerMetadata & {
     gallery?: Gallery[];
     category?: TemplateCategoryContext | null;
     postCategories?: TemplatePostCategories | null;
+    product?: TemplateProductContext | null;
     sources?: DynamicSources;
     sample?: TemplateSample | null;
   };
@@ -175,6 +194,127 @@ export function readTemplatePostCategories(
   }
 
   return categories;
+}
+
+/**
+ * Read the viewed product's Action button context from Puck metadata. The
+ * whole bag is rejected when an essential field is malformed, so a bad canvas
+ * snapshot degrades to no product context (the block renders no button
+ * publicly and a marker in the canvas) instead of throwing.
+ */
+export function readTemplateProductContext(
+  metadata: Metadata | undefined,
+): TemplateProductContext | null {
+  const template = readTemplateBag(metadata);
+  if (!template || !isRecord(template.product)) return null;
+
+  const product = template.product;
+  const {
+    id,
+    rootId,
+    slug,
+    url,
+    type,
+    acquisitionMode,
+    title,
+    checkoutAvailable,
+  } = product;
+
+  if (
+    typeof id !== "string" ||
+    !id ||
+    typeof slug !== "string" ||
+    typeof url !== "string" ||
+    !url ||
+    typeof title !== "string" ||
+    typeof checkoutAvailable !== "boolean" ||
+    typeof type !== "string" ||
+    !(PRODUCT_ACTION_TYPES as readonly string[]).includes(type) ||
+    typeof acquisitionMode !== "string" ||
+    !(PRODUCT_ACTION_ACQUISITION_MODES as readonly string[]).includes(
+      acquisitionMode,
+    )
+  ) {
+    return null;
+  }
+
+  const cover = readProductCover(product.cover);
+  if (cover === undefined) return null;
+
+  const form = readProductForm(product.form);
+  if (form === undefined) return null;
+
+  const siteName =
+    typeof product.siteName === "string"
+      ? product.siteName
+      : product.siteName === null || product.siteName === undefined
+        ? null
+        : undefined;
+  if (siteName === undefined) return null;
+
+  return {
+    id,
+    rootId: typeof rootId === "string" && rootId ? rootId : id,
+    slug,
+    url,
+    type: type as TemplateProductContext["type"],
+    acquisitionMode:
+      acquisitionMode as TemplateProductContext["acquisitionMode"],
+    form,
+    title,
+    cover,
+    checkoutAvailable,
+    siteName,
+  };
+}
+
+function readProductCover(
+  value: unknown,
+): TemplateProductContext["cover"] | undefined {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value)) return undefined;
+  if (typeof value.url !== "string") return undefined;
+  if (
+    value.altText !== null &&
+    value.altText !== undefined &&
+    typeof value.altText !== "string"
+  ) {
+    return undefined;
+  }
+
+  return { url: value.url, altText: value.altText ?? null };
+}
+
+function readProductForm(
+  value: unknown,
+): ProductActionForm | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (!isRecord(value) || typeof value.id !== "string" || !value.id) {
+    return undefined;
+  }
+
+  const { content, gtmEventName } = value;
+  let formContent: FormRootInstance | null = null;
+  if (content !== null && content !== undefined) {
+    if (!isRecord(content) || typeof content.type !== "string") {
+      return undefined;
+    }
+    formContent = content as unknown as FormRootInstance;
+  }
+
+  if (
+    gtmEventName !== null &&
+    gtmEventName !== undefined &&
+    typeof gtmEventName !== "string"
+  ) {
+    return undefined;
+  }
+
+  return {
+    id: value.id,
+    content: formContent,
+    gtmEventName: gtmEventName ?? null,
+  };
 }
 
 /** Read the sample entity's display identity from Puck metadata. */
