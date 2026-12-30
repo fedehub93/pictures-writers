@@ -244,11 +244,14 @@ describe("PostTerms palette and fields", () => {
 });
 
 describe("PostTerms render", () => {
-  it("renders the legacy label row and linked Badge chips for tags by default", () => {
+  it("renders the label row and linked Badge chips for tags by default", () => {
     const markup = renderPublic({});
 
-    expect(markup).toContain("tags__title");
     expect(markup).toContain(">Tags</h6>");
+    expect(markup).toContain("mr-4 text-base font-bold leading-3");
+    expect(markup).not.toContain("tags__title");
+    expect(markup).not.toContain("border-y");
+    expect(markup).not.toContain("mb-8");
     expect(markup).toContain("lucide-tag");
     expect(markup).toContain('href="/blog/noir"');
     expect(markup).toContain('href="/blog/essay"');
@@ -274,7 +277,8 @@ describe("PostTerms render", () => {
     const markup = renderPublic({ label: "" });
 
     expect(markup).toContain('href="/blog/noir"');
-    expect(markup).not.toContain("tags__title");
+    expect(markup).not.toContain("mr-4 text-base font-bold leading-3");
+    expect(markup).not.toContain(">Tags</h6>");
     expect(markup).not.toContain("lucide-tag");
   });
 
@@ -330,7 +334,8 @@ describe("PostTerms render", () => {
     for (const markup of [empty, malformed]) {
       expect(markup).toContain("Post terms");
       expect(markup).toContain("puck-block-root");
-      expect(markup).not.toContain("tags__title");
+      expect(markup).not.toContain("mr-4 text-base font-bold leading-3");
+      expect(markup).not.toContain(">Tags</h6>");
     }
   });
 

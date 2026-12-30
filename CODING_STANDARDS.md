@@ -28,7 +28,10 @@ tests pass.
    `docs/puck-canvas.md`.
 2. **Authored style travels as inline variables** (ADR-0043, ADR-0044). Authored values reach the
    Block root as Style variables, and both render paths call the same getter in
-   `src/puck/utils/get-style-vars.ts`. A stylesheet rule never competes with an inline declaration.
+   `src/puck/utils/get-style-vars.ts`. A stylesheet rule never competes with an inline declaration,
+   except a canvas-scoped rule overriding a declaration Puck writes imperatively on the block root
+   while editing (`style.position = "relative"`, as `puck-sidebar-sticky` does): the reason lives
+   beside that rule.
    Absence means inherit, so a fallback to an older stored shape resurrects a value the author
    deleted: reject it.
 3. **The box is one reset scope.** `.puck-dim` resets and consumes size and spacing on one element

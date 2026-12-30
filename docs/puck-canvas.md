@@ -96,7 +96,11 @@ metadata, and the category field is replaced by the context note in the panel.
 
 The Widget sidebar block (template palette only) renders the enabled `POST_SIDEBAR` widgets in their
 editorial `sort` order through the same legacy widget components the hard-coded post sidebar uses,
-wrapped by default in the legacy sticky container (`offsetTop` 100, `offsetBottom` 20). The public
+wrapped by default in the legacy sticky container (`offsetTop` 100, `offsetBottom` 20). When the sticky
+wrapper is used, the block root carries `puck-sidebar-sticky` on both paths; `puck-base.css` applies
+native CSS sticky (`top: 0`, since the canvas has no site header to clear) only in the canvas through
+`[data-puck-component]`, because `react-sticky-box` listens to the parent window outside Puck's canvas
+iframe. The published page keeps the legacy container. The public
 server render queries the enabled widgets and passes the viewed post's categories on a post detail
 template, so a "current category" widget-post filter matches the post being viewed; other templates
 pass no post context. The builder reads the same resolved widget list once server-side, filtered
@@ -119,9 +123,11 @@ and gated download modal flows as the legacy product page, and the submission ac
 product's submission sub-route.
 
 The Post terms block (template palette only, offered only in post detail templates) renders the
-viewed post's own terms as the legacy widget does: an optional label row (the legacy tag icon
-behind a show-icon toggle plus a plain-text label whose empty value hides the row) above linked
-Badge chips at the legacy `/blog/<slug>` address shape. A taxonomy select chooses the post's Tags
+viewed post's own terms: an optional label row (the tag icon behind a show-icon toggle plus a
+plain-text label whose empty value hides the row) above linked Badge chips at the legacy
+`/blog/<slug>` address shape. The label row and chips use explicit classes instead of the legacy
+`.tags` utility, so the canvas and the published page match: no separator lines and no default
+bottom margin (the author adds a Separator block or Spacing when wanted). A taxonomy select chooses the post's Tags
 (default) or Categories. The post context travels through Puck metadata from the server template
 render for the viewed post and from the builder sample snapshot for the sample post, so the canvas
 follows the `?sample=` picker; neither path queries from the browser. A post with no terms in the
@@ -141,7 +147,10 @@ malformed context degrades to the same empty state. Social links are omitted bec
 model stores no social URLs.
 
 The Newsletter block (template palette only, offered only in post detail templates) reproduces the
-legacy newsletter box and submits through the shared newsletter client form and the existing
+legacy newsletter box without the legacy `.snippet` border: the block root carries `puck-deco` and
+the `puck-newsletter-box` class of Style variables for the box padding, background and radius (no
+border; the author adds one via Decoration when wanted), while an inner wrapper carries the flex
+column layout. It submits through the shared newsletter client form and the existing
 subscription action, leaving double opt-in, the confirmation email, `form.submitted` against the
 internal newsletter Form identity and the absence of a FormSubmission unchanged. Its main copy is one
 inline rich-text field using the Text descriptor (double click, Enter on the selected block, the

@@ -17,6 +17,7 @@ vi.mock("react-sticky-box", () => ({
 }));
 
 import { config as pageEditorConfig } from "../config";
+import { declarations, readPuckBaseRules } from "./helpers/css-rules";
 import { SIDEBAR_WIDGETS_COLLECTION } from "../blocks/WidgetSidebar/defaults";
 import { renderWidgetSidebarBlock } from "../blocks/WidgetSidebar/render";
 import type { SidebarWidgetSnapshot } from "../blocks/WidgetSidebar/types";
@@ -153,5 +154,38 @@ describe("WidgetSidebar block", () => {
     expect(canvas).toContain("Craft");
     expect(canvas).toContain("https://youtube.example/site");
     expect(canvas).not.toContain("no widgets enabled");
+  });
+
+  it("marks the sticky root for the canvas-only native sticky rule without diverging markup", () => {
+    const canvas = editorMarkup({
+      collections: { [SIDEBAR_WIDGETS_COLLECTION]: { items: WIDGETS } },
+    });
+    const page = publicMarkup(WIDGETS);
+
+    for (const markup of [canvas, page]) {
+      expect(markup).toContain("puck-sidebar-sticky");
+      expect(markup).not.toContain("position:sticky");
+    }
+    expect(publicMarkup(WIDGETS, { sticky: false })).not.toContain(
+      "puck-sidebar-sticky",
+    );
+  });
+
+  it("applies native CSS sticky only in the canvas through puck-base.css", () => {
+    const selector = "[data-puck-component].puck-sidebar-sticky";
+    const rule = readPuckBaseRules().find(
+      (candidate) =>
+        !candidate.media &&
+        candidate.selector
+          .split(",")
+          .map((part) => part.replace(/\s+/g, " ").trim())
+          .includes(selector),
+    );
+
+    if (!rule) throw new Error(`puck-base.css has no rule for ${selector}`);
+
+    const props = declarations(rule);
+    expect(props.get("position")).toBe("sticky !important");
+    expect(props.get("top")).toBe("0");
   });
 });

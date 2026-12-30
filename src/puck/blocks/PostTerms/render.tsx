@@ -97,14 +97,17 @@ export const renderPostTermsBlock: PuckComponent<PostTermsBlockProps> = ({
 
   return (
     <div {...rootProps}>
-      {/* The legacy widget chrome (border, vertical padding, flex row) stays
-          on the inner wrapper so it never competes with the authored box
-          variables on the block root. */}
-      <div className="tags">
+      {/* The label row and chips layout live on the inner wrapper so they
+          never compete with the authored box variables on the block root.
+          No separator lines or default bottom margin: the author adds a
+          Separator block or Spacing when wanted. */}
+      <div className="flex w-full py-4">
         {showLabel ? (
           <div className="flex items-center">
             {resolvedShowIcon ? <Tag className="h-4 w-4 mr-2" /> : null}
-            <h6 className="tags__title">{resolvedLabel}</h6>
+            <h6 className="mr-4 text-base font-bold leading-3">
+              {resolvedLabel}
+            </h6>
           </div>
         ) : null}
         <div className="flex flex-wrap gap-x-2 gap-y-2">
