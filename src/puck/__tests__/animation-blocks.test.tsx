@@ -190,6 +190,31 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "ActionButton",
+    props: {
+      action: "product.checkout",
+      button: { variant: "primary", label: "Acquire" },
+      styles: CSS_ID_STYLES,
+    },
+    metadata: {
+      template: {
+        product: {
+          id: "product-root-1",
+          rootId: "product-root-1",
+          slug: "webinar",
+          url: "/shop/courses/webinar/",
+          type: "WEBINAR",
+          acquisitionMode: "PAID",
+          form: null,
+          title: "Webinar",
+          cover: null,
+          checkoutAvailable: true,
+          siteName: "Acme",
+        },
+      },
+    },
+  },
+  {
     name: "LatestPosts",
     props: { content: { limit: 1 }, styles: CSS_ID_STYLES },
     metadata: {

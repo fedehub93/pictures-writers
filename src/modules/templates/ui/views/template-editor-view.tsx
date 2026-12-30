@@ -8,7 +8,7 @@ import { useSidebar } from "@/shared/ui/sidebar";
 
 import { PuckEditor } from "@/puck/editor-shell";
 import type { TemplateCanvasMetadata } from "@/puck/template/metadata";
-import { templateEditorConfig } from "@/puck/template/editor-config";
+import { getTemplateEditorConfig } from "@/puck/template/editor-config";
 
 import { EMPTY_PUCK_DATA, PAGE_TYPE_LABELS } from "../../constants";
 import { TemplateHeaderActions } from "../components/template-header-actions";
@@ -53,7 +53,7 @@ export const TemplateEditorView = ({
       initialData={{
         puckData: template.version.puckData ?? EMPTY_PUCK_DATA,
       }}
-      config={templateEditorConfig}
+      config={getTemplateEditorConfig(template.pageType)}
       metadata={metadata}
       rootLabel={template.name}
       header={{

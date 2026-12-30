@@ -583,6 +583,72 @@ describe("template canvas sidebar widget snapshot", () => {
     ]);
   });
 
+  it("carries the sample product Action button context in template canvas metadata", async () => {
+    const category = await createProductCategory(
+      "Action canvas shop",
+      new Date("2025-06-01T00:00:00Z"),
+    );
+    const product = await createProduct({
+      title: "Action canvas product",
+      firstPublishedAt: new Date("2025-06-01T00:00:00Z"),
+      categoryId: category.id,
+    });
+    const template = await createTemplate(TemplatePageType.PRODUCT_DETAIL);
+
+    const element = (await TemplateEditorPage({
+      params: Promise.resolve({ rootId: template.rootId }),
+      searchParams: Promise.resolve({}),
+    })) as ReactElement<Record<string, unknown>>;
+    const props = element.props as {
+      metadata: {
+        template: {
+          product: {
+            id: string;
+            rootId: string;
+            slug: string;
+            url: string;
+            type: string;
+            acquisitionMode: string;
+            title: string;
+            checkoutAvailable: boolean;
+            form: unknown;
+            cover: unknown;
+            siteName: string | null;
+          } | null;
+        };
+        dynamicValues: {
+          sources: { key: string; preview: string }[];
+        };
+      };
+    };
+
+    const root = await db.productRoot.findUniqueOrThrow({
+      where: { id: product.id },
+      select: { slug: true },
+    });
+
+    expect(props.metadata.template.product).toMatchObject({
+      id: product.id,
+      rootId: product.id,
+      slug: root.slug,
+      url: `/shop/${category.slug}/${root.slug}/`,
+      type: "WEBINAR",
+      acquisitionMode: "PAID",
+      title: "Action canvas product",
+      checkoutAvailable: false,
+      form: null,
+      cover: null,
+    });
+    expect(
+      typeof props.metadata.template.product?.siteName === "string" ||
+        props.metadata.template.product?.siteName === null,
+    ).toBe(true);
+    const serialized = JSON.stringify(props.metadata.template.product);
+    expect(serialized).not.toContain("secretKey");
+    expect(serialized).not.toContain("publishableKey");
+    expect(serialized).not.toContain("pk_");
+  });
+
   it("renders the archive sample sidebar snapshot without a post-category context", async () => {
     const archiveCategory = await db.category.create({
       data: { title: "Archive sample", slug: unique("cat") },

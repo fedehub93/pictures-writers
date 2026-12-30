@@ -22,6 +22,7 @@ const created = {
   categories: [] as string[],
   tags: [] as string[],
   media: [] as string[],
+  forms: [] as string[],
   adCampaigns: [] as string[],
 };
 
@@ -159,6 +160,7 @@ beforeEach(() => {
   created.categories.length = 0;
   created.tags.length = 0;
   created.media.length = 0;
+  created.forms.length = 0;
   created.adCampaigns.length = 0;
 });
 
@@ -184,6 +186,9 @@ afterEach(async () => {
   }
   if (created.media.length > 0) {
     await db.media.deleteMany({ where: { id: { in: created.media } } });
+  }
+  if (created.forms.length > 0) {
+    await db.form.deleteMany({ where: { id: { in: created.forms } } });
   }
   if (created.adCampaigns.length > 0) {
     await db.adCampaign.deleteMany({
@@ -555,5 +560,106 @@ describe("loadTemplateSample", () => {
     expect(JSON.stringify(productSample.body)).not.toContain(
       "Canvas Sample Ad",
     );
+  });
+
+  it("carries the sample product's Action button context without integration secrets", async () => {
+    const category = await createProductCategory(
+      "Action sample shop",
+      new Date("2025-07-01T00:00:00Z"),
+    );
+    const product = await createProduct({
+      title: "Action sample ebook",
+      firstPublishedAt: new Date("2025-07-01T00:00:00Z"),
+      type: ProductType.EBOOK,
+      categoryId: category.id,
+    });
+
+    const coverId = randomUUID();
+    const cover = await db.media.create({
+      data: {
+        id: coverId,
+        name: `media-${unique("name")}`,
+        altText: "Action sample cover",
+        storedFile: {
+          create: {
+            key: `default/${coverId}/1/original`,
+            driver: "local",
+            contentType: "image/jpeg",
+            size: 10,
+          },
+        },
+      },
+    });
+    created.media.push(cover.id);
+
+    const form = await db.form.create({
+      data: {
+        name: `Action sample form ${unique("form")}`,
+        content: {
+          id: "root",
+          isContainer: true,
+          type: "Root",
+          properties: {
+            submission: {
+              onSuccess: { type: "toast", successMessage: "Grazie!" },
+            },
+          },
+          children: [
+            {
+              id: "form-marker-field",
+              isContainer: false,
+              type: "TextField",
+              properties: {
+                name: "marker",
+                label: "Marker",
+                helperText: "",
+                placeholder: "",
+                inputType: "text",
+                validation: {},
+              },
+            },
+          ],
+        } as never,
+        gtmEventName: "form_gtm",
+      },
+    });
+    created.forms.push(form.id);
+
+    await db.productVersion.update({
+      where: { id: product.versionId },
+      data: {
+        acquisitionMode: ProductAcquisitionMode.FORM,
+        formId: form.id,
+        imageCoverId: cover.id,
+      },
+    });
+
+    const sample = await loadTemplateSample("PRODUCT_DETAIL", product.id);
+    const context = sample.product;
+
+    expect(context).not.toBeNull();
+    expect(context).toMatchObject({
+      id: product.id,
+      rootId: product.id,
+      slug: product.slug,
+      url: `/shop/${category.slug}/${product.slug}/`,
+      type: "EBOOK",
+      acquisitionMode: "FORM",
+      title: "Action sample ebook",
+      checkoutAvailable: false,
+      form: { id: form.id, gtmEventName: "form_gtm" },
+      cover: { altText: "Action sample cover" },
+    });
+    expect(context?.cover?.url).toContain("/media/");
+    expect(JSON.stringify(context?.form?.content)).toContain(
+      "form-marker-field",
+    );
+    expect(typeof context?.siteName === "string" || context?.siteName === null).toBe(
+      true,
+    );
+    const serialized = JSON.stringify(context);
+    expect(serialized).not.toContain("secretKey");
+    expect(serialized).not.toContain("publishableKey");
+    expect(serialized).not.toContain("pk_test");
   });
 });

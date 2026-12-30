@@ -41,6 +41,8 @@ import { renderIconBlock } from "./blocks/Icon/render";
 import { renderHeadingBlock } from "./blocks/Heading/render";
 import { renderTextBlock } from "./blocks/Text/render";
 import { renderButtonBlock } from "./blocks/Button/render";
+import { renderActionButtonBlock } from "./blocks/ActionButton/render";
+import { ACTION_BUTTON_DEFAULT_PROPS } from "./blocks/ActionButton/defaults";
 
 import { BrandServer } from "./blocks/Brand/server";
 import type { BrandBlockProps } from "./blocks/Brand/types";
@@ -100,6 +102,7 @@ export const RENDER_COMPONENT_NAMES = [
   "Heading",
   "Text",
   "Button",
+  "ActionButton",
   "Brand",
   "LinkList",
   "Copyright",
@@ -168,6 +171,12 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
   },
   Button: {
     render: withPublicDefaults(BUTTON_DEFAULT_PROPS, renderButtonBlock),
+  },
+  ActionButton: {
+    render: withPublicDefaults(
+      ACTION_BUTTON_DEFAULT_PROPS,
+      renderActionButtonBlock,
+    ),
   },
   LatestPosts: {
     // The server renderer queries the collection; merge the block defaults

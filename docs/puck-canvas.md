@@ -105,6 +105,19 @@ collections metadata snapshot for the canvas (the canvas renders the matching da
 querying from the browser). An empty sidebar renders nothing publicly and keeps a selectable marker
 in the canvas.
 
+The Action button block (template palette only, offered only in product detail templates) is one
+generic block backed by the code-registered product action catalog (`product.checkout`,
+`product.download`, `product.submission`). It reuses the Button's visual fields (label, variant,
+icon, styles, animation) but has no link target. The viewed product's context travels through Puck
+metadata from the server template render and the builder sample snapshot: identity, slug/url, type,
+acquisition mode, linked form and hydrated form content, title, cover, site name for the download
+consent line, and only the boolean Stripe checkout availability, never integration secrets. An
+action not applicable to the current product renders no button publicly while the canvas keeps a
+selectable marker with the reason; a paid product with Stripe unavailable keeps the legacy
+checkout-unavailable notice. The public checkout and download actions run the same Stripe redirect
+and gated download modal flows as the legacy product page, and the submission action links to the
+product's submission sub-route.
+
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus
 settings sources map and passes it, with the sample identity, through Puck metadata; each template

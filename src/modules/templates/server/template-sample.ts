@@ -5,10 +5,12 @@ import { ProductType } from "@/generated/prisma";
 import { db } from "@/shared/lib/db";
 import type { DynamicSources } from "@/shared/lib/dynamic-sources";
 
+import type { FormRootInstance } from "@/modules/forms/builder/types/core";
 import {
   mediaAddressSelect,
   withMediaUrl,
 } from "@/modules/media/lib/media-address";
+import type { ProductActionContext } from "@/modules/shop/products/lib/product-actions";
 
 import type {
   TemplateCategoryContext,
@@ -16,6 +18,8 @@ import type {
   TemplateSample,
 } from "@/puck/template/metadata";
 import type { Gallery, TiptapContent } from "@/types";
+
+import { resolveProductActionContext } from "./product-action-context";
 
 import {
   buildPostCategoryArchiveSources,
@@ -47,6 +51,8 @@ export type TemplateEditorSample = {
   category: TemplateCategoryContext | null;
   /** The sample post's categories for the sidebar widget-post filter. */
   postCategories: TemplatePostCategories | null;
+  /** The sample product's Action button context, when the sample is a product. */
+  product: ProductActionContext | null;
   /** The sample product's type, so its metadata.* picker sources match. */
   productType: TemplateProductType | null;
 };
@@ -59,6 +65,7 @@ const EMPTY_SAMPLE: TemplateEditorSample = {
   gallery: [],
   category: null,
   postCategories: null,
+  product: null,
   productType: null,
 };
 
@@ -161,6 +168,7 @@ async function loadPostSample(
     options,
     selected,
     productType: null,
+    product: null,
     gallery: [],
     category: null,
     postCategories: version.categories.map(({ category }) => ({
@@ -207,6 +215,9 @@ async function loadProductSample(
         include: {
           category: { select: { title: true, slug: true } },
           imageCover: { select: { ...mediaAddressSelect, altText: true } },
+          form: {
+            select: { id: true, content: true, gtmEventName: true },
+          },
           gallery: {
             select: {
               sort: true,
@@ -228,11 +239,30 @@ async function loadProductSample(
     sort,
     media: withMediaUrl(media),
   }));
+  const cover = version.imageCover ? withMediaUrl(version.imageCover) : null;
 
   return {
     options,
     selected,
     productType: root.type,
+    product: await resolveProductActionContext({
+      id: root.id,
+      slug: root.slug,
+      categorySlug: version.category?.slug ?? null,
+      type: root.type,
+      acquisitionMode: version.acquisitionMode,
+      form: version.form
+        ? {
+            id: version.form.id,
+            content: version.form.content as FormRootInstance | null,
+            gtmEventName: version.form.gtmEventName,
+          }
+        : null,
+      title: version.title,
+      cover: cover
+        ? { url: cover.url, altText: cover.altText }
+        : null,
+    }),
     gallery,
     category: null,
     postCategories: null,
@@ -244,7 +274,7 @@ async function loadProductSample(
       discountedPrice: version.discountedPrice,
       acquisitionMode: version.acquisitionMode,
       category: version.category,
-      imageCover: version.imageCover ? withMediaUrl(version.imageCover) : null,
+      imageCover: cover,
       gallery,
       metadata: version.metadata,
     }),
@@ -321,6 +351,7 @@ function buildCategorySample(
     gallery: [],
     category: { kind, slug: category.slug, title: category.title },
     postCategories: null,
+    product: null,
     productType: null,
   };
 }
