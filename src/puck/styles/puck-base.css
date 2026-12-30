@@ -126,6 +126,20 @@
   position: relative;
 }
 
+/* --- 0e. WIDGET SIDEBAR STICKY (editor canvas only) ---
+   The editor canvas is a Puck iframe and react-sticky-box listens to the
+   parent window scroll there, so the canvas uses native CSS sticky on the
+   block root instead. The canvas has no site header to clear, so the offset
+   is 0: the block scrolls with the page until it reaches the top of the
+   canvas, then sticks. The published page keeps the legacy react-sticky-box
+   behaviour (`offsetTop` 100 for the sticky header). `data-puck-component` is
+   written only in the canvas; `!important` is required because Puck writes
+   `style.position = "relative"` imperatively on the block root while editing. */
+[data-puck-component].puck-sidebar-sticky {
+  position: sticky !important;
+  top: 0;
+}
+
 /* --- 1. BOX (size + spacing) ---
    `.puck-dim` is the box scope, not the twin of an authoring field: the Size
    and Spacing fields are two surfaces over one element. The class resets and
@@ -691,6 +705,24 @@
    border until an authored colour arrives inline. */
 .puck-separator-line {
   --bgc-d: var(--border);
+}
+
+/* --- 4c. NEWSLETTER STARTING LOOK (the box) ---
+   The Newsletter box starts as a full-width surface with padding, background
+   and radius, but no border (the author adds one through Decoration when
+   wanted). Like the Button's base box, these are Style variables only,
+   declared at the desktop rung after the resets they outrank (ADR-0045). */
+.puck-newsletter-box {
+  --w-d: 100%;
+  --pt-d: 2.5rem;
+  --pr-d: 2rem;
+  --pb-d: 2.5rem;
+  --pl-d: 2rem;
+  --bgc-d: var(--primary-foreground);
+  --rtl-d: var(--radius);
+  --rtr-d: var(--radius);
+  --rbl-d: var(--radius);
+  --rbr-d: var(--radius);
 }
 
 /* --- RESPONSIVE LOGIC (Desktop-First) --- */

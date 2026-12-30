@@ -87,23 +87,24 @@ export const renderNewsletterBlock: PuckComponent<NewsletterBlockProps> = ({
       id={cssId}
       ref={puck?.dragRef}
       className={cn(
-        "block puck-dim puck-typo puck-block-root snippet newsletter relative puck-newsletter",
-        Object.keys(decorationVars).length > 0 ? "puck-deco" : undefined,
+        "block puck-dim puck-typo puck-block-root puck-deco puck-newsletter-box newsletter relative puck-newsletter",
         layoutClassName,
         animationClassName,
       )}
       style={styleVars}
     >
-      <NewsletterForm
-        copy={copy}
-        emailPlaceholder={resolved.emailPlaceholder}
-        buttonLabel={resolved.buttonLabel}
-        successMessage={resolved.successMessage}
-        errorMessage={resolved.errorMessage}
-        buttonVariant={resolved.buttonVariant}
-        formLocation={resolved.formLocation}
-        editing={editing}
-      />
+      <div className="flex flex-col gap-6">
+        <NewsletterForm
+          copy={copy}
+          emailPlaceholder={resolved.emailPlaceholder}
+          buttonLabel={resolved.buttonLabel}
+          successMessage={resolved.successMessage}
+          errorMessage={resolved.errorMessage}
+          buttonVariant={resolved.buttonVariant}
+          formLocation={resolved.formLocation}
+          editing={editing}
+        />
+      </div>
     </div>
   );
 };

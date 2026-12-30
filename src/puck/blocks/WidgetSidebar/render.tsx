@@ -128,7 +128,7 @@ export const renderWidgetSidebarFrame = ({
   );
 
   return sticky ? (
-    <StickyRoot {...rootProps} rootRef={puck?.dragRef} active={!editing}>
+    <StickyRoot {...rootProps} rootRef={puck?.dragRef} editing={editing}>
       {content}
     </StickyRoot>
   ) : (

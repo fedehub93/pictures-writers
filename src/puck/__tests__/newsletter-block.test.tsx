@@ -417,6 +417,59 @@ describe("Newsletter palette and fields", () => {
 });
 
 describe("Newsletter render", () => {
+  it("renders the box starting look as a style-variable class without a border", () => {
+    const markup = renderPublic({});
+
+    expect(markup).toContain("puck-newsletter");
+    expect(markup).toContain("puck-deco");
+    expect(markup).toContain("puck-newsletter-box");
+    expect(markup).toContain("flex flex-col gap-6");
+    expect(markup).not.toContain("snippet");
+    expect(markup).not.toContain("border-2");
+    expect(markup).not.toContain("px-8");
+  });
+
+  it("declares the Newsletter box starting look as Style variables after the resets", () => {
+    const rules = readPuckBaseRules();
+    const selector = ".puck-newsletter-box";
+    const matches = (rule: (typeof rules)[number]) =>
+      !rule.media &&
+      rule.selector
+        .split(",")
+        .map((part) => part.replace(/\s+/g, " ").trim())
+        .includes(selector);
+    const rule = rules.find(matches);
+
+    if (!rule) throw new Error(`puck-base.css has no rule for ${selector}`);
+
+    const props = declarations(rule);
+    expect(props.get("--w-d")).toBe("100%");
+    expect(props.get("--pt-d")).toBe("2.5rem");
+    expect(props.get("--pr-d")).toBe("2rem");
+    expect(props.get("--pb-d")).toBe("2.5rem");
+    expect(props.get("--pl-d")).toBe("2rem");
+    expect(props.get("--bgc-d")).toBe("var(--primary-foreground)");
+    expect(props.get("--rtl-d")).toBe("var(--radius)");
+    expect([...props.keys()].every((name) => name.startsWith("--"))).toBe(true);
+
+    const ruleIndex = rules.findIndex(matches);
+    const dimReset = rules.findIndex(
+      (candidate) =>
+        !candidate.media &&
+        candidate.selector.split(",").some((part) => part.trim() === ".puck-dim") &&
+        declarations(candidate).has("--pt-d"),
+    );
+    const decoReset = rules.findIndex(
+      (candidate) =>
+        !candidate.media &&
+        candidate.selector.split(",").some((part) => part.trim() === ".puck-deco") &&
+        declarations(candidate).has("--bgc-d"),
+    );
+
+    expect(ruleIndex).toBeGreaterThan(dimReset);
+    expect(ruleIndex).toBeGreaterThan(decoReset);
+  });
+
   it("publishes clean root-owned rich text HTML with no editor wrapper", () => {
     const html =
       '<h2>Weekly craft</h2><p>Read <strong>more</strong> <mark style="background-color: var(--accent)">today</mark> and <a href="/privacy/">privacy</a>.</p><ul><li>One</li><li>Two</li></ul>';
