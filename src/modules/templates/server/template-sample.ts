@@ -39,8 +39,8 @@ import type {
  * The sample entity a template builder previews against, read server-side
  * when the builder opens (ADR-0059): the entity's sources map, its TipTap body
  * for the Post body block, its categories for the sidebar widget-post filter,
- * its tags and categories for the Post terms block, and the published entities
- * the builder lets the user pick from. Nothing
+ * its tags, categories and authors for the post detail blocks, and the
+ * published entities the builder lets the user pick from. Nothing
  * here is persisted — the URL carries the selection.
  */
 export type TemplateEditorSample = {
@@ -54,7 +54,7 @@ export type TemplateEditorSample = {
   category: TemplateCategoryContext | null;
   /** The sample post's categories for the sidebar widget-post filter. */
   postCategories: TemplatePostCategories | null;
-  /** The sample post's tags and categories for the Post terms block. */
+  /** The sample post's tags, categories and authors for the post detail blocks. */
   post: TemplatePostContext | null;
   /** The sample product's Action button context, when the sample is a product. */
   product: ProductActionContext | null;
@@ -143,7 +143,15 @@ async function loadPostSample(
           imageCover: { select: { ...mediaAddressSelect, altText: true } },
           authors: {
             select: {
-              user: { select: { firstName: true, lastName: true } },
+              sort: true,
+              user: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  bio: true,
+                  imageUrl: true,
+                },
+              },
             },
             orderBy: { sort: "asc" },
           },

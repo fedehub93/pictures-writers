@@ -215,6 +215,26 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "AuthorBox",
+    props: { styles: CSS_ID_STYLES },
+    metadata: {
+      template: {
+        post: {
+          tags: [],
+          categories: [],
+          authors: [
+            {
+              firstName: "Ada",
+              lastName: "Lovelace",
+              bio: null,
+              imageUrl: null,
+            },
+          ],
+        },
+      },
+    },
+  },
+  {
     name: "PostTerms",
     props: { styles: CSS_ID_STYLES },
     metadata: {

@@ -128,6 +128,18 @@ follows the `?sample=` picker; neither path queries from the browser. A post wit
 chosen taxonomy renders nothing publicly, while the canvas keeps a selectable marker in that case;
 missing or malformed context degrades to the same empty state.
 
+The Author box block (template palette only, offered only in post detail templates) renders every
+author of the viewed post in editorial `sort` order with the legacy look: the automatic heading
+("Autore dell'articolo" for one author, "Autori dell'articolo" for several, or a plain-text
+override), each author's circular grayscale avatar frame, name and biography. Toggles show or hide
+the avatar and biography, and a layout select places the avatar on the left (the legacy default) or
+on top. The post context's authors travel through the same Puck metadata from the server template
+render and the builder sample snapshot, so the canvas follows the `?sample=` picker and never
+queries from the browser. Missing avatars or biographies omit their frame or paragraph, and a post
+with no authors renders nothing publicly while the canvas keeps a selectable marker; missing or
+malformed context degrades to the same empty state. Social links are omitted because the user
+model stores no social URLs.
+
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus
 settings sources map and passes it, with the sample identity, through Puck metadata; each template

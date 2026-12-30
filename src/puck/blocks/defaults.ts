@@ -20,6 +20,7 @@ import {
 } from "./Brand/defaults";
 import { BUTTON_DEFAULT_VARIANT } from "./Button/constants";
 import { ACTION_BUTTON_DEFAULT_PROPS } from "./ActionButton/defaults";
+import { AUTHOR_BOX_DEFAULT_PROPS } from "./AuthorBox/defaults";
 import { POST_TERMS_DEFAULT_PROPS } from "./PostTerms/defaults";
 import { CONTAINER_DEFAULT_LAYOUT } from "./Container/defaults";
 import {
@@ -183,6 +184,7 @@ export const BLOCK_DEFAULT_PROPS: Record<string, object> = {
   Heading: HEADING_DEFAULT_PROPS,
   Button: BUTTON_DEFAULT_PROPS,
   ActionButton: ACTION_BUTTON_DEFAULT_PROPS,
+  AuthorBox: AUTHOR_BOX_DEFAULT_PROPS,
   PostTerms: POST_TERMS_DEFAULT_PROPS,
   Separator: SEPARATOR_DEFAULT_PROPS,
   Text: TEXT_DEFAULT_PROPS,

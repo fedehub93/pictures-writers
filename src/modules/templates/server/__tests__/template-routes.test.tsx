@@ -2330,6 +2330,174 @@ describe("Post terms block on templated post detail", () => {
   });
 });
 
+describe("Author box block on templated post detail", () => {
+  async function createAuthor({
+    firstName,
+    lastName,
+    bio,
+    imageUrl,
+  }: {
+    firstName: string;
+    lastName: string;
+    bio: string | null;
+    imageUrl: string | null;
+  }) {
+    const user = await db.user.create({
+      data: {
+        firstName,
+        lastName,
+        bio,
+        imageUrl,
+        email: `${unique("author")}@example.test`,
+      },
+    });
+    created.users.push(user.id);
+    return user;
+  }
+
+  it("renders a multi-author post's authors in editorial order with the plural heading", async () => {
+    const first = await createAuthor({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      bio: "First author biography",
+      imageUrl: "/media/ada.jpg",
+    });
+    const second = await createAuthor({
+      firstName: "Grace",
+      lastName: "Hopper",
+      bio: "Second author biography",
+      imageUrl: "/media/grace.jpg",
+    });
+    const post = await createPost({
+      title: "Multi author post",
+      bodyText: "Multi author body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        authors: {
+          create: [
+            { userId: second.id, sort: 1 },
+            { userId: first.id, sort: 0 },
+          ],
+        },
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "AuthorBox", props: { id: "author-box" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = stripJsonLd(await renderNode(await Page(postProps(post.slug))));
+
+    expect(html).toContain("Autori dell&#x27;articolo");
+    expect(html).not.toContain("Autore dell&#x27;articolo");
+    expect(html).toContain("Ada Lovelace");
+    expect(html).toContain("Grace Hopper");
+    expect(html).toContain("First author biography");
+    expect(html).toContain("Second author biography");
+    expect(html).toContain(encodeURIComponent("/media/ada.jpg"));
+    expect(html).toContain(encodeURIComponent("/media/grace.jpg"));
+    expect(html.indexOf("Ada Lovelace")).toBeLessThan(
+      html.indexOf("Grace Hopper"),
+    );
+  });
+
+  it("renders a single author with the singular heading", async () => {
+    const author = await createAuthor({
+      firstName: "Ada",
+      lastName: "Lovelace",
+      bio: "Single author biography",
+      imageUrl: "/media/ada.jpg",
+    });
+    const post = await createPost({
+      title: "Single author post",
+      bodyText: "Single author body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: { authors: { create: { userId: author.id, sort: 0 } } },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "AuthorBox", props: { id: "author-box" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Autore dell&#x27;articolo");
+    expect(html).not.toContain("Autori dell&#x27;articolo");
+    expect(html).toContain("Ada Lovelace");
+    expect(html).toContain("Single author biography");
+  });
+
+  it("renders nothing when the post has no authors", async () => {
+    const post = await createPost({
+      title: "Authorless post",
+      bodyText: "Authorless body",
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("marker", "<p>Empty authors template marker</p>"),
+          { type: "AuthorBox", props: { id: "author-box" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Empty authors template marker");
+    expect(html).not.toContain("Author box");
+    expect(html).not.toContain("Autore dell&#x27;articolo");
+    expect(html).not.toContain("Autori dell&#x27;articolo");
+  });
+
+  it("escapes hostile author names and biographies end to end", async () => {
+    const hostile = `<img src=x onerror="alert(1)"> <script>alert(2)</script>`;
+    const author = await createAuthor({
+      firstName: hostile,
+      lastName: hostile,
+      bio: hostile,
+      imageUrl: null,
+    });
+    const post = await createPost({
+      title: "Hostile author post",
+      bodyText: "Hostile author body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: { authors: { create: { userId: author.id, sort: 0 } } },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "AuthorBox", props: { id: "author-box" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = stripJsonLd(await renderNode(await Page(postProps(post.slug))));
+
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain("<script>alert(2)</script>");
+    expect(html).toContain("&lt;img src=x");
+    expect(html).toContain("&lt;script&gt;alert(2)&lt;/script&gt;");
+  });
+});
+
 describe("Widget sidebar block widget kinds", () => {
   it("renders category, product and social widgets through the legacy components", async () => {
     const post = await createPost({

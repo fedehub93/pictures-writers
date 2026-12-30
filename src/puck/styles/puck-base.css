@@ -386,6 +386,36 @@
   white-space: nowrap;
 }
 
+/* --- 2e. AUTHOR BOX HEADING ---
+   The legacy author box heading starts uppercase, while the shared Typography
+   Text transform can restyle it at any Breakpoint or State. The heading reads
+   the authored variables with the same fallback ladder as `.puck-typo` and
+   falls back to the legacy uppercase only when no value is authored. */
+.puck-typo.puck-author-box-root--inherit-transform {
+  --tt-d: inherit;
+  --tt-t: inherit;
+  --tt-m: inherit;
+  --tt-h-d: inherit;
+  --tt-h-t: inherit;
+  --tt-h-m: inherit;
+}
+
+.puck-typo .puck-author-box-heading {
+  text-transform: var(--tt-d, uppercase);
+}
+
+@media (max-width: 1023px) {
+  .puck-typo .puck-author-box-heading {
+    text-transform: var(--tt-t, var(--tt-d, uppercase));
+  }
+}
+
+@media (max-width: 767px) {
+  .puck-typo .puck-author-box-heading {
+    text-transform: var(--tt-m, var(--tt-t, var(--tt-d, uppercase)));
+  }
+}
+
 /* --- 3. NAVIGATION ---
    Dedicated variables for the NavbarBlock. They are kept apart from `--fs-*`
    and `--rgap-*` because `.puck-typo` / `.puck-layout` reset those on their own
@@ -1368,6 +1398,40 @@
     color: var(
       --tc-h-m,
       var(--tc-h-t, var(--tc-h-d, var(--tc-m, var(--tc-t, var(--tc-d)))))
+    );
+  }
+}
+
+/* --- 10a. AUTHOR BOX HEADING HOVER STATE ---
+   Follows the same state-first fallback ladder as section 10, with the legacy
+   uppercase as the last fallback when no Text transform is authored. */
+.puck-typo:not([data-puck-component]):not(span.puck-button):hover
+  .puck-author-box-heading,
+.puck-typo[data-puck-state="hover"] .puck-author-box-heading {
+  text-transform: var(--tt-h-d, var(--tt-d, uppercase));
+}
+
+@media (max-width: 1023px) {
+  .puck-typo:not([data-puck-component]):not(span.puck-button):hover
+    .puck-author-box-heading,
+  .puck-typo[data-puck-state="hover"] .puck-author-box-heading {
+    text-transform: var(
+      --tt-h-t,
+      var(--tt-h-d, var(--tt-t, var(--tt-d, uppercase)))
+    );
+  }
+}
+
+@media (max-width: 767px) {
+  .puck-typo:not([data-puck-component]):not(span.puck-button):hover
+    .puck-author-box-heading,
+  .puck-typo[data-puck-state="hover"] .puck-author-box-heading {
+    text-transform: var(
+      --tt-h-m,
+      var(
+        --tt-h-t,
+        var(--tt-h-d, var(--tt-m, var(--tt-t, var(--tt-d, uppercase))))
+      )
     );
   }
 }

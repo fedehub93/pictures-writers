@@ -68,6 +68,7 @@ const POST_CONTEXT: TemplatePostContext = {
     { title: "Cinema", slug: "cinema" },
     { title: "Scrittura", slug: "scrittura" },
   ],
+  authors: [],
 };
 
 function metadataWithPost(post: unknown): Metadata {
@@ -368,6 +369,7 @@ describe("PostTerms render", () => {
     const context: TemplatePostContext = {
       tags: [{ title: hostile, slug: "hostile" }],
       categories: [],
+      authors: [],
     };
     const publicMarkup = renderPublic({}, metadataWithPost(context));
     const canvas = renderEditor({}, metadataWithPost(context));

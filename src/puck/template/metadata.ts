@@ -38,25 +38,44 @@ export type TemplatePostTerm = {
   slug: string;
 };
 
+/** One author of the viewed post, in the post's editorial author order. */
+export type TemplatePostAuthor = {
+  firstName: string | null;
+  lastName: string | null;
+  bio: string | null;
+  imageUrl: string | null;
+};
+
 /**
- * The viewed post's terms for the post detail blocks. The public template
- * render builds it from the viewed post and the builder sample snapshot from
- * the sample post; non-post templates carry no post context.
+ * The viewed post's terms and authors for the post detail blocks. The public
+ * template render builds it from the viewed post and the builder sample
+ * snapshot from the sample post; non-post templates carry no post context.
  */
 export type TemplatePostContext = {
   tags: TemplatePostTerm[];
   categories: TemplatePostTerm[];
+  authors: TemplatePostAuthor[];
 };
 
 /**
- * Project a post's tags and editorial categories into the metadata post
- * context. The public template render and the builder sample snapshot both
- * call this so the two producers cannot drift on shape or ordering.
+ * Project a post's tags, editorial categories and editorial authors into the
+ * metadata post context. The public template render and the builder sample
+ * snapshot both call this so the two producers cannot drift on shape or
+ * ordering.
  */
 export function toTemplatePostContext(post: {
   tags: ReadonlyArray<{ title: string; slug: string }>;
   categories: ReadonlyArray<{
     category: { title: string; slug: string };
+  }>;
+  authors: ReadonlyArray<{
+    sort?: number;
+    user: {
+      firstName: string | null;
+      lastName: string | null;
+      bio: string | null;
+      imageUrl: string | null;
+    };
   }>;
 }): TemplatePostContext {
   return {
@@ -65,6 +84,14 @@ export function toTemplatePostContext(post: {
       title: category.title,
       slug: category.slug,
     })),
+    authors: [...post.authors]
+      .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+      .map(({ user }) => ({
+        firstName: user.firstName,
+        lastName: user.lastName,
+        bio: user.bio,
+        imageUrl: user.imageUrl,
+      })),
   };
 }
 
@@ -97,8 +124,9 @@ export type TemplateProductContext = ProductActionContext;
  * travels the same way for the gallery block, the category context lets
  * collection blocks list the archive's category, and the post categories let
  * the Widget sidebar block filter widget posts like the legacy sidebar, and
- * the post context feeds the Post terms block's tags and categories. The
- * product context feeds the Action button's applicability and legacy flows on
+ * the post context feeds the Post terms block's tags and categories and the
+ * Author box block's authors. The product context feeds the Action button's
+ * applicability and legacy flows on
  * product detail templates. The canvas also receives the same sources map the
  * public pass resolves against, plus the sample's identity for the builder UI.
  */
@@ -245,13 +273,54 @@ export function readTemplatePostContext(
 ): TemplatePostContext {
   const template = readTemplateBag(metadata);
   if (!template || !isRecord(template.post)) {
-    return { tags: [], categories: [] };
+    return { tags: [], categories: [], authors: [] };
   }
 
   return {
     tags: readTemplatePostTerms(template.post.tags),
     categories: readTemplatePostTerms(template.post.categories),
+    authors: readTemplatePostAuthors(template.post.authors),
   };
+}
+
+function readTemplatePostAuthors(value: unknown): TemplatePostAuthor[] {
+  if (!Array.isArray(value)) return [];
+
+  const authors: TemplatePostAuthor[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const firstName = readNullablePostAuthorString(entry.firstName);
+    const lastName = readNullablePostAuthorString(entry.lastName);
+    const bio = readNullablePostAuthorString(entry.bio);
+    const imageUrl = readNullablePostAuthorString(entry.imageUrl);
+    if (
+      firstName === undefined ||
+      lastName === undefined ||
+      bio === undefined ||
+      imageUrl === undefined
+    ) {
+      continue;
+    }
+    if (
+      firstName === null &&
+      lastName === null &&
+      bio === null &&
+      imageUrl === null
+    ) {
+      continue;
+    }
+    authors.push({ firstName, lastName, bio, imageUrl });
+  }
+
+  return authors;
+}
+
+function readNullablePostAuthorString(
+  value: unknown,
+): string | null | undefined {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") return undefined;
+  return value.trim() ? value : null;
 }
 
 function readTemplatePostTerms(value: unknown): TemplatePostTerm[] {

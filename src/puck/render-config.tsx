@@ -43,6 +43,8 @@ import { renderTextBlock } from "./blocks/Text/render";
 import { renderButtonBlock } from "./blocks/Button/render";
 import { renderActionButtonBlock } from "./blocks/ActionButton/render";
 import { ACTION_BUTTON_DEFAULT_PROPS } from "./blocks/ActionButton/defaults";
+import { renderAuthorBoxBlock } from "./blocks/AuthorBox/render";
+import { AUTHOR_BOX_DEFAULT_PROPS } from "./blocks/AuthorBox/defaults";
 import { renderPostTermsBlock } from "./blocks/PostTerms/render";
 import { POST_TERMS_DEFAULT_PROPS } from "./blocks/PostTerms/defaults";
 
@@ -105,6 +107,7 @@ export const RENDER_COMPONENT_NAMES = [
   "Text",
   "Button",
   "ActionButton",
+  "AuthorBox",
   "PostTerms",
   "Brand",
   "LinkList",
@@ -180,6 +183,9 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
       ACTION_BUTTON_DEFAULT_PROPS,
       renderActionButtonBlock,
     ),
+  },
+  AuthorBox: {
+    render: withPublicDefaults(AUTHOR_BOX_DEFAULT_PROPS, renderAuthorBoxBlock),
   },
   PostTerms: {
     render: withPublicDefaults(POST_TERMS_DEFAULT_PROPS, renderPostTermsBlock),
