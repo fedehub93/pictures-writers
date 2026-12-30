@@ -1,0 +1,16 @@
+# 04: Author box block
+
+**What to build:** An editor designing a `POST_DETAIL` Page template can place an **Author box** block that renders every author of the viewed post in the post's editorial author order, with the legacy box's structure and default look: an automatic heading that reads "Autore dell'articolo" for one author and "Autori dell'articolo" for several, then per author the circular avatar frame, name and biography. The block offers an optional plain-text heading override, toggles for avatar and biography, and a layout choice between avatar on the left (the legacy default) and avatar on top. Missing avatars or biographies are omitted without empty frames or paragraphs. On the public page the block reads the authors through Puck metadata populated by the template render; in the builder canvas it previews the sample post's authors from the server-side sample snapshot. A post with no authors renders nothing publicly while the canvas keeps a selectable marker. Social links are not part of the block because the user model stores no social URLs.
+
+**Blocked by:** 02 (Post terms block with post context and the POST_DETAIL-only template palette)
+
+**Status:** ready-for-agent
+
+- [ ] The template metadata post context carries the post's authors in editorial author order (`sort` ascending) with first name, last name, biography and avatar address; the public template render populates it from the viewed post and the builder sample snapshot from the sample post, following the sample picker; a malformed or missing payload degrades to an empty list without throwing.
+- [ ] The Author box renders every author of the context in order with the legacy look as default (uppercase heading, circular grayscale bordered avatar frame using the legacy image sizing and quality, author name, biography); an author without an avatar omits the frame and an author without a biography omits the paragraph.
+- [ ] The heading reads "Autore dell'articolo" for one author and "Autori dell'articolo" for several; a non-empty heading override replaces the automatic text.
+- [ ] The block offers toggles for showing the avatar and the biography (both on by default) and a layout select between avatar left (default) and avatar top; it renders no social links.
+- [ ] A post with no authors renders nothing publicly and keeps a selectable marker in the canvas; malformed metadata produces the same empty state.
+- [ ] The block is offered only in the `POST_DETAIL` template palette (building on the palette introduced by ticket 02); it declares the shared style groups (Layout display-only, Size, Spacing, Typography, Decoration) followed by Animation, is inline on a single block root with the drag ref, CSS ID and animation class, and renders editor and public markup identically.
+- [ ] Route-level tests on a templated post detail render a multi-author post's authors in order with a singular and a plural heading and nothing when authors are empty; the template editor-page suite proves the canvas metadata carries the sample post's authors; block-suite tests cover toggles, layout, missing avatar/biography, heading override, context absence marker, editor/public parity and escaped hostile author names and biographies.
+- [ ] The canvas guide's template-block notes describe the Author box block and the glossary defines the Author box block term.
