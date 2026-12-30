@@ -225,6 +225,7 @@ describe("loadTemplateSample", () => {
     expect(sample.body).toBeTruthy();
     expect(JSON.stringify(sample.body)).toContain("Newer body marker");
     expect(sample.postCategories).toEqual([]);
+    expect(sample.post).toEqual({ tags: [], categories: [] });
 
     const picked = await loadTemplateSample("POST_DETAIL", older.id);
     expect(picked.selected).toEqual({ id: older.id, title: "Older post" });
@@ -236,6 +237,10 @@ describe("loadTemplateSample", () => {
       data: { title: `Sidebar ${unique("cat")}`, slug: unique("cat") },
     });
     created.categories.push(category.id);
+    const tag = await db.tag.create({
+      data: { title: `Sample tag ${unique("tag")}`, slug: unique("tag") },
+    });
+    created.tags.push(tag.id);
     const root = await db.postRoot.create({
       data: { slug: unique("post"), firstPublishedAt: new Date("2025-01-01T00:00:00Z") },
     });
@@ -248,6 +253,7 @@ describe("loadTemplateSample", () => {
         status: ContentStatus.PUBLISHED,
         publishedAt: new Date("2025-01-01T00:00:00Z"),
         categories: { create: { categoryId: category.id, sort: 0 } },
+        tags: { connect: { id: tag.id } },
       },
     });
     await db.postRoot.update({
@@ -260,6 +266,10 @@ describe("loadTemplateSample", () => {
     expect(sample.postCategories).toEqual([
       { category: { id: category.id } },
     ]);
+    expect(sample.post).toEqual({
+      tags: [{ title: tag.title, slug: tag.slug }],
+      categories: [{ title: category.title, slug: category.slug }],
+    });
   });
 
   it("falls back to the default sample when the URL pick is unknown or unpublished", async () => {

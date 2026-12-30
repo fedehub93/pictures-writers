@@ -215,6 +215,18 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "PostTerms",
+    props: { styles: CSS_ID_STYLES },
+    metadata: {
+      template: {
+        post: {
+          tags: [{ title: "Noir", slug: "noir" }],
+          categories: [],
+        },
+      },
+    },
+  },
+  {
     name: "LatestPosts",
     props: { content: { limit: 1 }, styles: CSS_ID_STYLES },
     metadata: {

@@ -32,6 +32,22 @@ export type TemplateSample = {
  */
 export type TemplatePostCategories = { category: { id: string } }[];
 
+/** One taxonomy term of the viewed post, in the post's editorial order. */
+export type TemplatePostTerm = {
+  title: string;
+  slug: string;
+};
+
+/**
+ * The viewed post's terms for the post detail blocks. The public template
+ * render builds it from the viewed post and the builder sample snapshot from
+ * the sample post; non-post templates carry no post context.
+ */
+export type TemplatePostContext = {
+  tags: TemplatePostTerm[];
+  categories: TemplatePostTerm[];
+};
+
 /**
  * The category whose archive page is being rendered, when the page is an
  * archive. Collection blocks read it to list that category's entities instead
@@ -60,7 +76,8 @@ export type TemplateProductContext = ProductActionContext;
  * entity's rich text and neither path queries from the browser. The gallery
  * travels the same way for the gallery block, the category context lets
  * collection blocks list the archive's category, and the post categories let
- * the Widget sidebar block filter widget posts like the legacy sidebar. The
+ * the Widget sidebar block filter widget posts like the legacy sidebar, and
+ * the post context feeds the Post terms block's tags and categories. The
  * product context feeds the Action button's applicability and legacy flows on
  * product detail templates. The canvas also receives the same sources map the
  * public pass resolves against, plus the sample's identity for the builder UI.
@@ -71,6 +88,7 @@ export type TemplateMetadata = DynamicPickerMetadata & {
     gallery?: Gallery[];
     category?: TemplateCategoryContext | null;
     postCategories?: TemplatePostCategories | null;
+    post?: TemplatePostContext | null;
     product?: TemplateProductContext | null;
     sources?: DynamicSources;
     sample?: TemplateSample | null;
@@ -194,6 +212,42 @@ export function readTemplatePostCategories(
   }
 
   return categories;
+}
+
+/**
+ * Read the viewed post's terms from Puck metadata. A missing, partial or
+ * malformed payload yields empty lists for the affected taxonomy (and drops
+ * malformed terms) so the Post terms block renders its empty state instead of
+ * throwing in the canvas or on the published page.
+ */
+export function readTemplatePostContext(
+  metadata: Metadata | undefined,
+): TemplatePostContext {
+  const template = readTemplateBag(metadata);
+  if (!template || !isRecord(template.post)) {
+    return { tags: [], categories: [] };
+  }
+
+  return {
+    tags: readTemplatePostTerms(template.post.tags),
+    categories: readTemplatePostTerms(template.post.categories),
+  };
+}
+
+function readTemplatePostTerms(value: unknown): TemplatePostTerm[] {
+  if (!Array.isArray(value)) return [];
+
+  const terms: TemplatePostTerm[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry)) continue;
+    const { title, slug } = entry;
+    if (typeof title !== "string" || typeof slug !== "string" || !slug) {
+      continue;
+    }
+    terms.push({ title, slug });
+  }
+
+  return terms;
 }
 
 /**

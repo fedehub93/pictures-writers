@@ -7,14 +7,16 @@ import { pickComponentConfigs } from "../region/palettes";
 import { withTemplateDynamicPreview } from "./preview";
 
 /**
- * Blocks a Page template composes from: the page palette plus the
- * entity-driven blocks (`PostBody`, `ProductGallery`), the collection blocks
- * (`LatestPosts`, `Products`, `Reviews`), which read the page's category
- * context on archive templates, and the template-only `WidgetSidebar`. Product
- * detail templates additionally offer the template-only `ActionButton`, the
- * one generic product action block. Every compatible field gains the
- * dynamic-value picker from the picker catalog the builder passes through Puck
- * metadata, and each block previews its props against the sample entity.
+ * Blocks a Page template composes from: the page palette's shared blocks plus
+ * the entity-driven blocks (`PostBody`, `ProductGallery`), the collection
+ * blocks (`LatestPosts`, `Products`, `Reviews`), which read the page's
+ * category context on archive templates, and the template-only `WidgetSidebar`.
+ * A page type derives its own palette from this shared one by adding its
+ * page-type-only blocks: post detail templates add `PostTerms` in the Dynamic
+ * category, and product detail templates add the generic `ActionButton` in
+ * Actions. Every compatible field gains the dynamic-value picker from the
+ * picker catalog the builder passes through Puck metadata, and each block
+ * previews its props against the sample entity.
  */
 const TEMPLATE_COMPONENT_NAMES = [
   "Container",
@@ -33,15 +35,33 @@ const TEMPLATE_COMPONENT_NAMES = [
   "WidgetSidebar",
 ] as const;
 
-const PRODUCT_DETAIL_TEMPLATE_COMPONENT_NAMES = [
-  ...TEMPLATE_COMPONENT_NAMES,
-  "ActionButton",
+/** Blocks the shared template palette groups under its Dynamic category. */
+const TEMPLATE_DYNAMIC_COMPONENTS = [
+  "PostBody",
+  "ProductGallery",
+  "LatestPosts",
+  "Products",
+  "Reviews",
+  "WidgetSidebar",
 ] as const;
 
+type TemplatePaletteExtras = {
+  /** Page-type-only blocks added to the Actions category. */
+  actions?: readonly string[];
+  /** Page-type-only blocks added to the Dynamic category. */
+  dynamic?: readonly string[];
+};
+
 function buildTemplateEditorConfig(
-  componentNames: readonly string[],
-  options: { includesProductActions?: boolean } = {},
+  extras: TemplatePaletteExtras = {},
 ): Config {
+  const actions = extras.actions ?? [];
+  const dynamic = extras.dynamic ?? [];
+  const componentNames = [
+    ...TEMPLATE_COMPONENT_NAMES,
+    ...actions,
+    ...dynamic,
+  ];
   const components = pickComponentConfigs(
     componentNames,
     editorComponentConfigs,
@@ -71,20 +91,11 @@ function buildTemplateEditorConfig(
       },
       actions: {
         title: "Actions",
-        components: options.includesProductActions
-          ? ["Button", "ActionButton"]
-          : ["Button"],
+        components: ["Button", ...actions],
       },
       dynamic: {
         title: "Dynamic",
-        components: [
-          "PostBody",
-          "ProductGallery",
-          "LatestPosts",
-          "Products",
-          "Reviews",
-          "WidgetSidebar",
-        ],
+        components: [...TEMPLATE_DYNAMIC_COMPONENTS, ...dynamic],
       },
     },
     components: previewComponents,
@@ -93,13 +104,10 @@ function buildTemplateEditorConfig(
 }
 
 const TEMPLATE_EDITOR_CONFIGS: Record<TemplatePageTypeValue, Config> = {
-  POST_DETAIL: buildTemplateEditorConfig(TEMPLATE_COMPONENT_NAMES),
-  PRODUCT_DETAIL: buildTemplateEditorConfig(
-    PRODUCT_DETAIL_TEMPLATE_COMPONENT_NAMES,
-    { includesProductActions: true },
-  ),
-  POST_CATEGORY_ARCHIVE: buildTemplateEditorConfig(TEMPLATE_COMPONENT_NAMES),
-  PRODUCT_CATEGORY_ARCHIVE: buildTemplateEditorConfig(TEMPLATE_COMPONENT_NAMES),
+  POST_DETAIL: buildTemplateEditorConfig({ dynamic: ["PostTerms"] }),
+  PRODUCT_DETAIL: buildTemplateEditorConfig({ actions: ["ActionButton"] }),
+  POST_CATEGORY_ARCHIVE: buildTemplateEditorConfig(),
+  PRODUCT_CATEGORY_ARCHIVE: buildTemplateEditorConfig(),
 };
 
 /** The template palette for one page type. */
@@ -118,7 +126,7 @@ export function getTemplateEditorConfig(
  * block resolves its props against the sample entity snapshot the builder
  * page passes through Puck metadata. The editor selects the page type's
  * palette through `getTemplateEditorConfig`; `templateEditorConfig` stays the
- * non-product default for existing callers and tests.
+ * post detail default for existing callers and tests.
  */
 export const templateEditorConfig: Config =
   TEMPLATE_EDITOR_CONFIGS.POST_DETAIL;

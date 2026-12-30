@@ -118,6 +118,16 @@ checkout-unavailable notice. The public checkout and download actions run the sa
 and gated download modal flows as the legacy product page, and the submission action links to the
 product's submission sub-route.
 
+The Post terms block (template palette only, offered only in post detail templates) renders the
+viewed post's own terms as the legacy widget does: an optional label row (the legacy tag icon
+behind a show-icon toggle plus a plain-text label whose empty value hides the row) above linked
+Badge chips at the legacy `/blog/<slug>` address shape. A taxonomy select chooses the post's Tags
+(default) or Categories. The post context travels through Puck metadata from the server template
+render for the viewed post and from the builder sample snapshot for the sample post, so the canvas
+follows the `?sample=` picker; neither path queries from the browser. A post with no terms in the
+chosen taxonomy renders nothing publicly, while the canvas keeps a selectable marker in that case;
+missing or malformed context degrades to the same empty state.
+
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus
 settings sources map and passes it, with the sample identity, through Puck metadata; each template

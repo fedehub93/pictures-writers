@@ -164,6 +164,10 @@ _Avoid_: preview entity, test data, dummy content.
 The template-only Puck block offered in product detail templates that authors a product action from the code-registered product action catalog while reusing the Button block's visual fields, with no link target. An action the current product cannot run renders no button publicly and keeps a selectable marker with the reason in the Canvas.
 _Avoid_: product button, checkout button, CTA block when the generic Action button block is meant.
 
+**Post terms**:
+The template-only Puck block offered in post detail templates (and the POST_DETAIL template palette only) that renders the viewed post's own tags or categories as the legacy label row and linked Badge list at `/blog/<slug>`, reading the post context from Puck metadata on both the public page and the Canvas sample. An empty taxonomy renders nothing publicly and keeps a selectable marker in the Canvas.
+_Avoid_: tag widget, tags block, related terms, category list.
+
 **Product action catalog**:
 The code-registered list of actions the Action button block exposes. Each entry declares its label, default label, behaviour and applicability to a product's type and acquisition mode; v1 registers `product.checkout`, `product.download` and `product.submission`. Adding a future action is a catalog entry, not a new block.
 _Avoid_: action list, button type.
