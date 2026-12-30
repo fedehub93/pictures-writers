@@ -405,55 +405,121 @@ async function renderCase({
   return { host, dragRef };
 }
 
+async function expectInlineRoot(testCase: InlineCase) {
+  const { host, dragRef } = await renderCase(testCase);
+  const rootElement = host.firstElementChild;
+
+  expect(rootElement, `${testCase.name} rendered nothing`).not.toBeNull();
+  expect(dragRef).toHaveBeenCalled();
+
+  const selected = dragRef.mock.calls.at(-1)?.[0] as Element | undefined;
+
+  // The ref lands on the block root and on nothing else: there is no
+  // wrapper between the host container and the block.
+  expect(selected).toBe(rootElement);
+  expect(host.children).toHaveLength(1);
+
+  // `puck-dim` is the class that activates the authored size and spacing, so it
+  // must live on the same element the editor selects.
+  expect(
+    rootElement!.classList.contains("puck-dim"),
+    `${testCase.name} root should carry puck-dim`,
+  ).toBe(true);
+
+  for (const className of testCase.rootClasses) {
+    expect(
+      rootElement!.classList.contains(className),
+      `${testCase.name} root should carry ${className}`,
+    ).toBe(true);
+  }
+
+  expect(
+    rootElement!.classList.contains("puck-anim-bounce"),
+    `${testCase.name} root should carry its animation class`,
+  ).toBe(true);
+
+  // The root is the containing block for absolutely positioned
+  // descendants in both paths, so the class has to be here and the
+  // stylesheet has to make it relative.
+  expect(
+    rootElement!.classList.contains("puck-block-root"),
+    `${testCase.name} root should carry puck-block-root`,
+  ).toBe(true);
+  expect(
+    window.getComputedStyle(rootElement!).position,
+    `${testCase.name} root should be the containing block`,
+  ).toBe("relative");
+}
+
 describe("inline block roots", () => {
   it.each(INLINE_CASES)(
     "$name attaches Puck's drag ref to its root element",
     async (testCase) => {
-      const { host, dragRef } = await renderCase(testCase);
-      const rootElement = host.firstElementChild;
-
-      expect(rootElement, `${testCase.name} rendered nothing`).not.toBeNull();
-      expect(dragRef).toHaveBeenCalled();
-
-      const selected = dragRef.mock.calls.at(-1)?.[0] as Element | undefined;
-
-      // The ref lands on the block root and on nothing else: there is no
-      // wrapper between the host container and the block.
-      expect(selected).toBe(rootElement);
-      expect(host.children).toHaveLength(1);
-
-      // `puck-dim` is the class that activates the authored size and spacing, so it
-      // must live on the same element the editor selects.
-      expect(
-        rootElement!.classList.contains("puck-dim"),
-        `${testCase.name} root should carry puck-dim`,
-      ).toBe(true);
-
-      for (const className of testCase.rootClasses) {
-        expect(
-          rootElement!.classList.contains(className),
-          `${testCase.name} root should carry ${className}`,
-        ).toBe(true);
-      }
-
-      expect(
-        rootElement!.classList.contains("puck-anim-bounce"),
-        `${testCase.name} root should carry its animation class`,
-      ).toBe(true);
-
-      // The root is the containing block for absolutely positioned
-      // descendants in both paths, so the class has to be here and the
-      // stylesheet has to make it relative.
-      expect(
-        rootElement!.classList.contains("puck-block-root"),
-        `${testCase.name} root should carry puck-block-root`,
-      ).toBe(true);
-      expect(
-        window.getComputedStyle(rootElement!).position,
-        `${testCase.name} root should be the containing block`,
-      ).toBe("relative");
+      await expectInlineRoot(testCase);
     },
   );
+
+  describe("Action button fallback branches", () => {
+    const styledProps = {
+      styles: {
+        base: { decoration: { desktop: { backgroundColor: "var(--accent)" } } },
+      },
+    };
+
+    function product(
+      overrides: Record<string, unknown> = {},
+    ): Record<string, unknown> {
+      return {
+        id: "product-root-1",
+        rootId: "product-root-1",
+        slug: "webinar",
+        url: "/shop/courses/webinar/",
+        type: "WEBINAR",
+        acquisitionMode: "PAID",
+        form: null,
+        title: "Webinar",
+        cover: null,
+        checkoutAvailable: true,
+        siteName: "Acme",
+        ...overrides,
+      };
+    }
+
+    it.each([
+      {
+        branch: "unavailable",
+        props: {
+          action: "product.checkout",
+          button: { variant: "primary", label: "Acquista" },
+          ...styledProps,
+        },
+        metadata: {
+          template: { product: product({ checkoutAvailable: false }) },
+        },
+      },
+      {
+        branch: "inapplicable",
+        props: {
+          action: "product.download",
+          button: { variant: "primary", label: "Scarica" },
+          ...styledProps,
+        },
+        metadata: {
+          template: { product: product() },
+        },
+      },
+    ])(
+      "keeps the root contract on the $branch branch",
+      async ({ props, metadata }) => {
+        await expectInlineRoot({
+          name: "ActionButton",
+          props,
+          metadata,
+          rootClasses: ["puck-dim", "puck-typo", "puck-deco"],
+        });
+      },
+    );
+  });
 
   it("covers every registered block", () => {
     // A block added to the registry without a case here would leave its ref

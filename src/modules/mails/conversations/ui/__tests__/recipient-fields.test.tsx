@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-import { useState } from "react";
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
