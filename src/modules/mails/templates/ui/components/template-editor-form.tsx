@@ -5,9 +5,8 @@ import { EditorRef, EmailEditorProps } from "react-email-editor";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { MoreHorizontalIcon, Trash2Icon } from "lucide-react";
 

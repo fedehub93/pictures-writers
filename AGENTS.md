@@ -125,7 +125,13 @@ Operational docs:
 
 8. **Puck canvas**: the canvas is an iframe and is not the page — block roots, selection clicks and markup parity differ. Read `docs/puck-canvas.md` before changing a block's interaction; for Puck internals read the `.reference/puck` clone (v0.24.0), not the minified `dist`.
 
+9. **Reading files on Windows**: read and search repository files with the `read`, `grep` and `glob` tools, not with PowerShell `Get-Content`, `Select-String`, `rg` or `Get-ChildItem`. The shell tool's PowerShell 7 output still loses UTF-8 characters (`€` becomes `?`), route-group paths such as `src/app/(home)/...` and `[slug]` break as expressions/wildcards, and `Get-Content` dumps whole files into the context. Use the shell for commands, tests, builds, git and database access.
+
 ## Agent skills
+
+### Ticket implementation
+
+Implement tickets with the project skill `implement-ticket` instead of the external `implement` skill: it loads `implement` and adds this repo's exploration budget, file-reading rule, review gate and branch rule.
 
 ### Issue tracker
 

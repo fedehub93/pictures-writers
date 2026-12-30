@@ -79,6 +79,7 @@ const eslintConfig = defineConfig([
         "error",
         { packageDir: ".", devDependencies: false },
       ],
+      "import/no-duplicates": "error",
       "@typescript-eslint/no-namespace": [
         "error",
         {
