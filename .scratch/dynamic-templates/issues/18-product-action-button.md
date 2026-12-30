@@ -6,12 +6,27 @@ Parent: the [spec](../spec.md) (source: the legacy-parity review after tickets 0
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The Action button block is offered in the template palette only on product detail templates; the normal Button block keeps its current behavior and fields
-- [ ] The action catalog is code-registered and v1 offers checkout, download and submission; adding a future action is a catalog entry, not a new block
-- [ ] In a product template the checkout action posts the product id to the checkout endpoint and redirects to Stripe, and degrades to the checkout-unavailable notice when Stripe is unavailable
-- [ ] In a product template the download action for an applicable ebook opens the gated modal and runs the legacy download flow (form, reCAPTCHA, email delivery, submission recording, automation event and GTM event)
-- [ ] In a product template the submission action for an applicable webinar/service navigates to the product's submission sub-route
-- [ ] Actions not applicable to the current product render no button publicly; the canvas previews the same availability against the sample product's metadata and keeps a selectable marker with the reason
-- [ ] Tests cover each action per product type/acquisition mode, checkout request/redirect and unavailable state, the download flow with mocked email/recaptcha, submission target, inapplicable omission, canvas sample context, palette restriction and unchanged Button; lint, typecheck and the full suite are green
+- [x] The Action button block is offered in the template palette only on product detail templates; the normal Button block keeps its current behavior and fields
+- [x] The action catalog is code-registered and v1 offers checkout, download and submission; adding a future action is a catalog entry, not a new block
+- [x] In a product template the checkout action posts the product id to the checkout endpoint and redirects to Stripe, and degrades to the checkout-unavailable notice when Stripe is unavailable
+- [x] In a product template the download action for an applicable ebook opens the gated modal and runs the legacy download flow (form, reCAPTCHA, email delivery, submission recording, automation event and GTM event)
+- [x] In a product template the submission action for an applicable webinar/service navigates to the product's submission sub-route
+- [x] Actions not applicable to the current product render no button publicly; the canvas previews the same availability against the sample product's metadata and keeps a selectable marker with the reason
+- [x] Tests cover each action per product type/acquisition mode, checkout request/redirect and unavailable state, the download flow with mocked email/recaptcha, submission target, inapplicable omission, canvas sample context, palette restriction and unchanged Button; lint, typecheck and the full suite are green
+
+## Comments
+
+**2026-12-30 - landed in `a6249412`** (`feat(templates): add the Product action button`, branch `master`).
+
+What landed, per the ticket's scope:
+
+- **Action button block** (`src/puck/blocks/ActionButton/`): one generic template-only block, offered only by the `PRODUCT_DETAIL` template palette (`getTemplateEditorConfig`), reusing the Button's variant, label, icon, styles and animation fields with no link target; the normal Button is untouched. Registered in the shared registry and public render config, with palette, animation, inline-root and render-pipeline contract tests updated.
+- **Product action catalog** (`src/modules/shop/products/lib/product-actions.ts`): code-registered `product.checkout`, `product.download` and `product.submission` entries with labels, default labels, behaviours and applicability rules per product type/acquisition mode; adding a future action is another catalog entry.
+- **Product context in metadata**: the public product template route resolves the same server-side context the hard-coded view uses (identity, slug/url, type, acquisition mode, linked form content, title, cover, site name, boolean Stripe availability, no secrets); the builder sample snapshot builds the same bag for the canvas. `renderTemplatePage` forwards it through Puck metadata, and the canvas previews the same availability against the sample product. Inapplicable actions omit the public button and keep a selectable canvas marker with the reason; unavailable checkout renders the legacy checkout-unavailable notice.
+- **Legacy flows**: checkout posts the product id to `/api/checkout` and redirects to the returned Stripe hosted session; download opens the legacy `FreeDigitalDownloadModal` with the product form, reCAPTCHA, email delivery, submission recording, automation event and GTM event; submission links to the product's `/submission` sub-route. The hard-coded product views stay untouched.
+- **Tests and docs**: catalog/applicability tables, palette and field contracts, unchanged Button, checkout request/redirect and unavailable notice, download modal flow with mocked reCAPTCHA/submission event, submission target, inapplicable public omission and canvas marker, builder sample context, route-level product action dispatch, plus `docs/puck-canvas.md` and `GLOSSARY.md` vocabulary.
+- **Code review**: fixed missing `client-only` on the interactive client UI, gave the unavailable notice root the shared `puck-dim`/`puck-typo`/decoration classes, added the glossary entries, reused the action behaviour type, unified the server/sample context builder, made metadata cover/form fields lenient on absent optional values, and locked the product type/acquisition vocabulary to Prisma with a contract test.
+
+Verification output: `npm run lint` exit 0; `npm run typecheck` exit 0; `npm run check:doc-citations` 114 docs (1 untracked), 0 broken citations; `npm run test:run` 400 files, 3863 tests, 0 failures; `npm run build:agent` compiled successfully with migrations up to date (only the pre-existing `.media-storage` trace warning). Browser probe was not run (no new admin/browser interaction beyond the existing template canvas; canvas context and markup are covered by the block and builder tests). Pre-existing modified `docs/marketing/README.md`, `docs/marketing/email/newsletter.md`, untracked `.scratch/security/` and `docs/marketing/strategy/piano-ripresa-2027.md` were left untouched.
