@@ -15,6 +15,7 @@ import {
   MenuIcon,
   PanelRightIcon,
   UserIcon,
+  MailIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -35,6 +36,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   ActionButton: MousePointerClickIcon,
   AuthorBox: UserIcon,
   PostTerms: TagIcon,
+  Newsletter: MailIcon,
   Form: FormIcon,
   Separator: SeparatorHorizontalIcon,
   Brand: TagIcon,
@@ -50,6 +52,7 @@ export const ELEMENT_LABELS: Record<string, string> = {
   ActionButton: "Action button",
   AuthorBox: "Author box",
   PostTerms: "Post terms",
+  Newsletter: "Newsletter",
   LinkList: "Link list",
   TopBar: "Top bar",
   SearchBar: "Search bar",

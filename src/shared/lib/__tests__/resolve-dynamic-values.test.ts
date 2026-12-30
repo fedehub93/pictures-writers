@@ -128,6 +128,27 @@ describe("resolveDynamicValuesInPuckData", () => {
     expect(resolved.content[1]!.props.text).toBe("Tom &amp; Jerry");
   });
 
+  it("resolves tokens inside the Newsletter content field's HTML text nodes", () => {
+    const resolved = resolveDynamicValuesInPuckData(
+      {
+        content: [
+          {
+            type: "Newsletter",
+            props: {
+              content:
+                '<p>Join {{ settings.siteName }} at <a href="/privacy/">privacy</a>.</p>',
+            },
+          },
+        ],
+      },
+      sources,
+    );
+
+    expect(resolved.content[0]!.props.content).toBe(
+      '<p>Join Pictures Writers at <a href="/privacy/">privacy</a>.</p>',
+    );
+  });
+
   it("interpolates a plain prop as text even when it contains markup-looking characters", () => {
     const resolved = resolveDynamicValuesInPuckData(
       {

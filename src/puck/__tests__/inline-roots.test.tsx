@@ -186,6 +186,11 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-dim", "puck-typo"],
   },
   {
+    name: "Newsletter",
+    props: { content: "Copy" },
+    rootClasses: ["puck-dim", "puck-typo"],
+  },
+  {
     name: "PostTerms",
     props: { taxonomy: "tags", label: "Tags", showIcon: true },
     metadata: {

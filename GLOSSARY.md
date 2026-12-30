@@ -172,6 +172,10 @@ _Avoid_: tag widget, tags block, related terms, category list.
 The template-only Puck block offered in post detail templates (and the POST_DETAIL template palette only) that renders every author of the viewed post in editorial author order with the legacy automatic singular/plural heading (or a plain-text override), circular avatar frame, name and biography, reading the post context from Puck metadata on both the public page and the Canvas sample. Avatars and biographies are toggled, the avatar sits left by default or on top, and a post with no authors renders nothing publicly while keeping a selectable marker in the Canvas.
 _Avoid_: author card, author widget, byline block, author bio block.
 
+**Newsletter**:
+The template-only Puck block offered in post detail templates (and the POST_DETAIL template palette only) that reproduces the legacy newsletter box over the existing subscription action: one inline rich-text copy field carrying the editorial copy and the inline-link privacy note, plain-text form strings with settings-token defaults, a submit-button variant and a GTM form location defaulting to `blog_post_bottom`. It renders the shared newsletter client form with double opt-in, the confirmation email and `form.submitted` against the internal newsletter Form identity unchanged, writes no FormSubmission, and is inert in the Canvas.
+_Avoid_: newsletter CMS entity, newsletter widget when the block is meant, subscription form block.
+
 **Product action catalog**:
 The code-registered list of actions the Action button block exposes. Each entry declares its label, default label, behaviour and applicability to a product's type and acquisition mode; v1 registers `product.checkout`, `product.download` and `product.submission`. Adding a future action is a catalog entry, not a new block.
 _Avoid_: action list, button type.

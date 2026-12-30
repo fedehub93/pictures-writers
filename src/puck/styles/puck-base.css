@@ -1120,6 +1120,19 @@
   pointer-events: auto !important;
 }
 
+/* The Newsletter block authors its rich text inside the newsletter box, while
+   the form controls are siblings outside the editor portal. Cover those
+   controls with the same locked state so the whole block behaves like a text
+   block until the editor is armed. */
+[data-puck-component].puck-newsletter:not([data-text-editing]) form,
+[data-puck-component].puck-newsletter:not([data-text-editing]) form *,
+[data-puck-component].puck-newsletter:not([data-text-editing]) .newsletter__success,
+[data-puck-component].puck-newsletter:not([data-text-editing]) .newsletter__success *,
+[data-puck-component].puck-newsletter:not([data-text-editing]) .newsletter__error,
+[data-puck-component].puck-newsletter:not([data-text-editing]) .newsletter__error * {
+  pointer-events: none !important;
+}
+
 /* --- 8. TEXT EDIT ACTION (canvas only) ---
    The action bar's Edit text / Done button is the only action that carries a
    word instead of an icon, so it needs the label's size to keep the bar's

@@ -32,6 +32,7 @@ folder.
 | [0057](./0057-page-templates-as-root-plus-version-with-scoped-assignment.md) | Page templates as a Root+Version pair with a scoped assignment table | accepted; follows the Root + Version contract of [0011](./0011-root-plus-version-for-page.md) and the [0037](./0037-site-regions-as-versioned-entities.md) precedent |
 | [0058](./0058-dynamic-values-compose-as-raw-string-tokens-with-a-closed-grammar.md) | Dynamic values compose as raw-string tokens with a closed grammar | accepted; follows [0057](./0057-page-templates-as-root-plus-version-with-scoped-assignment.md), rich text per [0041](./0041-inline-text-editing-in-puck-blocks.md) |
 | [0059](./0059-dynamic-values-resolve-in-a-hydrate-pass-with-registry-scoped-invalidation.md) | Dynamic values resolve in a hydrate pass, with registry-scoped invalidation | accepted; follows [0057](./0057-page-templates-as-root-plus-version-with-scoped-assignment.md) and [0058](./0058-dynamic-values-compose-as-raw-string-tokens-with-a-closed-grammar.md); invalidation per [0001](./0001-on-demand-revalidation.md), the Smart-link resolution precedent |
+| [0060](./0060-newsletter-is-a-dedicated-block-over-the-subscription-action.md) | Newsletter is a dedicated block over the subscription action, not a dynamic Form | accepted; follows [0057](./0057-page-templates-as-root-plus-version-with-scoped-assignment.md) and [0041](./0041-inline-text-editing-in-puck-blocks.md) |
 
 ## Forms and public bundle
 

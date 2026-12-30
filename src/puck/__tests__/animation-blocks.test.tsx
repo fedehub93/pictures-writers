@@ -235,6 +235,10 @@ const CASES: BlockCase[] = [
     },
   },
   {
+    name: "Newsletter",
+    props: { content: "Copy", styles: CSS_ID_STYLES },
+  },
+  {
     name: "PostTerms",
     props: { styles: CSS_ID_STYLES },
     metadata: {

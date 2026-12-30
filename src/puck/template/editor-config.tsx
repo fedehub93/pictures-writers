@@ -12,9 +12,9 @@ import { withTemplateDynamicPreview } from "./preview";
  * blocks (`LatestPosts`, `Products`, `Reviews`), which read the page's
  * category context on archive templates, and the template-only `WidgetSidebar`.
  * A page type derives its own palette from this shared one by adding its
- * page-type-only blocks: post detail templates add `PostTerms` and `AuthorBox`
- * in the Dynamic category, and product detail templates add the generic
- * `ActionButton` in Actions. Every compatible field gains the dynamic-value picker from the
+ * page-type-only blocks: post detail templates add `PostTerms`, `AuthorBox`
+ * and `Newsletter` in the Dynamic category, and product detail templates add
+ * the generic `ActionButton` in Actions. Every compatible field gains the dynamic-value picker from the
  * picker catalog the builder passes through Puck metadata, and each block
  * previews its props against the sample entity.
  */
@@ -100,7 +100,9 @@ function buildTemplateEditorConfig(
 }
 
 const TEMPLATE_EDITOR_CONFIGS: Record<TemplatePageTypeValue, Config> = {
-  POST_DETAIL: buildTemplateEditorConfig({ dynamic: ["PostTerms", "AuthorBox"] }),
+  POST_DETAIL: buildTemplateEditorConfig({
+    dynamic: ["PostTerms", "AuthorBox", "Newsletter"],
+  }),
   PRODUCT_DETAIL: buildTemplateEditorConfig({ actions: ["ActionButton"] }),
   POST_CATEGORY_ARCHIVE: buildTemplateEditorConfig(),
   PRODUCT_CATEGORY_ARCHIVE: buildTemplateEditorConfig(),

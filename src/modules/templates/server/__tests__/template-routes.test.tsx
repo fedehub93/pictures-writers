@@ -2498,6 +2498,88 @@ describe("Author box block on templated post detail", () => {
   });
 });
 
+describe("Newsletter block on templated post detail", () => {
+  it("renders authored rich-text copy and resolves settings tokens", async () => {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: {
+        siteName: "Route Newsletter Site",
+        contactEmail: "newsletter@route.test",
+      },
+    });
+    const post = await createPost({
+      title: "Post with newsletter",
+      bodyText: "Newsletter body",
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          {
+            type: "Newsletter",
+            props: {
+              id: "newsletter",
+              content:
+                '<h2>Newsletter copy {{ settings.siteName }}</h2><p>Read the <a href="/privacy/">Privacy Policy</a> of {{ settings.siteName }}.</p>',
+              emailPlaceholder: "{{ settings.contactEmail }}",
+              buttonLabel: "Join {{ settings.siteName }}",
+              buttonVariant: "outline",
+              formLocation: "post_sidebar",
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Newsletter copy Route Newsletter Site");
+    expect(html).toContain("Privacy Policy");
+    expect(html).toContain('href="/privacy/"');
+    expect(html).toContain("of Route Newsletter Site");
+    expect(html).toContain('placeholder="newsletter@route.test"');
+    expect(html).toContain("Join Route Newsletter Site");
+    expect(html).toContain('data-variant="outline"');
+    expect(html).not.toContain("{{ settings.");
+  });
+
+  it("resolves the default copy tokens against the Installation settings", async () => {
+    await db.settings.update({
+      where: { id: settingsId },
+      data: {
+        siteName: "Default Token Site",
+        contactEmail: "default-token@route.test",
+      },
+    });
+    const post = await createPost({
+      title: "Post with default newsletter",
+      bodyText: "Default newsletter body",
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "Newsletter", props: { id: "newsletter" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain(
+      "Entra nella community di sceneggiatori di Default Token Site",
+    );
+    expect(html).toContain(
+      "Notizie sui laboratori e gli eventi Default Token Site",
+    );
+    expect(html).toContain('placeholder="mario.rossi@gmail.com"');
+    expect(html).toContain("Sì, voglio scrivere meglio");
+    expect(html).not.toContain("{{ settings.");
+  });
+});
+
 describe("Widget sidebar block widget kinds", () => {
   it("renders category, product and social widgets through the legacy components", async () => {
     const post = await createPost({
