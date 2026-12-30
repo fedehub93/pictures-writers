@@ -22,7 +22,7 @@ import { readTemplatePostContext } from "@/puck/template/metadata";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
 
-import { POST_TERMS_DEFAULT_PROPS } from "./defaults";
+import { resolvePostTermsProps } from "./defaults";
 import type { PostTermsBlockProps } from "./types";
 
 /**
@@ -62,11 +62,13 @@ export const renderPostTermsBlock: PuckComponent<PostTermsBlockProps> = ({
   const animationClassName = getAnimationClassName(animation);
   const cssId = getLayoutCssId(layout);
   const context = readTemplatePostContext(puck?.metadata);
-  const resolvedTaxonomy = taxonomy === "categories" ? "categories" : "tags";
+  const {
+    taxonomy: resolvedTaxonomy,
+    label: resolvedLabel,
+    showIcon: resolvedShowIcon,
+  } = resolvePostTermsProps({ taxonomy, label, showIcon });
   const terms =
     resolvedTaxonomy === "categories" ? context.categories : context.tags;
-  const resolvedLabel = label ?? POST_TERMS_DEFAULT_PROPS.label ?? "Tags";
-  const resolvedShowIcon = showIcon ?? POST_TERMS_DEFAULT_PROPS.showIcon ?? true;
   const showLabel = resolvedLabel.trim().length > 0;
 
   if (terms.length === 0 && !editing) return <></>;
@@ -75,7 +77,7 @@ export const renderPostTermsBlock: PuckComponent<PostTermsBlockProps> = ({
     id: cssId,
     ref: puck?.dragRef,
     className: cn(
-      "block tags puck-dim puck-typo puck-block-root",
+      "block puck-dim puck-typo puck-block-root",
       Object.keys(decorationVars).length > 0 ? "puck-deco" : undefined,
       layoutClassName,
       animationClassName,
@@ -95,27 +97,32 @@ export const renderPostTermsBlock: PuckComponent<PostTermsBlockProps> = ({
 
   return (
     <div {...rootProps}>
-      {showLabel ? (
-        <div className="flex items-center">
-          {resolvedShowIcon ? <Tag className="h-4 w-4 mr-2" /> : null}
-          <h6 className="tags__title">{resolvedLabel}</h6>
+      {/* The legacy widget chrome (border, vertical padding, flex row) stays
+          on the inner wrapper so it never competes with the authored box
+          variables on the block root. */}
+      <div className="tags">
+        {showLabel ? (
+          <div className="flex items-center">
+            {resolvedShowIcon ? <Tag className="h-4 w-4 mr-2" /> : null}
+            <h6 className="tags__title">{resolvedLabel}</h6>
+          </div>
+        ) : null}
+        <div className="flex flex-wrap gap-x-2 gap-y-2">
+          {terms.map((term) => (
+            <InlineSmartLink
+              key={term.slug}
+              link={{
+                type: "external",
+                url: `/blog/${term.slug}`,
+                label: term.title,
+              }}
+              editing={editing}
+              className="text-sm leading-3 text-gray-600"
+            >
+              <Badge>{term.title}</Badge>
+            </InlineSmartLink>
+          ))}
         </div>
-      ) : null}
-      <div className="flex flex-wrap gap-x-2 gap-y-2">
-        {terms.map((term) => (
-          <InlineSmartLink
-            key={term.slug}
-            link={{
-              type: "external",
-              url: `/blog/${term.slug}`,
-              label: term.title,
-            }}
-            editing={editing}
-            className="text-sm leading-3 text-gray-600"
-          >
-            <Badge>{term.title}</Badge>
-          </InlineSmartLink>
-        ))}
       </div>
     </div>
   );

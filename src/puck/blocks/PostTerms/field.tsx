@@ -15,9 +15,8 @@ import {
 } from "@/shared/ui/select";
 
 import {
-  POST_TERMS_DEFAULT_LABEL,
-  POST_TERMS_DEFAULT_SHOW_ICON,
-  POST_TERMS_DEFAULT_TAXONOMY,
+  POST_TERMS_DEFAULT_PROPS,
+  resolvePostTermsTaxonomy,
 } from "./defaults";
 import type { PostTermsTaxonomy } from "./types";
 
@@ -26,17 +25,13 @@ const TAXONOMY_OPTIONS: { value: PostTermsTaxonomy; label: string }[] = [
   { value: "categories", label: "Categories" },
 ];
 
-function resolveTaxonomy(value: unknown): PostTermsTaxonomy {
-  return value === "categories" ? "categories" : POST_TERMS_DEFAULT_TAXONOMY;
-}
-
 /** The taxonomy select: Tags (default) or Categories. */
 export const PostTermsTaxonomyField: CustomField<PostTermsTaxonomy | undefined> =
   {
     type: "custom",
     render: ({ name, value, onChange }) => {
       const isModified =
-        value !== undefined && value !== POST_TERMS_DEFAULT_TAXONOMY;
+        value !== undefined && value !== POST_TERMS_DEFAULT_PROPS.taxonomy;
 
       return (
         <div className="flex flex-col gap-y-1 p-1">
@@ -47,7 +42,7 @@ export const PostTermsTaxonomyField: CustomField<PostTermsTaxonomy | undefined> 
             onReset={() => onChange(undefined)}
           />
           <Select
-            value={resolveTaxonomy(value)}
+            value={resolvePostTermsTaxonomy(value)}
             onValueChange={(next) => onChange(next as PostTermsTaxonomy)}
           >
             <PanelSelectTrigger id={name} className="w-full">
@@ -70,7 +65,8 @@ export const PostTermsTaxonomyField: CustomField<PostTermsTaxonomy | undefined> 
 export const PostTermsLabelField: CustomField<string | undefined> = {
   type: "custom",
   render: ({ name, value, onChange }) => {
-    const isModified = value !== undefined && value !== POST_TERMS_DEFAULT_LABEL;
+    const isModified =
+      value !== undefined && value !== POST_TERMS_DEFAULT_PROPS.label;
 
     return (
       <div className="flex flex-col gap-y-1 p-1">
@@ -83,7 +79,7 @@ export const PostTermsLabelField: CustomField<string | undefined> = {
         <TextInput
           name={name}
           value={value}
-          placeholder={POST_TERMS_DEFAULT_LABEL}
+          placeholder={POST_TERMS_DEFAULT_PROPS.label}
           dynamic={false}
           onChange={(next) => onChange(next)}
         />
@@ -97,7 +93,7 @@ export const PostTermsShowIconField: CustomField<boolean | undefined> = {
   type: "custom",
   render: ({ name, value, onChange }) => {
     const isModified =
-      value !== undefined && value !== POST_TERMS_DEFAULT_SHOW_ICON;
+      value !== undefined && value !== POST_TERMS_DEFAULT_PROPS.showIcon;
 
     return (
       <div className="flex flex-col gap-y-1 p-1">
@@ -110,7 +106,7 @@ export const PostTermsShowIconField: CustomField<boolean | undefined> = {
         <SwitchInput
           name={name}
           label="Show tag icon"
-          checked={value ?? POST_TERMS_DEFAULT_SHOW_ICON}
+          checked={value ?? POST_TERMS_DEFAULT_PROPS.showIcon}
           onChange={(checked) => onChange(checked)}
         />
       </div>

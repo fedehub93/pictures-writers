@@ -49,6 +49,26 @@ export type TemplatePostContext = {
 };
 
 /**
+ * Project a post's tags and editorial categories into the metadata post
+ * context. The public template render and the builder sample snapshot both
+ * call this so the two producers cannot drift on shape or ordering.
+ */
+export function toTemplatePostContext(post: {
+  tags: ReadonlyArray<{ title: string; slug: string }>;
+  categories: ReadonlyArray<{
+    category: { title: string; slug: string };
+  }>;
+}): TemplatePostContext {
+  return {
+    tags: post.tags.map(({ title, slug }) => ({ title, slug })),
+    categories: post.categories.map(({ category }) => ({
+      title: category.title,
+      slug: category.slug,
+    })),
+  };
+}
+
+/**
  * The category whose archive page is being rendered, when the page is an
  * archive. Collection blocks read it to list that category's entities instead
  * of their authored filter.
@@ -241,7 +261,12 @@ function readTemplatePostTerms(value: unknown): TemplatePostTerm[] {
   for (const entry of value) {
     if (!isRecord(entry)) continue;
     const { title, slug } = entry;
-    if (typeof title !== "string" || typeof slug !== "string" || !slug) {
+    if (
+      typeof title !== "string" ||
+      !title.trim() ||
+      typeof slug !== "string" ||
+      !slug.trim()
+    ) {
       continue;
     }
     terms.push({ title, slug });

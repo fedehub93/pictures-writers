@@ -1,15 +1,43 @@
 // @vitest-environment happy-dom
-import type { Metadata, PuckContext } from "@puckeditor/core";
+import type {
+  CustomField,
+  Field,
+  Metadata,
+  PuckContext,
+} from "@puckeditor/core";
+import { act, type ComponentType } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
 }));
 
+vi.mock("@puckeditor/core", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@puckeditor/core")>();
+
+  return {
+    ...actual,
+    createUsePuck: () => (selector: (state: unknown) => unknown) =>
+      selector({
+        appState: { ui: { viewports: { current: { width: 1280 } } } },
+        data: { root: { props: {} } },
+        selectedItem: { props: {} },
+      }),
+  };
+});
+
+vi.mock("@/puck/utils/with-accordion-field", () => ({
+  withAccordionField: (
+    _label: string,
+    _icon: unknown,
+    render: unknown,
+  ) => ({ type: "custom", render }),
+}));
+
 import { BLOCK_DEFAULT_PROPS } from "../blocks/defaults";
 import { POST_TERMS_DEFAULT_PROPS } from "../blocks/PostTerms/defaults";
-import { renderPostTermsBlock } from "../blocks/PostTerms/render";
 import {
   config as pageEditorConfig,
   editorComponentConfigs,
@@ -85,6 +113,41 @@ function renderPublic(
   );
 }
 
+let styleRoot: Root | null = null;
+let styleContainer: HTMLDivElement | null = null;
+
+afterEach(() => {
+  act(() => {
+    styleRoot?.unmount();
+  });
+  styleContainer?.remove();
+  styleRoot = null;
+  styleContainer = null;
+});
+
+function mountStylesField(field: Field, value: Record<string, unknown>) {
+  styleContainer = document.createElement("div");
+  document.body.appendChild(styleContainer);
+  styleRoot = createRoot(styleContainer);
+
+  const FieldComponent = (field as CustomField<Record<string, unknown>>)
+    .render as unknown as ComponentType<Record<string, unknown>>;
+
+  act(() => {
+    styleRoot!.render(
+      <FieldComponent
+        field={field}
+        name="styles"
+        id="styles"
+        value={value}
+        onChange={vi.fn()}
+      />,
+    );
+  });
+
+  return styleContainer;
+}
+
 describe("PostTerms palette and fields", () => {
   it("is offered only in the POST_DETAIL template palette", () => {
     const postDetail = getTemplateEditorConfig("POST_DETAIL");
@@ -149,6 +212,26 @@ describe("PostTerms palette and fields", () => {
     });
     expect(postTerms.inline).toBe(true);
     expect(editorComponentConfigs.PostTerms).toBeDefined();
+
+    const host = mountStylesField(postTerms.fields?.styles as Field, {
+      base: { layout: { desktop: { display: "flex" } } },
+    });
+    const rows = Array.from(
+      host.querySelectorAll<HTMLElement>("[data-style-group]"),
+    );
+
+    expect(rows.map((row) => row.dataset.styleGroup)).toEqual([
+      "layout",
+      "size",
+      "spacing",
+      "typography",
+      "decoration",
+    ]);
+    // Layout is display-only: display and CSS ID controls exist, while
+    // container-only flex controls stay out even when display is flex.
+    expect(host.querySelector("#display")).not.toBeNull();
+    expect(host.querySelector("#direction")).toBeNull();
+    expect(host.querySelector("#cssId")).not.toBeNull();
   });
 
   it("registers a Post terms element label and icon", async () => {
@@ -222,11 +305,21 @@ describe("PostTerms render", () => {
       renderPublic(
         {},
         metadataWithPost({
-          tags: [{ title: "Noir", slug: "noir" }, { title: 2, slug: "bad" }, null],
+          tags: [
+            { title: "Noir", slug: "noir" },
+            { title: 2, slug: "bad" },
+            { title: "", slug: "empty-title" },
+            { title: "Blank slug", slug: "   " },
+            null,
+          ],
           categories: "bad",
         }),
       ),
     ).toContain('href="/blog/noir"');
+    expect(renderPublic({}, metadataWithPost({
+      tags: [{ title: "", slug: "empty-title" }, { title: "Blank slug", slug: "  " }],
+      categories: [],
+    }))).toBe("");
   });
 
   it("keeps a selectable marker in the canvas when the list is empty or malformed", () => {
@@ -285,16 +378,5 @@ describe("PostTerms render", () => {
       expect(markup).toContain("&lt;img src=x");
       expect(markup).toContain("&lt;script&gt;alert(2)&lt;/script&gt;");
     }
-  });
-
-  it("keeps the public defaults when the block is rendered without props", () => {
-    const markup = renderToStaticMarkup(
-      renderPostTermsBlock({
-        puck: { ...PUCK, metadata: postMetadata(), isEditing: false },
-      } as never),
-    );
-
-    expect(markup).toContain(">Tags</h6>");
-    expect(markup).toContain('href="/blog/noir"');
   });
 });

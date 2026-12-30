@@ -12,11 +12,12 @@ import {
 } from "@/modules/media/lib/media-address";
 import type { ProductActionContext } from "@/modules/shop/products/lib/product-actions";
 
-import type {
-  TemplateCategoryContext,
-  TemplatePostCategories,
-  TemplatePostContext,
-  TemplateSample,
+import {
+  toTemplatePostContext,
+  type TemplateCategoryContext,
+  type TemplatePostCategories,
+  type TemplatePostContext,
+  type TemplateSample,
 } from "@/puck/template/metadata";
 import type { Gallery, TiptapContent } from "@/types";
 
@@ -179,16 +180,7 @@ async function loadPostSample(
     postCategories: version.categories.map(({ category }) => ({
       category: { id: category.id },
     })),
-    post: {
-      tags: version.tags.map((tag) => ({
-        title: tag.title,
-        slug: tag.slug,
-      })),
-      categories: version.categories.map(({ category }) => ({
-        title: category.title,
-        slug: category.slug,
-      })),
-    },
+    post: toTemplatePostContext(version),
     entitySources: buildPostDetailSources({
       slug: root.slug,
       title: version.title,

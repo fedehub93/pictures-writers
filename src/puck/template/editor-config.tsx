@@ -18,6 +18,17 @@ import { withTemplateDynamicPreview } from "./preview";
  * picker catalog the builder passes through Puck metadata, and each block
  * previews its props against the sample entity.
  */
+/** Blocks the shared template palette groups under its Dynamic category. */
+const TEMPLATE_DYNAMIC_COMPONENTS = [
+  "PostBody",
+  "ProductGallery",
+  "LatestPosts",
+  "Products",
+  "Reviews",
+  "WidgetSidebar",
+] as const;
+
+/** The shared template palette: base blocks plus the Dynamic category. */
 const TEMPLATE_COMPONENT_NAMES = [
   "Container",
   "Separator",
@@ -27,22 +38,7 @@ const TEMPLATE_COMPONENT_NAMES = [
   "Heading",
   "Text",
   "Button",
-  "PostBody",
-  "ProductGallery",
-  "LatestPosts",
-  "Products",
-  "Reviews",
-  "WidgetSidebar",
-] as const;
-
-/** Blocks the shared template palette groups under its Dynamic category. */
-const TEMPLATE_DYNAMIC_COMPONENTS = [
-  "PostBody",
-  "ProductGallery",
-  "LatestPosts",
-  "Products",
-  "Reviews",
-  "WidgetSidebar",
+  ...TEMPLATE_DYNAMIC_COMPONENTS,
 ] as const;
 
 type TemplatePaletteExtras = {
