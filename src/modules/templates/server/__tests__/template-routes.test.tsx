@@ -2177,6 +2177,159 @@ describe("Widget sidebar block on templated pages", () => {
   });
 });
 
+describe("Post terms block on templated post detail", () => {
+  it("renders the viewed post's tags and categories with the legacy links", async () => {
+    const tagA = await db.tag.create({
+      data: { title: "Noir tag", slug: unique("tag") },
+    });
+    const tagB = await db.tag.create({
+      data: { title: "Essay tag", slug: unique("tag") },
+    });
+    created.tags.push(tagA.id, tagB.id);
+    const firstCategory = await db.category.create({
+      data: { title: "Cinema category", slug: unique("cat") },
+    });
+    const secondCategory = await db.category.create({
+      data: { title: "Scrittura category", slug: unique("cat") },
+    });
+    created.categories.push(firstCategory.id, secondCategory.id);
+    const post = await createPost({
+      title: "Post with terms",
+      bodyText: "Terms body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        categories: {
+          deleteMany: {},
+          create: [
+            { categoryId: firstCategory.id, sort: 0 },
+            { categoryId: secondCategory.id, sort: 1 },
+          ],
+        },
+        tags: { connect: [{ id: tagA.id }, { id: tagB.id }] },
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          { type: "PostTerms", props: { id: "post-tags" } },
+          {
+            type: "PostTerms",
+            props: {
+              id: "post-categories",
+              taxonomy: "categories",
+              label: "Argomenti",
+              showIcon: false,
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain(">Tags</h6>");
+    expect(html).toContain(">Argomenti</h6>");
+    expect(html).toContain(">Noir tag<");
+    expect(html).toContain(">Essay tag<");
+    expect(html).toContain(`/blog/${tagA.slug}`);
+    expect(html).toContain(`/blog/${tagB.slug}`);
+    expect(html).toContain(">Cinema category<");
+    expect(html).toContain(">Scrittura category<");
+    expect(html).toContain(`/blog/${firstCategory.slug}`);
+    expect(html).toContain(`/blog/${secondCategory.slug}`);
+    expect(html.indexOf("Cinema category")).toBeLessThan(
+      html.indexOf("Scrittura category"),
+    );
+  });
+
+  it("renders nothing when the chosen taxonomy is empty", async () => {
+    const post = await createPost({
+      title: "Post without terms",
+      bodyText: "No terms body",
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: { categories: { deleteMany: {} } },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("marker", "<p>Empty terms template marker</p>"),
+          {
+            type: "PostTerms",
+            props: { id: "tags", label: "Empty tags heading" },
+          },
+          {
+            type: "PostTerms",
+            props: {
+              id: "categories",
+              taxonomy: "categories",
+              label: "Empty categories heading",
+            },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Empty terms template marker");
+    expect(html).not.toContain("Empty tags heading");
+    expect(html).not.toContain("Empty categories heading");
+    expect(html).not.toContain("Post terms");
+  });
+
+  it("escapes hostile tag and category titles end to end", async () => {
+    const hostile = `<img src=x onerror="alert(1)"> <script>alert(2)</script>`;
+    const tag = await db.tag.create({
+      data: { title: hostile, slug: unique("tag") },
+    });
+    created.tags.push(tag.id);
+    const category = await db.category.create({
+      data: { title: hostile, slug: unique("cat") },
+    });
+    created.categories.push(category.id);
+    const post = await createPost({
+      title: "Hostile terms post",
+      bodyText: "Hostile terms body",
+      categoryId: category.id,
+    });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: { tags: { connect: [{ id: tag.id }] } },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          { type: "PostTerms", props: { id: "post-tags" } },
+          {
+            type: "PostTerms",
+            props: { id: "post-categories", taxonomy: "categories" },
+          },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = stripJsonLd(await renderNode(await Page(postProps(post.slug))));
+
+    expect(html).not.toContain("<img src=x");
+    expect(html).not.toContain("<script>alert(2)</script>");
+    expect(html).toContain("&lt;img src=x");
+    expect(html).toContain("&lt;script&gt;alert(2)&lt;/script&gt;");
+  });
+});
+
 describe("Widget sidebar block widget kinds", () => {
   it("renders category, product and social widgets through the legacy components", async () => {
     const post = await createPost({

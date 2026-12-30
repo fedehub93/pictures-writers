@@ -7,6 +7,7 @@ import {
   getPublishedPagesBuilding,
 } from "@/modules/pages/server/queries";
 import { PuckRender } from "@/puck/render-config";
+import { toTemplatePostContext } from "@/puck/template/metadata";
 
 import {
   getPaginatedPostsByFilters,
@@ -119,6 +120,7 @@ const Page = async (props: PageProps<"/[...slug]">) => {
             entitySources: buildPostDetailSources(post),
             body: templateBody,
             postCategories: post.categories,
+            post: toTemplatePostContext(post),
           })}
         </>
       );

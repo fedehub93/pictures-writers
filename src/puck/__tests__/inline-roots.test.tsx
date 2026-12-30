@@ -165,6 +165,19 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-dim", "puck-typo", "puck-deco", "puck-button", "puck-button-primary", "puck-button-box"],
   },
   {
+    name: "PostTerms",
+    props: { taxonomy: "tags", label: "Tags", showIcon: true },
+    metadata: {
+      template: {
+        post: {
+          tags: [{ title: "Noir", slug: "noir" }],
+          categories: [],
+        },
+      },
+    },
+    rootClasses: ["puck-dim", "puck-typo"],
+  },
+  {
     name: "Image",
     props: { image: { src: "/cover.png", alt: "Cover" } },
     rootClasses: ["puck-dim"],

@@ -41,6 +41,7 @@ const productRootIds: string[] = [];
 const productCategoryIds: string[] = [];
 const mediaIds: string[] = [];
 const widgetIds: string[] = [];
+const tagIds: string[] = [];
 
 function unique(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}`;
@@ -75,7 +76,7 @@ async function createPost({
     where: { id: root.id },
     data: { currentVersionId: version.id, liveVersionId: version.id },
   });
-  return { id: root.id, title };
+  return { id: root.id, versionId: version.id, title };
 }
 
 async function createMedia(altText: string) {
@@ -202,6 +203,7 @@ beforeEach(() => {
   productCategoryIds.length = 0;
   mediaIds.length = 0;
   widgetIds.length = 0;
+  tagIds.length = 0;
 });
 
 afterEach(async () => {
@@ -220,6 +222,9 @@ afterEach(async () => {
   }
   if (categoryIds.length > 0) {
     await db.category.deleteMany({ where: { id: { in: categoryIds } } });
+  }
+  if (tagIds.length > 0) {
+    await db.tag.deleteMany({ where: { id: { in: tagIds } } });
   }
   if (productCategoryIds.length > 0) {
     await db.productCategory.deleteMany({
@@ -271,7 +276,10 @@ describe("template editor page sample URL state", () => {
       selectedSampleId: string;
     };
 
-    expect(props.metadata.template.sample).toEqual(older);
+    expect(props.metadata.template.sample).toEqual({
+      id: older.id,
+      title: older.title,
+    });
     expect(props.metadata.template.sources["post.title"]?.value).toBe(
       "Older sample",
     );
@@ -293,7 +301,10 @@ describe("template editor page sample URL state", () => {
     ).toBe(true);
     expect(props.selectedSampleId).toBe(older.id);
     expect(props.sampleOptions).toEqual(
-      expect.arrayContaining([older, newer]),
+      expect.arrayContaining([
+        { id: older.id, title: older.title },
+        { id: newer.id, title: newer.title },
+      ]),
     );
 
     const stored = await db.templateVersion.findUniqueOrThrow({
@@ -693,5 +704,109 @@ describe("template canvas sidebar widget snapshot", () => {
     ).toEqual(
       expect.arrayContaining(["Archive sample post", "Outside sample post"]),
     );
+  });
+});
+
+describe("template canvas post terms context", () => {
+  type PostContextProps = {
+    metadata: {
+      template: {
+        post: {
+          tags: { title: string; slug: string }[];
+          categories: { title: string; slug: string }[];
+        } | null;
+      };
+    };
+  };
+
+  async function createPostWithTerms({
+    title,
+    firstPublishedAt,
+    tagTitle,
+    categoryTitle,
+  }: {
+    title: string;
+    firstPublishedAt: Date;
+    tagTitle: string;
+    categoryTitle: string;
+  }) {
+    const tag = await db.tag.create({
+      data: { title: tagTitle, slug: unique("tag") },
+    });
+    tagIds.push(tag.id);
+    const category = await db.category.create({
+      data: { title: categoryTitle, slug: unique("cat") },
+    });
+    categoryIds.push(category.id);
+    const post = await createPost({ title, firstPublishedAt });
+    await db.postVersion.update({
+      where: { id: post.versionId },
+      data: {
+        tags: { connect: [{ id: tag.id }] },
+        categories: {
+          create: [{ categoryId: category.id, sort: 0 }],
+        },
+      },
+    });
+    return { post, tag, category };
+  }
+
+  it("carries the sample post's tags and categories and follows the sample picker", async () => {
+    const newer = await createPostWithTerms({
+      title: "Newer terms sample",
+      firstPublishedAt: new Date("2025-06-01T00:00:00Z"),
+      tagTitle: "Newer canvas tag",
+      categoryTitle: "Newer canvas category",
+    });
+    const older = await createPostWithTerms({
+      title: "Older terms sample",
+      firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
+      tagTitle: "Older canvas tag",
+      categoryTitle: "Older canvas category",
+    });
+    const template = await createTemplate(TemplatePageType.POST_DETAIL);
+
+    const defaultElement = (await TemplateEditorPage({
+      params: Promise.resolve({ rootId: template.rootId }),
+      searchParams: Promise.resolve({}),
+    })) as ReactElement<Record<string, unknown>>;
+    const defaultProps = defaultElement.props as PostContextProps;
+
+    expect(defaultProps.metadata.template.post).toEqual({
+      tags: [{ title: newer.tag.title, slug: newer.tag.slug }],
+      categories: [
+        { title: newer.category.title, slug: newer.category.slug },
+      ],
+    });
+
+    const pickedElement = (await TemplateEditorPage({
+      params: Promise.resolve({ rootId: template.rootId }),
+      searchParams: Promise.resolve({ sample: older.post.id }),
+    })) as ReactElement<Record<string, unknown>>;
+    const pickedProps = pickedElement.props as PostContextProps;
+
+    expect(pickedProps.metadata.template.post).toEqual({
+      tags: [{ title: older.tag.title, slug: older.tag.slug }],
+      categories: [
+        { title: older.category.title, slug: older.category.slug },
+      ],
+    });
+  });
+
+  it("carries no post context on non-post templates", async () => {
+    for (const pageType of [
+      TemplatePageType.POST_CATEGORY_ARCHIVE,
+      TemplatePageType.PRODUCT_DETAIL,
+    ] as const) {
+      const template = await createTemplate(pageType);
+
+      const element = (await TemplateEditorPage({
+        params: Promise.resolve({ rootId: template.rootId }),
+        searchParams: Promise.resolve({}),
+      })) as ReactElement<Record<string, unknown>>;
+      const props = element.props as PostContextProps;
+
+      expect(props.metadata.template.post, pageType).toBeNull();
+    }
   });
 });

@@ -10,6 +10,7 @@ import { Heading, type HeadingProps } from "./blocks/Heading";
 import { Text, type TextBlockProps } from "./blocks/Text";
 import { ButtonBlock, type ButtonProps } from "./blocks/Button";
 import { ActionButton, type ActionButtonProps } from "./blocks/ActionButton";
+import { PostTerms, type PostTermsBlockProps } from "./blocks/PostTerms";
 import { IconBlock, type IconBlockProps } from "./blocks/Icon";
 import { Brand } from "./blocks/Brand";
 import { LinkList } from "./blocks/LinkList";
@@ -52,6 +53,7 @@ export type SavedComponents = {
   Text: TextBlockProps;
   Button: ButtonProps;
   ActionButton: ActionButtonProps;
+  PostTerms: PostTermsBlockProps;
   LatestPosts: LatestPostsBlockProps;
   Products: ProductsBlockProps;
   Reviews: ReviewsBlockProps;
@@ -70,6 +72,7 @@ export type HydratedComponents = {
   Text: TextBlockProps;
   Button: ButtonProps;
   ActionButton: ActionButtonProps;
+  PostTerms: PostTermsBlockProps;
   LatestPosts: LatestPostsBlockProps;
   Products: ProductsBlockProps;
   Reviews: ReviewsBlockProps;
@@ -114,6 +117,7 @@ export const editorComponentConfigs: Config["components"] = {
   Text,
   Button: ButtonBlock,
   ActionButton,
+  PostTerms,
   Brand,
   LinkList,
   Copyright,

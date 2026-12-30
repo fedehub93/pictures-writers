@@ -12,10 +12,12 @@ import {
 } from "@/modules/media/lib/media-address";
 import type { ProductActionContext } from "@/modules/shop/products/lib/product-actions";
 
-import type {
-  TemplateCategoryContext,
-  TemplatePostCategories,
-  TemplateSample,
+import {
+  toTemplatePostContext,
+  type TemplateCategoryContext,
+  type TemplatePostCategories,
+  type TemplatePostContext,
+  type TemplateSample,
 } from "@/puck/template/metadata";
 import type { Gallery, TiptapContent } from "@/types";
 
@@ -37,7 +39,8 @@ import type {
  * The sample entity a template builder previews against, read server-side
  * when the builder opens (ADR-0059): the entity's sources map, its TipTap body
  * for the Post body block, its categories for the sidebar widget-post filter,
- * and the published entities the builder lets the user pick from. Nothing
+ * its tags and categories for the Post terms block, and the published entities
+ * the builder lets the user pick from. Nothing
  * here is persisted — the URL carries the selection.
  */
 export type TemplateEditorSample = {
@@ -51,6 +54,8 @@ export type TemplateEditorSample = {
   category: TemplateCategoryContext | null;
   /** The sample post's categories for the sidebar widget-post filter. */
   postCategories: TemplatePostCategories | null;
+  /** The sample post's tags and categories for the Post terms block. */
+  post: TemplatePostContext | null;
   /** The sample product's Action button context, when the sample is a product. */
   product: ProductActionContext | null;
   /** The sample product's type, so its metadata.* picker sources match. */
@@ -65,6 +70,7 @@ const EMPTY_SAMPLE: TemplateEditorSample = {
   gallery: [],
   category: null,
   postCategories: null,
+  post: null,
   product: null,
   productType: null,
 };
@@ -143,11 +149,11 @@ async function loadPostSample(
           },
           categories: {
             select: {
-              category: { select: { id: true, title: true } },
+              category: { select: { id: true, title: true, slug: true } },
             },
             orderBy: { sort: "asc" },
           },
-          tags: { select: { id: true, title: true } },
+          tags: { select: { id: true, title: true, slug: true } },
         },
       },
     },
@@ -174,6 +180,7 @@ async function loadPostSample(
     postCategories: version.categories.map(({ category }) => ({
       category: { id: category.id },
     })),
+    post: toTemplatePostContext(version),
     entitySources: buildPostDetailSources({
       slug: root.slug,
       title: version.title,
@@ -266,6 +273,7 @@ async function loadProductSample(
     gallery,
     category: null,
     postCategories: null,
+    post: null,
     entitySources: buildProductDetailSources({
       slug: root.slug,
       type: root.type,
@@ -351,6 +359,7 @@ function buildCategorySample(
     gallery: [],
     category: { kind, slug: category.slug, title: category.title },
     postCategories: null,
+    post: null,
     product: null,
     productType: null,
   };
