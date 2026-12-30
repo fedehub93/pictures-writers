@@ -13,6 +13,7 @@ import {
   CopyrightIcon,
   PanelTopIcon,
   MenuIcon,
+  PanelRightIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -38,6 +39,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   TopBar: PanelTopIcon,
   SearchBar: SearchIcon,
   NavbarBlock: MenuIcon,
+  WidgetSidebar: PanelRightIcon,
 };
 
 export const ELEMENT_LABELS: Record<string, string> = {
@@ -45,4 +47,5 @@ export const ELEMENT_LABELS: Record<string, string> = {
   TopBar: "Top bar",
   SearchBar: "Search bar",
   NavbarBlock: "Navbar",
+  WidgetSidebar: "Widget sidebar",
 };

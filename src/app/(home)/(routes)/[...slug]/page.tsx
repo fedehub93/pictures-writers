@@ -118,6 +118,7 @@ const Page = async (props: PageProps<"/[...slug]">) => {
             template,
             entitySources: buildPostDetailSources(post),
             body: templateBody,
+            postCategories: post.categories,
           })}
         </>
       );

@@ -34,6 +34,9 @@ import { PRODUCTS_COLLECTION } from "../blocks/Products/defaults";
 import { renderProductsBlock } from "../blocks/Products/render";
 import { REVIEWS_COLLECTION } from "../blocks/Reviews/defaults";
 import { renderReviewsBlock } from "../blocks/Reviews/render";
+import { SIDEBAR_WIDGETS_COLLECTION } from "../blocks/WidgetSidebar/defaults";
+import { renderWidgetSidebarBlock } from "../blocks/WidgetSidebar/render";
+import type { SidebarWidgetSnapshot } from "../blocks/WidgetSidebar/types";
 import { renderBrandBlock } from "../blocks/Brand/render";
 import { renderCopyrightBlock } from "../blocks/Copyright/render";
 import { renderNavbarBlock } from "../blocks/NavbarBlock/render";
@@ -110,6 +113,22 @@ const PRODUCT: LatestProduct = {
 const CSS_ID_STYLES = {
   base: { layout: { cssId: "anim-root" } },
 };
+
+const SIDEBAR_WIDGETS: SidebarWidgetSnapshot[] = [
+  {
+    id: "sidebar-post",
+    kind: "post",
+    label: "Sidebar posts",
+    posts: [
+      {
+        rootId: "post-root-1",
+        slug: "probe-post",
+        title: "Probe post",
+        imageCover: null,
+      },
+    ],
+  },
+];
 
 type BlockCase = {
   name: string;
@@ -232,6 +251,15 @@ const CASES: BlockCase[] = [
             },
           },
         ],
+      },
+    },
+  },
+  {
+    name: "WidgetSidebar",
+    props: { styles: CSS_ID_STYLES },
+    metadata: {
+      collections: {
+        [SIDEBAR_WIDGETS_COLLECTION]: { items: SIDEBAR_WIDGETS },
       },
     },
   },
@@ -372,6 +400,14 @@ function renderPublic(testCase: BlockCase, props: Record<string, unknown>) {
         renderReviewsBlock({
           ...resolved,
           items: [REVIEW],
+          editing: false,
+        }),
+      );
+    case "WidgetSidebar":
+      return renderThrough(
+        renderWidgetSidebarBlock({
+          ...resolved,
+          widgets: SIDEBAR_WIDGETS,
           editing: false,
         }),
       );

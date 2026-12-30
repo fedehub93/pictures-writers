@@ -10,6 +10,7 @@ import { PuckRender } from "@/puck/render-config";
 import type {
   TemplateCategoryContext,
   TemplateMetadata,
+  TemplatePostCategories,
 } from "@/puck/template/metadata";
 import { hydratePuckForms } from "@/puck/utils/hydrate-puck-forms";
 
@@ -37,12 +38,14 @@ export async function renderTemplatePage({
   body,
   gallery,
   category,
+  postCategories,
 }: {
   template: ResolvedTemplate;
   entitySources: DynamicSources;
   body?: TiptapContent | null;
   gallery?: Gallery[] | null;
   category?: TemplateCategoryContext | null;
+  postCategories?: TemplatePostCategories | null;
 }): Promise<ReactElement> {
   const stored = (template.puckData ?? EMPTY_DOCUMENT) as Data<SavedComponents>;
   const hydrated = await hydratePuckForms(stored);
@@ -56,6 +59,9 @@ export async function renderTemplatePage({
       body: body ?? null,
       gallery: gallery ?? [],
       category: category ?? null,
+      postCategories: postCategories?.map(({ category }) => ({
+        category: { id: category.id },
+      })) ?? null,
     },
   };
 

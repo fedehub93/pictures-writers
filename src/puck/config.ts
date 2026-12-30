@@ -24,6 +24,10 @@ import {
   ProductGallery,
   type ProductGalleryBlockProps,
 } from "./blocks/ProductGallery";
+import {
+  WidgetSidebar,
+  type WidgetSidebarBlockProps,
+} from "./blocks/WidgetSidebar";
 
 import type { FormProps } from "./fields/form";
 
@@ -51,6 +55,7 @@ export type SavedComponents = {
   Reviews: ReviewsBlockProps;
   PostBody: PostBodyBlockProps;
   ProductGallery: ProductGalleryBlockProps;
+  WidgetSidebar: WidgetSidebarBlockProps;
 };
 
 export type HydratedComponents = {
@@ -67,6 +72,7 @@ export type HydratedComponents = {
   Reviews: ReviewsBlockProps;
   PostBody: PostBodyBlockProps;
   ProductGallery: ProductGalleryBlockProps;
+  WidgetSidebar: WidgetSidebarBlockProps;
 };
 
 /**
@@ -115,6 +121,7 @@ export const editorComponentConfigs: Config["components"] = {
   Reviews,
   PostBody,
   ProductGallery,
+  WidgetSidebar,
 };
 
 export type PageEditorConfig = Config<HydratedComponents, RootProps>;

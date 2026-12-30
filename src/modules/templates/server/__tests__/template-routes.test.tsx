@@ -24,7 +24,15 @@ import {
   ProductType,
   TemplateAssignmentScope,
   TemplatePageType,
+  WidgetSection,
+  WidgetType,
 } from "@/generated/prisma";
+import {
+  WidgetCategoryType,
+  WidgetPostCategoryFilter,
+  WidgetPostType,
+  WidgetProductType,
+} from "@/types";
 import { formatDate, formatPrice } from "@/shared/lib/format";
 import { db } from "@/shared/lib/db";
 import { EbookType } from "@/modules/shop/products/types";
@@ -54,6 +62,7 @@ const created = {
   tags: [] as string[],
   media: [] as string[],
   adCampaigns: [] as string[],
+  widgets: [] as string[],
 };
 
 let settingsId = "";
@@ -314,6 +323,33 @@ async function createProduct({
   };
 }
 
+async function createSidebarWidget({
+  name,
+  sort,
+  type,
+  metadata,
+  isEnabled = true,
+}: {
+  name: string;
+  sort: number;
+  type: WidgetType;
+  metadata: PrismaJson.WidgetMetadata;
+  isEnabled?: boolean;
+}) {
+  const widget = await db.widget.create({
+    data: {
+      name,
+      section: WidgetSection.POST_SIDEBAR,
+      type,
+      sort,
+      isEnabled,
+      metadata,
+    },
+  });
+  created.widgets.push(widget.id);
+  return widget;
+}
+
 async function createPublishedPage({
   slug,
   puckData,
@@ -497,6 +533,7 @@ beforeEach(async () => {
   created.tags.length = 0;
   created.media.length = 0;
   created.adCampaigns.length = 0;
+  created.widgets.length = 0;
 
   await db.settings.update({
     where: { id: settingsId },
@@ -544,6 +581,9 @@ afterEach(async () => {
     await db.adCampaign.deleteMany({
       where: { id: { in: created.adCampaigns } },
     });
+  }
+  if (created.widgets.length > 0) {
+    await db.widget.deleteMany({ where: { id: { in: created.widgets } } });
   }
   if (created.categories.length > 0) {
     await db.category.deleteMany({ where: { id: { in: created.categories } } });
@@ -1947,3 +1987,269 @@ describe("legacy parity on templated pages", () => {
   });
 });
 
+
+describe("Widget sidebar block on templated pages", () => {
+  it("renders enabled POST_SIDEBAR widgets in sort order with the viewed post categories", async () => {
+    const viewedCategory = await db.category.create({
+      data: { title: `Viewed ${unique("cat")}`, slug: unique("cat") },
+    });
+    const otherCategory = await db.category.create({
+      data: { title: `Other ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(viewedCategory.id, otherCategory.id);
+
+    const viewed = await createPost({
+      title: "Viewed sidebar post",
+      bodyText: "Viewed body",
+      categoryId: viewedCategory.id,
+    });
+    await createPost({
+      title: "Same category story",
+      bodyText: "Same body",
+      categoryId: viewedCategory.id,
+    });
+    await createPost({
+      title: "Other category story",
+      bodyText: "Other body",
+      categoryId: otherCategory.id,
+    });
+
+    await createSidebarWidget({
+      name: `disabled-${unique("widget")}`,
+      sort: 0,
+      type: WidgetType.POST,
+      isEnabled: false,
+      metadata: {
+        label: "Disabled widget",
+        type: WidgetType.POST,
+        postType: WidgetPostType.ALL,
+        posts: [],
+        categoryFilter: WidgetPostCategoryFilter.ALL,
+        categories: [],
+        limit: 10,
+      },
+    });
+    await createSidebarWidget({
+      name: `all-${unique("widget")}`,
+      sort: 1,
+      type: WidgetType.POST,
+      metadata: {
+        label: "All stories",
+        type: WidgetType.POST,
+        postType: WidgetPostType.ALL,
+        posts: [],
+        categoryFilter: WidgetPostCategoryFilter.ALL,
+        categories: [],
+        limit: 10,
+      },
+    });
+    await createSidebarWidget({
+      name: `current-${unique("widget")}`,
+      sort: 2,
+      type: WidgetType.POST,
+      metadata: {
+        label: "Current category stories",
+        type: WidgetType.POST,
+        postType: WidgetPostType.ALL,
+        posts: [],
+        categoryFilter: WidgetPostCategoryFilter.CURRENT,
+        categories: [],
+        limit: 10,
+      },
+    });
+
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          { type: "WidgetSidebar", props: { id: "sidebar" } },
+          textBlock("after", "<p>Sidebar template end</p>"),
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(viewed.slug)));
+
+    expect(html).not.toContain("Disabled widget");
+    expect(html.indexOf("All stories")).toBeLessThan(
+      html.indexOf("Current category stories"),
+    );
+    const currentSection = html.slice(
+      html.indexOf("Current category stories"),
+    );
+    expect(currentSection).toContain("Same category story");
+    expect(currentSection).not.toContain("Other category story");
+    expect(html).toContain("Sidebar template end");
+  });
+
+  it("renders nothing publicly when no POST_SIDEBAR widget is enabled", async () => {
+    const post = await createPost({
+      title: "Empty sidebar post",
+      bodyText: "Empty sidebar body",
+    });
+    await createSidebarWidget({
+      name: `disabled-${unique("widget")}`,
+      sort: 1,
+      type: WidgetType.POST,
+      isEnabled: false,
+      metadata: {
+        label: "Hidden sidebar widget",
+        type: WidgetType.POST,
+        postType: WidgetPostType.ALL,
+        posts: [],
+        categoryFilter: WidgetPostCategoryFilter.ALL,
+        categories: [],
+        limit: 10,
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [
+          textBlock("before", "<p>No widgets template marker</p>"),
+          { type: "WidgetSidebar", props: { id: "sidebar" } },
+        ],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("No widgets template marker");
+    expect(html).not.toContain("Hidden sidebar widget");
+    expect(html).not.toContain("Widget sidebar");
+  });
+
+  it("renders widgets without a post-category context on non-post-detail templates", async () => {
+    const archiveCategory = await db.category.create({
+      data: { title: `Archive ${unique("cat")}`, slug: unique("cat") },
+    });
+    const otherCategory = await db.category.create({
+      data: { title: `Other ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(archiveCategory.id, otherCategory.id);
+    await createPost({
+      title: "Archive category story",
+      bodyText: "Archive body",
+      categoryId: archiveCategory.id,
+    });
+    await createPost({
+      title: "Outside archive story",
+      bodyText: "Outside body",
+      categoryId: otherCategory.id,
+    });
+    await createSidebarWidget({
+      name: `current-${unique("widget")}`,
+      sort: 1,
+      type: WidgetType.POST,
+      metadata: {
+        label: "Context filtered stories",
+        type: WidgetType.POST,
+        postType: WidgetPostType.ALL,
+        posts: [],
+        categoryFilter: WidgetPostCategoryFilter.CURRENT,
+        categories: [],
+        limit: 10,
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_CATEGORY_ARCHIVE,
+      document: {
+        root: {},
+        content: [{ type: "WidgetSidebar", props: { id: "sidebar" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_CATEGORY_ARCHIVE, template.id);
+
+    const html = await renderNode(
+      await BlogPage({
+        params: Promise.resolve({ slug: archiveCategory.slug }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
+
+    expect(html).toContain("Context filtered stories");
+    expect(html).toContain("Archive category story");
+    expect(html).toContain("Outside archive story");
+  });
+});
+
+describe("Widget sidebar block widget kinds", () => {
+  it("renders category, product and social widgets through the legacy components", async () => {
+    const post = await createPost({
+      title: "Post with sidebar topics",
+      bodyText: "Topics body",
+    });
+    const product = await createProduct({
+      title: "Sidebar product title",
+      descriptionText: "Sidebar product description",
+    });
+    await db.socialChannel.updateMany({
+      where: { entityId: settingsId, entityType: "SITE", key: "YOUTUBE" },
+      data: { url: "https://youtube.example/sidebar" },
+    });
+    await createSidebarWidget({
+      name: `topics-${unique("widget")}`,
+      sort: 1,
+      type: WidgetType.CATEGORY,
+      metadata: {
+        label: "Blog topics",
+        type: WidgetType.CATEGORY,
+        categoryType: WidgetCategoryType.ALL,
+        limit: 10,
+      },
+    });
+    await createSidebarWidget({
+      name: `products-${unique("widget")}`,
+      sort: 2,
+      type: WidgetType.PRODUCT,
+      metadata: {
+        label: "Sidebar products",
+        type: WidgetType.PRODUCT,
+        productType: WidgetProductType.ALL,
+        products: [],
+        limit: 10,
+      },
+    });
+    await createSidebarWidget({
+      name: `social-${unique("widget")}`,
+      sort: 3,
+      type: WidgetType.SOCIAL,
+      metadata: {
+        label: "Follow the site",
+        type: WidgetType.SOCIAL,
+        socials: [{ key: "YOUTUBE", isVisible: true, sort: 0 }],
+      },
+    });
+    const template = await createTemplate({
+      pageType: TemplatePageType.POST_DETAIL,
+      document: {
+        root: {},
+        content: [{ type: "WidgetSidebar", props: { id: "sidebar" } }],
+      } as unknown as PrismaJson.PuckData,
+    });
+    await assignDefault(TemplatePageType.POST_DETAIL, template.id);
+
+    const html = await renderNode(await Page(postProps(post.slug)));
+
+    expect(html).toContain("Blog topics");
+    expect(html).toContain("Sidebar products");
+    expect(html).toContain("Follow the site");
+    expect(html).toContain("Sidebar product title");
+    expect(html).toContain("https://youtube.example/sidebar");
+    expect(html.indexOf("Blog topics")).toBeLessThan(
+      html.indexOf("Sidebar products"),
+    );
+    expect(html.indexOf("Sidebar products")).toBeLessThan(
+      html.indexOf("Follow the site"),
+    );
+    const categoryTitle = await db.category.findUniqueOrThrow({
+      where: { id: post.categoryId },
+      select: { title: true },
+    });
+    expect(html).toContain(categoryTitle.title);
+  });
+});

@@ -23,7 +23,13 @@ import {
   ProductAcquisitionMode,
   ProductType,
   TemplatePageType,
+  WidgetSection,
+  WidgetType,
 } from "@/generated/prisma";
+import {
+  WidgetPostCategoryFilter,
+  WidgetPostType,
+} from "@/types";
 import { db } from "@/shared/lib/db";
 
 import TemplateEditorPage from "@/app/(admin)/admin/(routes)/page-templates/[rootId]/page";
@@ -34,6 +40,7 @@ const categoryIds: string[] = [];
 const productRootIds: string[] = [];
 const productCategoryIds: string[] = [];
 const mediaIds: string[] = [];
+const widgetIds: string[] = [];
 
 function unique(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}`;
@@ -194,6 +201,7 @@ beforeEach(() => {
   productRootIds.length = 0;
   productCategoryIds.length = 0;
   mediaIds.length = 0;
+  widgetIds.length = 0;
 });
 
 afterEach(async () => {
@@ -220,6 +228,9 @@ afterEach(async () => {
   }
   if (mediaIds.length > 0) {
     await db.media.deleteMany({ where: { id: { in: mediaIds } } });
+  }
+  if (widgetIds.length > 0) {
+    await db.widget.deleteMany({ where: { id: { in: widgetIds } } });
   }
 });
 
@@ -487,5 +498,134 @@ describe("template archive canvas listing preview", () => {
     expect(
       props.metadata.collections.products.items.map((item) => item.title),
     ).not.toContain("Product in older category");
+  });
+});
+
+describe("template canvas sidebar widget snapshot", () => {
+  async function createCurrentPostWidget() {
+    const widget = await db.widget.create({
+      data: {
+        name: `sidebar-${unique("widget")}`,
+        section: WidgetSection.POST_SIDEBAR,
+        type: WidgetType.POST,
+        sort: 1,
+        isEnabled: true,
+        metadata: {
+          label: "Current category widget",
+          type: WidgetType.POST,
+          postType: WidgetPostType.ALL,
+          posts: [],
+          categoryFilter: WidgetPostCategoryFilter.CURRENT,
+          categories: [],
+          limit: 10,
+        },
+      },
+    });
+    widgetIds.push(widget.id);
+  }
+
+  it("uses the sample post categories for the sidebar widget snapshot", async () => {
+    const viewedCategory = await db.category.create({
+      data: { title: `Viewed ${unique("cat")}`, slug: unique("cat") },
+    });
+    const otherCategory = await db.category.create({
+      data: { title: `Other ${unique("cat")}`, slug: unique("cat") },
+    });
+    categoryIds.push(viewedCategory.id, otherCategory.id);
+    await createPost({
+      title: "Older other category post",
+      firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
+      categoryId: otherCategory.id,
+    });
+    await createPost({
+      title: "Sample viewed post",
+      firstPublishedAt: new Date("2025-06-01T00:00:00Z"),
+      categoryId: viewedCategory.id,
+    });
+    await createPost({
+      title: "Same category post",
+      firstPublishedAt: new Date("2025-02-01T00:00:00Z"),
+      categoryId: viewedCategory.id,
+    });
+    await createCurrentPostWidget();
+    const template = await createTemplate(TemplatePageType.POST_DETAIL);
+
+    const element = (await TemplateEditorPage({
+      params: Promise.resolve({ rootId: template.rootId }),
+      searchParams: Promise.resolve({}),
+    })) as ReactElement<Record<string, unknown>>;
+    const props = element.props as {
+      metadata: {
+        template: {
+          postCategories: { category: { id: string } }[] | null;
+        };
+        collections: {
+          sidebarWidgets: {
+            items: {
+              kind: string;
+              label: string;
+              posts: { title: string }[];
+            }[];
+          };
+        };
+      };
+    };
+
+    expect(props.metadata.template.postCategories).toEqual([
+      { category: { id: viewedCategory.id } },
+    ]);
+    const widget = props.metadata.collections.sidebarWidgets.items[0];
+    expect(widget?.kind).toBe("post");
+    expect(widget?.label).toBe("Current category widget");
+    expect(widget?.posts.map((post) => post.title)).toEqual([
+      "Sample viewed post",
+      "Same category post",
+    ]);
+  });
+
+  it("renders the archive sample sidebar snapshot without a post-category context", async () => {
+    const archiveCategory = await db.category.create({
+      data: { title: "Archive sample", slug: unique("cat") },
+    });
+    const otherCategory = await db.category.create({
+      data: { title: "Other sample", slug: unique("cat") },
+    });
+    categoryIds.push(archiveCategory.id, otherCategory.id);
+    await createPost({
+      title: "Archive sample post",
+      firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
+      categoryId: archiveCategory.id,
+    });
+    await createPost({
+      title: "Outside sample post",
+      firstPublishedAt: new Date("2025-02-01T00:00:00Z"),
+      categoryId: otherCategory.id,
+    });
+    await createCurrentPostWidget();
+    const template = await createTemplate(TemplatePageType.POST_CATEGORY_ARCHIVE);
+
+    const element = (await TemplateEditorPage({
+      params: Promise.resolve({ rootId: template.rootId }),
+      searchParams: Promise.resolve({}),
+    })) as ReactElement<Record<string, unknown>>;
+    const props = element.props as {
+      metadata: {
+        template: { postCategories: unknown };
+        collections: {
+          sidebarWidgets: {
+            items: { posts: { title: string }[] }[];
+          };
+        };
+      };
+    };
+
+    expect(props.metadata.template.postCategories).toBeNull();
+    expect(
+      props.metadata.collections.sidebarWidgets.items[0]?.posts.map(
+        (post) => post.title,
+      ),
+    ).toEqual(
+      expect.arrayContaining(["Archive sample post", "Outside sample post"]),
+    );
   });
 });

@@ -205,6 +205,13 @@ const INLINE_CASES: InlineCase[] = [
     rootClasses: ["puck-dim", "puck-typo"],
   },
   {
+    // Empty-sidebar contract mirrors PostBody; the sticky wrapper itself is
+    // the root that receives the selection ref.
+    name: "WidgetSidebar",
+    props: {},
+    rootClasses: ["puck-dim", "puck-typo"],
+  },
+  {
     // Without Installation metadata the brand has nothing to draw.
     name: "Brand",
     region: "HEADER",

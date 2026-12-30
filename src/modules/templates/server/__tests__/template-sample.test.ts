@@ -219,10 +219,42 @@ describe("loadTemplateSample", () => {
     expect(sample.entitySources["post.title"]?.value).toBe("Newer post");
     expect(sample.body).toBeTruthy();
     expect(JSON.stringify(sample.body)).toContain("Newer body marker");
+    expect(sample.postCategories).toEqual([]);
 
     const picked = await loadTemplateSample("POST_DETAIL", older.id);
     expect(picked.selected).toEqual({ id: older.id, title: "Older post" });
     expect(picked.entitySources["post.title"]?.value).toBe("Older post");
+  });
+
+  it("carries the sample post categories for the sidebar widget filter", async () => {
+    const category = await db.category.create({
+      data: { title: `Sidebar ${unique("cat")}`, slug: unique("cat") },
+    });
+    created.categories.push(category.id);
+    const root = await db.postRoot.create({
+      data: { slug: unique("post"), firstPublishedAt: new Date("2025-01-01T00:00:00Z") },
+    });
+    created.postRoots.push(root.id);
+    const version = await db.postVersion.create({
+      data: {
+        rootId: root.id,
+        version: 1,
+        title: "Categorized sample post",
+        status: ContentStatus.PUBLISHED,
+        publishedAt: new Date("2025-01-01T00:00:00Z"),
+        categories: { create: { categoryId: category.id, sort: 0 } },
+      },
+    });
+    await db.postRoot.update({
+      where: { id: root.id },
+      data: { currentVersionId: version.id, liveVersionId: version.id },
+    });
+
+    const sample = await loadTemplateSample("POST_DETAIL");
+
+    expect(sample.postCategories).toEqual([
+      { category: { id: category.id } },
+    ]);
   });
 
   it("falls back to the default sample when the URL pick is unknown or unpublished", async () => {
