@@ -24,7 +24,7 @@ import {
  *   exact single token yields the source's typed value); inside the HTML of a
  *   Content field it becomes text escaped by the escaper the registry fixed
  *   for that source (ADR-0041: the editor's Content fields are the `text`
- *   prop of Text and Heading);
+ *   prop of Text and Heading and the `content` prop of the Newsletter block);
  * - a whole-value dynamic image or link union becomes the typed value the
  *   consuming block renders.
  *
@@ -40,12 +40,17 @@ import {
 const TOKEN_PATTERN = new RegExp(DYNAMIC_TOKEN_SOURCE, "g");
 
 /**
- * The prop name of the editor's inline Tiptap Content fields (ADR-0041):
- * Text and Heading store their authored HTML in `text`. Keeping the field
- * identity here — rather than sniffing markup — means a plain prop that
- * happens to contain `<tag>`-looking text is still interpolated as text.
+ * The prop names of the editor's inline Tiptap Content fields (ADR-0041):
+ * Text and Heading store their authored HTML in `text`, the Newsletter block
+ * stores its copy in `content`. No other block stores a plain string in either
+ * prop. Keeping the field identity here — rather than sniffing markup — means
+ * a plain prop that happens to contain `<tag>`-looking text is still
+ * interpolated as text.
  */
-const CONTENT_FIELD_PROP_NAMES: ReadonlySet<string> = new Set(["text"]);
+const CONTENT_FIELD_PROP_NAMES: ReadonlySet<string> = new Set([
+  "text",
+  "content",
+]);
 
 export function resolveDynamicValuesInPuckData<T>(
   puckData: T,

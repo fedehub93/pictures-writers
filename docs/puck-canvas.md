@@ -140,6 +140,22 @@ with no authors renders nothing publicly while the canvas keeps a selectable mar
 malformed context degrades to the same empty state. Social links are omitted because the user
 model stores no social URLs.
 
+The Newsletter block (template palette only, offered only in post detail templates) reproduces the
+legacy newsletter box and submits through the shared newsletter client form and the existing
+subscription action, leaving double opt-in, the confirmation email, `form.submitted` against the
+internal newsletter Form identity and the absence of a FormSubmission unchanged. Its main copy is one
+inline rich-text field using the Text descriptor (double click, Enter on the selected block, the
+action-bar button, locked until armed, the shared empty placeholder, dynamic-token chips) and its
+public path emits clean root-owned HTML through the rich-text transform; the privacy note is an
+inline link in that copy and the legacy iubenda privacy address is not carried into the block (the
+default copy ships an editable relative `/privacy/` link). The short sidebar fields
+carry the legacy Italian form copy, the settings-dependent defaults compose the `settings.siteName`
+and `settings.contactEmail` tokens (resolved against the sample in the canvas and the Installation on
+the page), the submit-button variant offers default, secondary, outline and ghost, and `formLocation`
+defaults to `blog_post_bottom`. The success-only GTM event keeps `event: "newsletter_signup"` and
+`form_type: "newsletter"` fixed and sends the authored `form_location`; while editing the form is
+inert (no subscription call, no reCAPTCHA token) and the canvas keeps the published markup.
+
 A Page template's canvas previews its Dynamic values through the same pure resolver the published
 render uses. The builder page reads the sample entity server-side once, builds the entity plus
 settings sources map and passes it, with the sample identity, through Puck metadata; each template

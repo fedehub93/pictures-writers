@@ -7,6 +7,7 @@ import { resolveSmartLinksInPuckData } from "@/modules/site-regions/server/resol
 
 import type { SavedComponents } from "@/puck/config";
 import { PuckRender } from "@/puck/render-config";
+import { applyBlockDefaultsInPuckData } from "@/puck/lib/apply-block-defaults";
 import type {
   TemplateCategoryContext,
   TemplateMetadata,
@@ -55,7 +56,8 @@ export async function renderTemplatePage({
 }): Promise<ReactElement> {
   const stored = (template.puckData ?? EMPTY_DOCUMENT) as Data<SavedComponents>;
   const hydrated = await hydratePuckForms(stored);
-  const withLinks = await resolveSmartLinksInPuckData(hydrated);
+  const withDefaults = applyBlockDefaultsInPuckData(hydrated);
+  const withLinks = await resolveSmartLinksInPuckData(withDefaults);
   const resolved = await resolveDynamicValuesWithSettings(
     withLinks,
     entitySources,

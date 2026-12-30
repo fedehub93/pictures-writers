@@ -47,6 +47,8 @@ import { renderAuthorBoxBlock } from "./blocks/AuthorBox/render";
 import { AUTHOR_BOX_DEFAULT_PROPS } from "./blocks/AuthorBox/defaults";
 import { renderPostTermsBlock } from "./blocks/PostTerms/render";
 import { POST_TERMS_DEFAULT_PROPS } from "./blocks/PostTerms/defaults";
+import { renderNewsletterBlock } from "./blocks/Newsletter/render";
+import { NEWSLETTER_DEFAULT_PROPS } from "./blocks/Newsletter/defaults";
 
 import { BrandServer } from "./blocks/Brand/server";
 import type { BrandBlockProps } from "./blocks/Brand/types";
@@ -109,6 +111,7 @@ export const RENDER_COMPONENT_NAMES = [
   "ActionButton",
   "AuthorBox",
   "PostTerms",
+  "Newsletter",
   "Brand",
   "LinkList",
   "Copyright",
@@ -189,6 +192,15 @@ export const renderComponentConfigs: Config<any, RootProps>["components"] = {
   },
   PostTerms: {
     render: withPublicDefaults(POST_TERMS_DEFAULT_PROPS, renderPostTermsBlock),
+  },
+  Newsletter: {
+    fields: {
+      content: richTextDescriptors.text,
+    },
+    render: withPublicDefaults(
+      NEWSLETTER_DEFAULT_PROPS,
+      renderNewsletterBlock,
+    ),
   },
   LatestPosts: {
     // The server renderer queries the collection; merge the block defaults
