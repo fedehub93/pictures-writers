@@ -681,6 +681,10 @@ _Avoid_: text background when the block-level decoration is meant, selection col
 The line height that belongs to a font-size preset and applies automatically when the author has not chosen a line height of their own. It is not stored in the document: changing the font-size preset changes it, and resetting the line height returns to it, while only an explicit override is kept. A custom font size has no paired default.
 _Avoid_: automatic line height, computed leading, stored default, second override.
 
+**Text transform**:
+The presentational `text-transform` keyword authored in the shared Typography group — `uppercase`, `lowercase` or `capitalize` — stored as a Style variable on the Block root per Breakpoint and State like every other typography value. Absence inherits from an ancestor block. It changes how the stored text and its resolved dynamic tokens are drawn without changing the stored text itself, and it is not animated.
+_Avoid_: uppercase mark, rich-text transform, stored case, per-word transform.
+
 **Variant**:
 A named starting point for a block's style — for the Button, primary, secondary, outline or ghost. The document stores the name; the look is a class on the Block root that declares the Variant's Style variables from the desktop rung — the ladder carries them to every Breakpoint — and in the States the Variant dictates, so no value is repeated per instance and an authored value still wins. It is data — one prop — and the class only carries its values.
 _Avoid_: preset (a suggested value inside a unit input), theme, skin, type.

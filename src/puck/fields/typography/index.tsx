@@ -6,7 +6,7 @@ import { createStyleStateGroupField } from "@/puck/utils/style-state-group-field
 
 import { TypographyView } from "./ui/view/typography-view";
 import { resolveLineHeightAt } from "./line-height";
-import type { AlignType } from "./types";
+import type { AlignType, TextTransform } from "./types";
 
 export interface TypographyProps {
   fontFamily?: string;
@@ -15,6 +15,7 @@ export interface TypographyProps {
   letterSpacing?: string;
   lineHeight?: string;
   textAlign?: AlignType;
+  textTransform?: TextTransform;
   color?: string;
 }
 
