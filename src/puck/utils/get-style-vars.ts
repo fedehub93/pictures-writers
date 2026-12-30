@@ -150,6 +150,7 @@ const collectTypographyVars = (
 
     if (p.letterSpacing) vars[`--ls-${infix}${s}`] = p.letterSpacing;
     if (p.textAlign) vars[`--ta-${infix}${s}`] = p.textAlign;
+    if (p.textTransform) vars[`--tt-${infix}${s}`] = p.textTransform;
     if (p.color) vars[`--tc-${infix}${s}`] = p.color;
 
     if (p.fontWeight) {

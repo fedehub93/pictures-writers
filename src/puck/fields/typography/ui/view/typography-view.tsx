@@ -6,15 +6,22 @@ import {
   LucideIcon,
 } from "lucide-react";
 
+import { PanelSelectTrigger } from "@/puck/components/panel-control";
 import { PropHeader } from "@/puck/components/prop-header";
 import { ValueUnitInput } from "@/puck/components/value-unit-input";
 import { ValueColorInput } from "@/puck/components/value-color-input";
 import { SelectField } from "@/puck/components/select-input";
 import { SegmentedControl } from "@/puck/components/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectValue,
+} from "@/shared/ui/select";
 
 import type { TypographyProps } from "../../index";
 
-import type { AlignType } from "../../types";
+import { isTextTransform, type AlignType, type TextTransform } from "../../types";
 import { FONT_SIZE_PRESETS, LINE_HEIGHT_PRESETS } from "../../presets";
 import {
   getLocalLineHeightResolution,
@@ -33,6 +40,18 @@ const alignments: {
   { value: "center", icon: AlignCenterIcon, title: "Center" },
   { value: "right", icon: AlignRightIcon, title: "Right" },
   { value: "justify", icon: AlignJustifyIcon, title: "Justify" },
+];
+
+const NONE_TRANSFORM = "none";
+
+const textTransformOptions: {
+  value: TextTransform | typeof NONE_TRANSFORM;
+  label: string;
+}[] = [
+  { value: NONE_TRANSFORM, label: "None" },
+  { value: "uppercase", label: "UPPERCASE" },
+  { value: "lowercase", label: "lowercase" },
+  { value: "capitalize", label: "capitalize" },
 ];
 
 interface TypographyViewProps {
@@ -64,6 +83,9 @@ export const TypographyView = ({
   const lineHeightValue = lineHeight?.source === "override" ? lineHeight.value : "";
   const lineHeightPlaceholder =
     lineHeight?.source === "paired" ? `default (${lineHeight.value})` : "normal";
+  const textTransform = isTextTransform(renderValues.textTransform)
+    ? renderValues.textTransform
+    : NONE_TRANSFORM;
 
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 p-1">
@@ -164,6 +186,35 @@ export const TypographyView = ({
           onChange={(val: AlignType) => onUpdate({ textAlign: val })}
           items={alignments}
         />
+      </div>
+
+      {/* --- TEXT TRANSFORM --- */}
+      <div className="flex flex-col gap-y-1 col-span-2">
+        <PropHeader
+          name="textTransform"
+          label="Text transform"
+          isModified={currentValues.textTransform !== undefined}
+          onReset={() => resetProp("textTransform")}
+        />
+        <Select
+          value={textTransform}
+          onValueChange={(val) =>
+            onUpdate({
+              textTransform: isTextTransform(val) ? val : undefined,
+            })
+          }
+        >
+          <PanelSelectTrigger id="textTransform" className="w-full">
+            <SelectValue />
+          </PanelSelectTrigger>
+          <SelectContent>
+            {textTransformOptions.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* --- COLOR */}

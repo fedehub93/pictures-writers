@@ -50,6 +50,7 @@ const HOVER_STYLES: PuckStyles = {
         fontSize: "1rem",
         fontWeight: "400",
         color: "#111111",
+        textTransform: "uppercase",
       },
     },
   },
@@ -57,7 +58,11 @@ const HOVER_STYLES: PuckStyles = {
     hover: {
       typography: {
         values: {
-          desktop: { color: "#00ff00", fontSize: "1.25rem" },
+          desktop: {
+            color: "#00ff00",
+            fontSize: "1.25rem",
+            textTransform: "capitalize",
+          },
           tablet: { letterSpacing: "0.05em" },
         },
         transitionDuration: 0.35,
@@ -88,8 +93,10 @@ describe("Typography hover render", () => {
     expect(root).toContain("--fs-d:1rem");
     expect(root).toContain("--fw-d:400");
     expect(root).toContain("--tc-d:#111111");
+    expect(root).toContain("--tt-d:uppercase");
     expect(root).toContain("--tc-h-d:#00ff00");
     expect(root).toContain("--fs-h-d:1.25rem");
+    expect(root).toContain("--tt-h-d:capitalize");
     expect(root).toContain("--ls-h-t:0.05em");
     expect(root).toContain("--typo-transition-duration:0.35s");
     expect(root).not.toContain("--fw-h-d");
@@ -297,6 +304,8 @@ describe("Typography hover render", () => {
     for (const testCase of cases) {
       const root = rootTag(testCase.html);
       expect(root, testCase.name).toContain("--tc-h-d:#00ff00");
+      expect(root, testCase.name).toContain("--tt-d:uppercase");
+      expect(root, testCase.name).toContain("--tt-h-d:capitalize");
       expect(root, testCase.name).toContain("--ls-h-t:0.05em");
       expect(root, testCase.name).toContain("--typo-transition-duration:0.35s");
     }
@@ -403,6 +412,7 @@ const TYPOGRAPHY_HOVER_PROPERTIES = [
   "line-height",
   "letter-spacing",
   "text-align",
+  "text-transform",
   "color",
 ];
 
@@ -413,6 +423,7 @@ const TYPOGRAPHY_VAR_PREFIX: Record<string, string> = {
   "line-height": "--lh",
   "letter-spacing": "--ls",
   "text-align": "--ta",
+  "text-transform": "--tt",
   color: "--tc",
 };
 
