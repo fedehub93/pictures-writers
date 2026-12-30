@@ -454,7 +454,6 @@
   "src/shared/components/tiptap-editor/menu-bar.tsx",
   "src/shared/components/tiptap-editor/slash-menu/slash-menu.tsx",
   "src/shared/components/tiptap-renderer/extensions/youtube/ui/youtube-facade.tsx",
-  "src/shared/components/widget/newsletter.tsx",
   "src/shared/components/widget/product-pop.tsx",
   "src/shared/dashboard/ui/widget-author.tsx",
   "src/shared/dashboard/ui/widget-table.tsx",
