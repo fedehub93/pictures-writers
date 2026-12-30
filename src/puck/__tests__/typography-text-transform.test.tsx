@@ -348,7 +348,7 @@ describe("Typography Text transform field", () => {
       textTransformTrigger()?.querySelector('[data-slot="select-value"]')
         ?.textContent,
     ).toBe("uppercase");
-    expect(textTransformResetButton()).toBeDefined();
+    expect(textTransformResetButton()).not.toBeNull();
 
     selectTextTransform("none");
 
@@ -434,24 +434,23 @@ describe("Typography Text transform field", () => {
     expect(afterNone.states).toBeUndefined();
   });
 
+  it("normalizes an unknown stored value to None", () => {
+    mountField(TypographyField as Field, {
+      base: {
+        typography: {
+          desktop: { textTransform: "bogus" as never },
+        },
+      },
+    });
+
+    expect(
+      textTransformTrigger()?.querySelector('[data-slot="select-value"]')
+        ?.textContent,
+    ).toBe("None");
+  });
+
   it("is available on every block that exposes Typography and absent elsewhere", () => {
-    const TYPOGRAPHY_BLOCKS = new Set([
-      "ActionButton",
-      "Brand",
-      "Button",
-      "Container",
-      "Copyright",
-      "Heading",
-      "Icon",
-      "LatestPosts",
-      "LinkList",
-      "PostBody",
-      "ProductGallery",
-      "Products",
-      "Reviews",
-      "Text",
-      "WidgetSidebar",
-    ]);
+    const typographyBlocks: string[] = [];
 
     for (const [name, config] of Object.entries(editorComponentConfigs)) {
       const field = config.fields?.styles as Field | undefined;
@@ -459,11 +458,20 @@ describe("Typography Text transform field", () => {
 
       mountField(field, { base: {} });
 
+      const exposesTypography = Boolean(
+        container!.querySelector('input[name="fontSize"]'),
+      );
+      if (exposesTypography) typographyBlocks.push(name);
+
       expect(
         Boolean(textTransformTrigger()),
-        `${name} should ${TYPOGRAPHY_BLOCKS.has(name) ? "" : "not "}expose Text transform`,
-      ).toBe(TYPOGRAPHY_BLOCKS.has(name));
+        `${name} should ${exposesTypography ? "" : "not "}expose Text transform`,
+      ).toBe(exposesTypography);
     }
+
+    expect(typographyBlocks).toContain("Container");
+    expect(typographyBlocks).toContain("Text");
+    expect(typographyBlocks).not.toContain("Separator");
   });
 });
 

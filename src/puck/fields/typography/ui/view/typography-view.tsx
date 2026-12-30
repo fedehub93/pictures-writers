@@ -21,7 +21,7 @@ import {
 
 import type { TypographyProps } from "../../index";
 
-import type { AlignType, TextTransform } from "../../types";
+import { isTextTransform, type AlignType, type TextTransform } from "../../types";
 import { FONT_SIZE_PRESETS, LINE_HEIGHT_PRESETS } from "../../presets";
 import {
   getLocalLineHeightResolution,
@@ -83,6 +83,9 @@ export const TypographyView = ({
   const lineHeightValue = lineHeight?.source === "override" ? lineHeight.value : "";
   const lineHeightPlaceholder =
     lineHeight?.source === "paired" ? `default (${lineHeight.value})` : "normal";
+  const textTransform = isTextTransform(renderValues.textTransform)
+    ? renderValues.textTransform
+    : NONE_TRANSFORM;
 
   return (
     <div className="grid grid-cols-2 gap-x-4 gap-y-6 p-1">
@@ -194,11 +197,10 @@ export const TypographyView = ({
           onReset={() => resetProp("textTransform")}
         />
         <Select
-          value={renderValues.textTransform ?? NONE_TRANSFORM}
+          value={textTransform}
           onValueChange={(val) =>
             onUpdate({
-              textTransform:
-                val === NONE_TRANSFORM ? undefined : (val as TextTransform),
+              textTransform: isTextTransform(val) ? val : undefined,
             })
           }
         >
