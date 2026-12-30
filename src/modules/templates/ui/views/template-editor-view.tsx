@@ -6,6 +6,8 @@ import { useEffect } from "react";
 
 import { useSidebar } from "@/shared/ui/sidebar";
 
+import type { SiteLayoutPreview } from "@/modules/site-regions/lib/site-layout-preview";
+
 import { PuckEditor } from "@/puck/editor-shell";
 import type { TemplateCanvasMetadata } from "@/puck/template/metadata";
 import { getTemplateEditorConfig } from "@/puck/template/editor-config";
@@ -20,6 +22,7 @@ import type {
 export const TemplateEditorView = ({
   template,
   metadata,
+  siteLayout,
   sampleOptions,
   selectedSampleId,
 }: {
@@ -30,6 +33,13 @@ export const TemplateEditorView = ({
    * from the browser.
    */
   metadata: TemplateCanvasMetadata;
+  /**
+   * Header and Footer documents the canvas draws read-only around the
+   * template content, the same Site layout preview as the page builder. Read
+   * on the server so the builder never fetches a region document from the
+   * browser.
+   */
+  siteLayout: SiteLayoutPreview;
   sampleOptions: readonly TemplateSampleOption[];
   selectedSampleId: string | null;
 }) => {
@@ -55,6 +65,7 @@ export const TemplateEditorView = ({
       }}
       config={getTemplateEditorConfig(template.pageType)}
       metadata={metadata}
+      siteLayout={siteLayout}
       rootLabel={template.name}
       header={{
         title: `${template.name} · ${PAGE_TYPE_LABELS[template.pageType].title}`,

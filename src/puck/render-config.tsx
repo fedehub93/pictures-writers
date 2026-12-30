@@ -333,7 +333,7 @@ export type PuckEditorProps = {
   config?: Config<any, RootProps>;
   /**
    * Server snapshot exposed to blocks through `puck.metadata`: the template
-   * render uses it for the entity's Post body without a client fetch.
+   * render uses it for the entity's Content without a client fetch.
    */
   metadata?: Metadata;
 };

@@ -41,8 +41,9 @@ export type PuckEditorProps = {
    */
   metadata?: Metadata;
   /**
-   * Header and Footer documents the page editor draws around the Page content.
-   * Region editors do not pass it, so their canvases stay unchanged.
+   * Header and Footer documents the page and Page template editors draw
+   * around the document content. Region editors do not pass it, so their
+   * canvases stay unchanged.
    */
   siteLayout?: SiteLayoutPreview;
   /**
@@ -62,7 +63,8 @@ export function PuckEditor({
   rootLabel = "Page",
 }: PuckEditorProps) {
   // `siteLayout` travels through Puck metadata: the page editor root is the
-  // only root that reads it, and blocks keep receiving the existing values.
+  // root that reads it for both page and Page template editors, and blocks
+  // keep receiving the existing values.
   const editorMetadata = siteLayout ? { ...metadata, siteLayout } : metadata;
 
   // The editor is where editor-only behaviour is added, so the shared registry

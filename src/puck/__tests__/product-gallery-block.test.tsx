@@ -5,9 +5,8 @@ import { describe, expect, it } from "vitest";
 
 import type { Gallery } from "@/types";
 
-import { editorComponentConfigs } from "../config";
 import { renderProductGalleryBlock } from "../blocks/ProductGallery/render";
-import { templateEditorConfig } from "../template/editor-config";
+import { getTemplateEditorConfig } from "../template/editor-config";
 
 const PUCK: PuckContext = {
   renderDropZone: () => null,
@@ -40,8 +39,7 @@ function publicMarkup(gallery: Gallery[]) {
 
 function editorMarkup(gallery: Gallery[] | undefined, metadata?: Metadata) {
   const component =
-    templateEditorConfig.components.ProductGallery ??
-    editorComponentConfigs.ProductGallery;
+    getTemplateEditorConfig("PRODUCT_DETAIL").components.ProductGallery;
   const render = component.render as (
     props: Record<string, unknown>,
   ) => React.ReactNode;

@@ -39,7 +39,7 @@ export function readSiteRegionMetadata(
 }
 
 /**
- * Read the Site layout preview injected by the page editor.
+ * Read the Site layout preview injected by the page and Page template editors.
  *
  * Metadata is an untyped bag, so both regions are validated before the canvas
  * trusts them. A malformed payload simply renders no Site layout preview.

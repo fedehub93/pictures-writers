@@ -16,7 +16,7 @@ type ProductGalleryServerProps = ProductGalleryBlockProps & {
  *
  * The product's gallery travels in the template render's Puck metadata, so
  * the block renders the viewed product without querying on the client and
- * mirrors the Post body boundary. The editor canvas reads the same metadata
+ * mirrors the Content block boundary. The editor canvas reads the same metadata
  * snapshot through the block's editor render.
  */
 export const ProductGalleryServer = ({

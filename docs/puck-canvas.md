@@ -84,15 +84,17 @@ transform emits clean root-owned markup (see Inline text editing). `data-text-ed
 kind of attribute: it names the one block in text editing mode and is written only in the canvas,
 so at rest a text block's markup is the page's.
 
-The Post body block reads the entity's TipTap document from the template render's Puck metadata.
+The Content block (registry key `PostBody`) reads the entity's TipTap document from the template render's Puck metadata.
 Both paths use the same document renderer; the server-only embedded product card is injected by the
 public server entry, while the canvas draws an inert placeholder for that node so no database query
-enters the editor bundle. The Product gallery block reads the product's gallery from the same
-metadata snapshot in editorial `sort` order, and renders nothing publicly when the product has no
-gallery. On an archive template the collection blocks (`LatestPosts`, `Products`) read the page's
-category context from the metadata and list that category's entities instead of their authored
-filter; the builder passes the sample category's filtered collections snapshot through the same
-metadata, and the category field is replaced by the context note in the panel.
+enters the editor bundle. The Product gallery block is offered only in the product detail template
+palette and reads the product's gallery from the same metadata snapshot in editorial `sort` order,
+and renders nothing publicly when the product has no gallery. On an archive template the collection
+blocks (`LatestPosts`, `Products`) read the page's category context from the metadata and list that
+category's entities instead of their authored filter; the builder passes the sample category's
+filtered collections snapshot through the same metadata, and the category field is replaced by the
+context note in the panel. The `Products` collection is not offered in the post detail template
+palette; `PostBody` (Content), `LatestPosts` and `Reviews` are shared by every template palette.
 
 The Widget sidebar block (template palette only) renders the enabled `POST_SIDEBAR` widgets in their
 editorial `sort` order through the same legacy widget components the hard-coded post sidebar uses,
@@ -173,6 +175,14 @@ editor block resolves its plain props and whole-value unions against that map be
 editor fields, so the preview passes them through untouched rather than replacing the raw stored
 tokens with resolved sample text. The sample pick is builder state in the `?sample=` URL parameter,
 never a field on the template.
+
+The template editor draws the same read-only Site layout preview around the template content as the
+page builder: the Header and Footer regions sit around the template canvas at the selected
+Breakpoint, resolved draft/live/default with the same status chips, toggled from the builder header
+where they are offered whenever the editor receives a Site layout. The public templated route
+already renders inside the shared `(home)` layout, whose regions are the page's header and footer,
+so the canvas shows the template in that context; the preview itself is read-only editor chrome
+and never becomes part of the template document.
 
 The dynamic-value picker reads its catalog from `metadata.dynamicValues.sources`: the template
 builder sends the page type's entity + settings definitions with their sample previews, while a

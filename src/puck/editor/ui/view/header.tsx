@@ -163,9 +163,11 @@ export const BuilderHeader = ({
 
           <div className="w-px h-4 bg-border mx-2" />
 
-          {/* Site layout preview: page editor only, region editors keep their
-              own header and canvas without the regions. */}
-          {!header && (
+          {/* Site layout preview: offered whenever the editor receives a Site
+              layout — the page builder and the template builder — while
+              region editors keep their own header and canvas without the
+              regions. */}
+          {siteLayout && (
             <>
               <Button
                 type="button"

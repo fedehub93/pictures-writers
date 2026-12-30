@@ -1,6 +1,7 @@
 import { SquareIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
 
+import { editorComponentConfigs } from "../config";
 import {
   ELEMENT_ICONS,
   ELEMENT_LABELS,
@@ -18,5 +19,26 @@ describe("editor element metadata", () => {
     expect(ELEMENT_LABELS.TopBar).toBe("Top bar");
     expect(ELEMENT_LABELS.SearchBar).toBe("Search bar");
     expect(ELEMENT_LABELS.NavbarBlock).toBe("Navbar");
+  });
+
+  it("gives the dynamic blocks dedicated icons and human labels", () => {
+    for (const name of [
+      "PostBody",
+      "LatestPosts",
+      "Products",
+      "Reviews",
+      "ProductGallery",
+    ]) {
+      expect(ELEMENT_ICONS[name], `${name} icon`).toBeDefined();
+      expect(ELEMENT_ICONS[name], `${name} icon`).not.toBe(SquareIcon);
+    }
+
+    expect(editorComponentConfigs.PostBody?.label).toBe("Content");
+    expect(editorComponentConfigs.LatestPosts?.label).toBe("Latest posts");
+    expect(editorComponentConfigs.Products?.label).toBe("Products");
+    expect(editorComponentConfigs.Reviews?.label).toBe("Reviews");
+    expect(editorComponentConfigs.ProductGallery?.label).toBe(
+      "Product gallery",
+    );
   });
 });

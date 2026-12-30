@@ -15,12 +15,13 @@ import { getLiveRegionByKey } from "./get-live-region-by-key";
 import { getRegionWithVersions } from "./get-region-with-versions";
 
 export interface GetSiteLayoutPreviewInput {
-  /** Backoffice user opening the page editor; decides draft visibility. */
+  /** Backoffice user opening the editor; decides draft visibility. */
   userId: string;
 }
 
 /**
- * Load the Header and Footer documents the page editor draws around a Page.
+ * Load the Header and Footer documents the page and Page template editors
+ * draw around the document content.
  *
  * Per region:
  * - the current version when it differs from the live one and the user may
