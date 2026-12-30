@@ -160,6 +160,10 @@ _Avoid_: placeholder, variable, merge tag, dynamic tag when the occurrence is me
 The published post, product or category a template is edited against: while the template is open in the editor, every dynamic value resolves as if that entity were the one being rendered. It is an editing concern only - the published page resolves against the entity each real request is for.
 _Avoid_: preview entity, test data, dummy content.
 
+**Content block**:
+The template-only Puck block that renders the viewed entity's rich-text body — the post's body or the product's description — wherever the editor places it, reading the body from Puck metadata on both the public page and the Canvas sample. An absent body renders nothing publicly and keeps a selectable marker in the Canvas.
+_Avoid_: post body block (it also renders a product's description), body block, Content field when the block is meant.
+
 **Action button**:
 The template-only Puck block offered in product detail templates that authors a product action from the code-registered product action catalog while reusing the Button block's visual fields, with no link target. An action the current product cannot run renders no button publicly and keeps a selectable marker with the reason in the Canvas.
 _Avoid_: product button, checkout button, CTA block when the generic Action button block is meant.
@@ -594,7 +598,7 @@ One of the three width ranges a responsive value is authored for: mobile, tablet
 _Avoid_: device, screen size, media query.
 
 **Canvas**:
-The live preview inside the page or Site region editor, drawn at the selected Breakpoint. It shares the layout contract with the published page but is not the published page: the content it draws is inert, so clicking a link selects its block instead of navigating or opening a tab, while the published page, the interactive preview and the Draft preview keep links live.
+The live preview inside the page, Page template or Site region editor, drawn at the selected Breakpoint. It shares the layout contract with the published page but is not the published page: the content it draws is inert, so clicking a link selects its block instead of navigating or opening a tab, while the published page, the interactive preview and the Draft preview keep links live.
 _Avoid_: preview page, editor view.
 
 **Draft preview**:
@@ -602,7 +606,7 @@ The preview route at `/draft/<slug>/` that renders a Page's current draft as the
 _Avoid_: draft page, staging page; Canvas or interactive preview when the draft route is meant.
 
 **Editor root**:
-The document-wide settings of a single Puck document — what an editor sets when no block is selected. It belongs to one version of a Page or Site region and is distinct from a Root, which is the item's stable content identity.
+The document-wide settings of a single Puck document — what an editor sets when no block is selected. It belongs to one version of a Page, Page template or Site region and is distinct from a Root, which is the item's stable content identity.
 _Avoid_: root when the content identity is meant; page props.
 
 **Block layout**:

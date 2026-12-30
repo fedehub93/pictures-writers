@@ -43,7 +43,8 @@ const STATE_PRESENTATION: Record<
 };
 
 /**
- * Chip describing a Site region that is not live in the page editor canvas.
+ * Chip describing a Site region that is not live in the page or Page template
+ * editor canvas.
  *
  * Pure mapping over the preview state, so the copy can be tested without
  * rendering the editor header bar.

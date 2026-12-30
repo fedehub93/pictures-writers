@@ -46,7 +46,7 @@ function paletteGroups(config: Config, search = ""): PaletteGroup[] {
     const elements = (category.components ?? [])
       .map((name) => ({
         name,
-        label: ELEMENT_LABELS[name] ?? name,
+        label: config.components[name]?.label ?? ELEMENT_LABELS[name] ?? name,
         icon: ELEMENT_ICONS[name] ?? SquareIcon,
       }))
       .filter(

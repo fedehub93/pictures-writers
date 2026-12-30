@@ -19,9 +19,9 @@ import { RootBlockUi } from "./ui/root";
  * preview root overrides them in editing mode only. Spacing and radius are the
  * two that change `calc(var(--spacing) * n)` utilities and `rounded-*`.
  *
- * The page editor Site layout preview applies the same map so the Header and
- * Footer regions, which sit outside the page root wrapper, measure like the
- * page.
+ * The page and Page template editor Site layout preview applies the same map
+ * so the Header and Footer regions, which sit outside the root wrapper,
+ * measure like the page.
  */
 export const CANVAS_TOKENS: Record<string, string> = {
   "--spacing": "0.25rem",
@@ -30,8 +30,9 @@ export const CANVAS_TOKENS: Record<string, string> = {
 };
 
 /**
- * The page content wrapper shared by the public page root and the page editor
- * root, so both draw exactly the same markup around the page blocks.
+ * The content wrapper shared by the public page root and the page and Page
+ * template editor roots, so all draw exactly the same markup around the page
+ * blocks.
  *
  * The root always carries `.puck-layout`, which is where the flex/grid rules
  * live. An unauthored display therefore declares `block` before the authored

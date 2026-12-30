@@ -15,7 +15,7 @@ import type { PostBodyBlockProps } from "./types";
 export type { PostBodyBlockProps };
 
 /**
- * Canvas renderer for the Post body block.
+ * Canvas renderer for the Content block (registry key `PostBody`).
  *
  * It reads the viewed entity's body from the template metadata snapshot, the
  * same way the collection blocks read their previews. The public entry in
@@ -36,6 +36,7 @@ const PostBodyEditorRender: PuckComponent<PostBodyBlockProps> = ({
 );
 
 export const PostBody: ComponentConfig<PostBodyBlockProps> = {
+  label: "Content",
   // The rendered div is the block root and receives `puck.dragRef`; `inline`
   // is Puck's only supported way to skip its wrapper.
   inline: true,

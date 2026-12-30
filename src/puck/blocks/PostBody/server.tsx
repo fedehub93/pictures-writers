@@ -14,7 +14,7 @@ type PostBodyServerProps = PostBodyBlockProps & {
 };
 
 /**
- * Server renderer for the Post body block.
+ * Server renderer for the Content block (registry key `PostBody`).
  *
  * The entity's TipTap body travels in the template render's Puck metadata, so
  * the block renders the viewed entity without querying on the client and stays

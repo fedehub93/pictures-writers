@@ -1,7 +1,7 @@
 import type { Data } from "@puckeditor/core";
 
 /**
- * Which document a Site region shows in the page editor canvas.
+ * Which document a Site region shows in the page or Page template editor canvas.
  *
  * - `live`: the published version (the code default when none exists).
  * - `draft`: the current version because it differs from the live one.

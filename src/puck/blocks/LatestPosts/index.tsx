@@ -64,6 +64,7 @@ const LatestPostsEditorRender: PuckComponent<LatestPostsBlockProps> = ({
 };
 
 export const LatestPosts: ComponentConfig<LatestPostsBlockProps> = {
+  label: "Latest posts",
   // The grid rendered by `LatestPostsUi` is the block root and receives
   // `puck.dragRef`; `inline` is Puck's only supported way to skip its wrapper.
   inline: true,

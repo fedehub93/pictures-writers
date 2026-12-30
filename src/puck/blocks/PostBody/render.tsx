@@ -74,7 +74,7 @@ export const renderPostBodyBlock = ({
         )
       ) : (
         <p className="rounded-md border border-dashed border-border p-6 text-sm text-muted-foreground">
-          Post body
+          Content
         </p>
       )}
     </div>

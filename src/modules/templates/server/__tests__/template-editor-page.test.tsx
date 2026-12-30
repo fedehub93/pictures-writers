@@ -4,8 +4,21 @@ import type { ReactElement } from "react";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const mocks = vi.hoisted(() => ({
+  session: { id: "template-editor-test-user" },
+  siteLayout: {
+    header: { data: { root: {}, content: [] }, state: "live" as const },
+    footer: { data: { root: {}, content: [] }, state: "live" as const },
+  },
+  getSiteLayoutPreview: vi.fn(),
+}));
+
 vi.mock("@/shared/lib/auth-utils", () => ({
-  requirePermission: vi.fn(async () => undefined),
+  requirePermission: vi.fn(async () => mocks.session),
+}));
+
+vi.mock("@/modules/site-regions/server/queries", () => ({
+  getSiteLayoutPreview: mocks.getSiteLayoutPreview,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -197,6 +210,8 @@ async function createTemplate(
 }
 
 beforeEach(() => {
+  mocks.getSiteLayoutPreview.mockReset();
+  mocks.getSiteLayoutPreview.mockResolvedValue(mocks.siteLayout);
   postRootIds.length = 0;
   templateRootIds.length = 0;
   categoryIds.length = 0;
@@ -245,7 +260,7 @@ afterEach(async () => {
 });
 
 describe("template editor page sample URL state", () => {
-  it("reads the sample pick from the URL, builds the canvas sources metadata and never persists the pick", async () => {
+  it("reads the sample pick from the URL, builds the canvas sources metadata, passes the Site layout preview and never persists the pick", async () => {
     const older = await createPost({
       title: "Older sample",
       firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
@@ -279,8 +294,16 @@ describe("template editor page sample URL state", () => {
       };
       sampleOptions: { id: string; title: string }[];
       selectedSampleId: string;
+      siteLayout: {
+        header: { state: string };
+        footer: { state: string };
+      };
     };
 
+    expect(props.siteLayout).toEqual(mocks.siteLayout);
+    expect(mocks.getSiteLayoutPreview).toHaveBeenCalledWith({
+      userId: mocks.session.id,
+    });
     expect(props.metadata.template.sample).toEqual({
       id: older.id,
       title: older.title,

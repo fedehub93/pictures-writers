@@ -647,7 +647,7 @@ describe("route-level template dispatch", () => {
     expect(html).not.toContain("draft-template-marker");
   });
 
-  it("renders an assigned post template with entity sources and the Post body, in authored order", async () => {
+  it("renders an assigned post template with entity sources and the Content block, in authored order", async () => {
     const post = await createPost({
       title: "Templated post title",
       bodyText: "Templated post body marker",
@@ -679,7 +679,7 @@ describe("route-level template dispatch", () => {
     expect(html).not.toContain("blog-post__title");
   });
 
-  it("renders an assigned product template with the product description in the Post body block", async () => {
+  it("renders an assigned product template with the product description in the Content block", async () => {
     const product = await createProduct({
       title: "Templated product title",
       descriptionText: "Templated product description marker",

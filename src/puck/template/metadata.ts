@@ -119,7 +119,7 @@ export type TemplateProductContext = ProductActionContext;
  * Server snapshot a Page template's render passes through Puck metadata.
  *
  * The public render and the builder canvas both read the entity's TipTap body
- * from this bag, so the Post body block stays the only block that renders the
+ * from this bag, so the Content block stays the only block that renders the
  * entity's rich text and neither path queries from the browser. The gallery
  * travels the same way for the gallery block, the category context lets
  * collection blocks list the archive's category, and the post categories let
@@ -150,7 +150,7 @@ export type TemplateCanvasMetadata = SiteRegionMetadata &
 
 /**
  * Read the entity body out of the metadata bag. Metadata is untyped, so a
- * malformed payload degrades to no body (the Post body block renders empty)
+ * malformed payload degrades to no body (the Content block renders empty)
  * instead of throwing inside the canvas or the published page.
  */
 export function readTemplateBody(

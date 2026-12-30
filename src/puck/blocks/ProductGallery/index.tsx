@@ -18,7 +18,7 @@ export type { ProductGalleryBlockProps };
  * Canvas renderer for the Product gallery block.
  *
  * It reads the viewed product's gallery from the template metadata snapshot,
- * the same way the Post body block reads the entity's body. The public entry
+ * the same way the Content block reads the entity's body. The public entry
  * in `render-config.tsx` goes through the server renderer and reads the same
  * bag.
  */
@@ -37,6 +37,7 @@ const ProductGalleryEditorRender: PuckComponent<ProductGalleryBlockProps> = ({
 );
 
 export const ProductGallery: ComponentConfig<ProductGalleryBlockProps> = {
+  label: "Product gallery",
   // The rendered div is the block root and receives `puck.dragRef`; `inline`
   // is Puck's only supported way to skip its wrapper.
   inline: true,

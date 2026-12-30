@@ -57,9 +57,10 @@ interface EditorState {
   scale: number;
   isAutoZoom: boolean;
   /**
-   * Draw the Site layout preview (Header and Footer regions) around the Page
-   * in the page editor canvas. Defaults to on and is intentionally not
-   * persisted: it belongs to the current editing session only.
+   * Draw the Site layout preview (Header and Footer regions) around the
+   * document in the page and Page template editor canvases. Defaults to on and
+   * is intentionally not persisted: it belongs to the current editing session
+   * only.
    */
   showSiteLayout: boolean;
   /**

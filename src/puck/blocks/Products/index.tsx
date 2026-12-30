@@ -64,6 +64,7 @@ const ProductsEditorRender: PuckComponent<ProductsBlockProps> = ({
 };
 
 export const Products: ComponentConfig<ProductsBlockProps> = {
+  label: "Products",
   // The grid rendered by `ProductsUi` is the block root and receives
   // `puck.dragRef`; `inline` is Puck's only supported way to skip its wrapper.
   inline: true,

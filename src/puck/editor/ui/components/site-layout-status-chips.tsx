@@ -5,7 +5,8 @@ import type { SiteLayoutPreview } from "@/modules/site-regions/lib/site-layout-p
 import { getSiteLayoutStatusChips } from "@/modules/site-regions/lib/site-layout-status";
 
 /**
- * Shows which Site regions in the page editor canvas are not the published
+ * Shows which Site regions in the page or Page template editor canvas are not
+ * the published
  * ones. Rendered next to the page title in the builder header bar; nothing is
  * drawn while the Site layout preview is hidden or every region is live.
  *

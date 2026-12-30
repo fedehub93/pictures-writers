@@ -9,6 +9,7 @@ import { buildDynamicPickerSources } from "@/shared/lib/dynamic-picker";
 import { getLatestPublishedPosts, LATEST_POSTS_PREVIEW_LIMIT } from "@/modules/blog/posts/server/queries";
 import { getCategoryOptions } from "@/modules/blog/categories/server/queries";
 import { getPublishedReviews } from "@/modules/reviews/server/queries";
+import { getSiteLayoutPreview } from "@/modules/site-regions/server/queries";
 import { REVIEWS_MAX_LIMIT } from "@/modules/reviews/lib/published-reviews";
 import { getProductCategoryOptions } from "@/modules/shop/product-categories/server/queries";
 import {
@@ -40,7 +41,7 @@ const TemplateEditorPage = async ({
 }: TemplateEditorPageProps) => {
   // Opening the builder is the update surface, so the route gates on update:
   // a reader can list templates but never reach the canvas.
-  await requirePermission(PERMISSIONS.PAGE_TEMPLATES_UPDATE);
+  const session = await requirePermission(PERMISSIONS.PAGE_TEMPLATES_UPDATE);
   const { rootId } = await params;
   const query = await searchParams;
 
@@ -49,7 +50,13 @@ const TemplateEditorPage = async ({
     notFound();
   }
 
-  const settings = await getSettings();
+  // Read the regions once, when the builder opens: the template canvas draws
+  // the same read-only Site layout preview as the page builder, and the user
+  // id decides whether a draft region may be shown.
+  const [settings, siteLayout] = await Promise.all([
+    getSettings(),
+    getSiteLayoutPreview({ userId: session.id }),
+  ]);
   const sample = await loadTemplateSample(
     template.pageType,
     parseTemplateSampleId(query.sample),
@@ -127,6 +134,7 @@ const TemplateEditorPage = async ({
     <TemplateEditorView
       template={template}
       metadata={metadata}
+      siteLayout={siteLayout}
       sampleOptions={sample.options}
       selectedSampleId={sample.selected?.id ?? null}
     />

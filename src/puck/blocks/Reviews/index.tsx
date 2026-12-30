@@ -56,6 +56,7 @@ const ReviewsEditorRender: PuckComponent<ReviewsBlockProps> = ({
 };
 
 export const Reviews: ComponentConfig<ReviewsBlockProps> = {
+  label: "Reviews",
   // The grid rendered by `ReviewsUi` is the block root and receives
   // `puck.dragRef`; `inline` is Puck's only supported way to skip its wrapper.
   inline: true,

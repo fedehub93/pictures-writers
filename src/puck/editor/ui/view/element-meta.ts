@@ -1,5 +1,6 @@
 import {
   ImageIcon,
+  ImagesIcon,
   SmileIcon,
   MousePointerClickIcon,
   FormIcon,
@@ -8,6 +9,10 @@ import {
   SquareIcon,
   HeadingIcon,
   TextIcon,
+  FileTextIcon,
+  NewspaperIcon,
+  ShoppingBagIcon,
+  MessageSquareQuoteIcon,
   TagIcon,
   ListIcon,
   CopyrightIcon,
@@ -23,8 +28,10 @@ import {
  * Editor sidebar presentation for the registered Puck blocks.
  *
  * Kept in its own module so the icon and label tables can be tested without
- * importing the Puck editor shell. A block missing from these maps keeps the
- * generic square icon and its raw registry name.
+ * importing the Puck editor shell. A block's `ComponentConfig.label` takes
+ * precedence over `ELEMENT_LABELS`, so the Outline and the palette share one
+ * name where the block declares it; a block missing from both tables keeps
+ * its raw registry name and the generic square icon.
  */
 export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   Container: SquareIcon,
@@ -45,6 +52,11 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   TopBar: PanelTopIcon,
   SearchBar: SearchIcon,
   NavbarBlock: MenuIcon,
+  PostBody: FileTextIcon,
+  LatestPosts: NewspaperIcon,
+  Products: ShoppingBagIcon,
+  Reviews: MessageSquareQuoteIcon,
+  ProductGallery: ImagesIcon,
   WidgetSidebar: PanelRightIcon,
 };
 

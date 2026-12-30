@@ -29,9 +29,9 @@ export interface PageEditorRootConfigs {
 }
 
 /**
- * Root used only by the page editor.
+ * Root used by the page and Page template editors.
  *
- * It draws the read-only Site layout preview around the Page content. The
+ * It draws the read-only Site layout preview around the document content. The
  * public page root (`renderRoot`) and the region editors keep their own root,
  * so the published layout and the region canvases are untouched.
  */
@@ -68,7 +68,8 @@ export function createPageEditorRoot({
 }
 
 /**
- * Site layout preview and page content for the page editor canvas.
+ * Site layout preview and document content for the page and Page template
+ * editor canvases.
  *
  * Exported separately from the root hook so the toggle and the read-only
  * contract can be tested without mounting Puck. `Render` creates its own

@@ -32,7 +32,7 @@ const EMPTY_DOCUMENT: Data = { root: {}, content: [] };
  * On top of the page hydration passes (forms, Smart links), the template's
  * document runs the value-based dynamic-value walk with its entity + settings
  * sources map (ADR-0059). The entity's TipTap body cannot be expressed as a
- * token, so it travels in Puck metadata for the Post body block; the returned
+ * token, so it travels in Puck metadata for the Content block; the returned
  * element is ready for the route to render.
  */
 export async function renderTemplatePage({

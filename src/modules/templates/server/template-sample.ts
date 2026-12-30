@@ -38,7 +38,7 @@ import type {
 /**
  * The sample entity a template builder previews against, read server-side
  * when the builder opens (ADR-0059): the entity's sources map, its TipTap body
- * for the Post body block, its categories for the sidebar widget-post filter,
+ * for the Content block, its categories for the sidebar widget-post filter,
  * its tags, categories and authors for the post detail blocks, and the
  * published entities the builder lets the user pick from. Nothing
  * here is persisted — the URL carries the selection.

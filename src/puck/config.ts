@@ -162,7 +162,8 @@ const PAGE_COMPONENT_NAMES = [
 ] as const;
 
 /**
- * Read-only palettes used by the page editor to draw the Site layout preview.
+ * Read-only palettes used by the page and Page template editors to draw the
+ * Site layout preview.
  *
  * They are built here, from the canonical registry, instead of importing
  * `region/editor-config.tsx`: that module already imports this one, so using
@@ -183,6 +184,15 @@ const siteLayoutFooterConfig: Config = {
     editorComponentConfigs,
   ),
   root: RootEditor,
+};
+
+/**
+ * Read-only Header and Footer palettes shared by the page editor and the
+ * template editor, so both canvases draw the same Site layout preview.
+ */
+export const siteLayoutEditorConfigs = {
+  header: siteLayoutHeaderConfig,
+  footer: siteLayoutFooterConfig,
 };
 
 // Create Puck component config
@@ -213,8 +223,5 @@ export const config: PageEditorConfig = {
     PAGE_COMPONENT_NAMES,
     editorComponentConfigs,
   ) as PageEditorConfig["components"],
-  root: createPageEditorRoot({
-    header: siteLayoutHeaderConfig,
-    footer: siteLayoutFooterConfig,
-  }),
+  root: createPageEditorRoot(siteLayoutEditorConfigs),
 };

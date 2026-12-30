@@ -7,6 +7,7 @@ import type { SiteLayoutPreview } from "@/modules/site-regions/lib/site-layout-p
 
 import { config as pageEditorConfig } from "../config";
 import { useEditorStore } from "../editor/store/use-editor-store";
+import { getTemplateEditorConfig } from "../template/editor-config";
 import { renderRoot } from "../root/render";
 import { PageEditorRootUi } from "../root/page-editor";
 
@@ -177,33 +178,52 @@ describe("page editor root Site layout preview", () => {
   });
 });
 
-describe("page editor root wiring", () => {
-  const PUCK: PuckContext = {
-    renderDropZone: () => null,
-    metadata: {},
-    isEditing: true,
-    dragRef: null,
-  };
+const EDITOR_ROOT_PUCK: PuckContext = {
+  renderDropZone: () => null,
+  metadata: {},
+  isEditing: true,
+  dragRef: null,
+};
 
-  function renderPageRoot(layout?: SiteLayoutPreview) {
-    const RootRender = pageEditorConfig.root?.render as unknown as
-      | React.ComponentType<{ id: string; puck: PuckContext }>
-      | undefined;
+function renderRootWithLayout(
+  config: Config,
+  child: React.ReactNode,
+  layout?: SiteLayoutPreview,
+) {
+  const RootRender = config.root?.render as unknown as
+    | React.ComponentType<{ id: string; puck: PuckContext }>
+    | undefined;
 
-    if (!RootRender) throw new Error("page editor root has no render");
+  if (!RootRender) throw new Error("editor root has no render");
 
-    return renderToStaticMarkup(
-      createElement(
-        RootRender,
-        {
-          id: "puck-root",
-          puck: {
-            ...PUCK,
-            metadata: layout ? { siteLayout: layout } : {},
-          },
+  return renderToStaticMarkup(
+    createElement(
+      RootRender,
+      {
+        id: "puck-root",
+        puck: {
+          ...EDITOR_ROOT_PUCK,
+          metadata: layout ? { siteLayout: layout } : {},
         },
-        <div data-page>Page content</div>,
-      ),
+      },
+      child,
+    ),
+  );
+}
+
+const TEMPLATE_PAGE_TYPES = [
+  "POST_DETAIL",
+  "PRODUCT_DETAIL",
+  "POST_CATEGORY_ARCHIVE",
+  "PRODUCT_CATEGORY_ARCHIVE",
+] as const;
+
+describe("page editor root wiring", () => {
+  function renderPageRoot(layout?: SiteLayoutPreview) {
+    return renderRootWithLayout(
+      pageEditorConfig,
+      <div data-page>Page content</div>,
+      layout,
     );
   }
 
@@ -229,7 +249,7 @@ describe("page editor root wiring", () => {
       <>
         {renderRoot({
           children: <div data-page>Page content</div>,
-          puck: PUCK,
+          puck: EDITOR_ROOT_PUCK,
         })}
       </>,
     );
@@ -237,4 +257,47 @@ describe("page editor root wiring", () => {
     expect(html).not.toContain("<header");
     expect(html).not.toContain("<footer");
   });
+});
+
+describe("template editor root wiring", () => {
+  const layout: SiteLayoutPreview = {
+    header: { data: probeDocument(), state: "live" },
+    footer: { data: probeDocument(), state: "live" },
+  };
+
+  it.each(TEMPLATE_PAGE_TYPES)(
+    "draws the Site layout preview around the %s template content by default",
+    (pageType) => {
+      const html = renderRootWithLayout(
+        getTemplateEditorConfig(pageType),
+        <div data-template>Template content</div>,
+        layout,
+      );
+
+      expect(html).toContain("<header");
+      expect(html).toContain("</header>");
+      expect(html).toContain("<footer");
+      expect(html).toContain("</footer>");
+      expect(html.indexOf("<header")).toBeLessThan(
+        html.indexOf("Template content"),
+      );
+      expect(html.indexOf("Template content")).toBeLessThan(
+        html.indexOf("<footer"),
+      );
+    },
+  );
+
+  it.each(TEMPLATE_PAGE_TYPES)(
+    "renders the %s template without the Site layout preview when the payload is missing",
+    (pageType) => {
+      const html = renderRootWithLayout(
+        getTemplateEditorConfig(pageType),
+        <div data-template>Template content</div>,
+      );
+
+      expect(html).not.toContain("<header");
+      expect(html).not.toContain("<footer");
+      expect(html).toContain("Template content");
+    },
+  );
 });
