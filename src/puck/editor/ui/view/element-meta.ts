@@ -14,6 +14,7 @@ import {
   PanelTopIcon,
   MenuIcon,
   PanelRightIcon,
+  UserIcon,
   type LucideIcon,
 } from "lucide-react";
 
@@ -32,6 +33,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
   Icon: SmileIcon,
   Button: MousePointerClickIcon,
   ActionButton: MousePointerClickIcon,
+  AuthorBox: UserIcon,
   PostTerms: TagIcon,
   Form: FormIcon,
   Separator: SeparatorHorizontalIcon,
@@ -46,6 +48,7 @@ export const ELEMENT_ICONS: Record<string, LucideIcon> = {
 
 export const ELEMENT_LABELS: Record<string, string> = {
   ActionButton: "Action button",
+  AuthorBox: "Author box",
   PostTerms: "Post terms",
   LinkList: "Link list",
   TopBar: "Top bar",

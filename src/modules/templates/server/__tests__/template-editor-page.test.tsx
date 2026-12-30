@@ -42,6 +42,7 @@ const productCategoryIds: string[] = [];
 const mediaIds: string[] = [];
 const widgetIds: string[] = [];
 const tagIds: string[] = [];
+const userIds: string[] = [];
 
 function unique(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}`;
@@ -204,6 +205,7 @@ beforeEach(() => {
   mediaIds.length = 0;
   widgetIds.length = 0;
   tagIds.length = 0;
+  userIds.length = 0;
 });
 
 afterEach(async () => {
@@ -236,6 +238,9 @@ afterEach(async () => {
   }
   if (widgetIds.length > 0) {
     await db.widget.deleteMany({ where: { id: { in: widgetIds } } });
+  }
+  if (userIds.length > 0) {
+    await db.user.deleteMany({ where: { id: { in: userIds } } });
   }
 });
 
@@ -707,28 +712,44 @@ describe("template canvas sidebar widget snapshot", () => {
   });
 });
 
-describe("template canvas post terms context", () => {
+describe("template canvas post context", () => {
   type PostContextProps = {
     metadata: {
       template: {
         post: {
           tags: { title: string; slug: string }[];
           categories: { title: string; slug: string }[];
+          authors: {
+            firstName: string | null;
+            lastName: string | null;
+            bio: string | null;
+            imageUrl: string | null;
+          }[];
         } | null;
       };
     };
   };
 
-  async function createPostWithTerms({
+  type AuthorSpec = {
+    firstName: string;
+    lastName: string;
+    bio: string;
+    imageUrl: string;
+    sort: number;
+  };
+
+  async function createPostWithContext({
     title,
     firstPublishedAt,
     tagTitle,
     categoryTitle,
+    authors = [],
   }: {
     title: string;
     firstPublishedAt: Date;
     tagTitle: string;
     categoryTitle: string;
+    authors?: AuthorSpec[];
   }) {
     const tag = await db.tag.create({
       data: { title: tagTitle, slug: unique("tag") },
@@ -739,6 +760,20 @@ describe("template canvas post terms context", () => {
     });
     categoryIds.push(category.id);
     const post = await createPost({ title, firstPublishedAt });
+    const authorLinks: { userId: string; sort: number }[] = [];
+    for (const spec of authors) {
+      const user = await db.user.create({
+        data: {
+          firstName: spec.firstName,
+          lastName: spec.lastName,
+          bio: spec.bio,
+          imageUrl: spec.imageUrl,
+          email: `${unique("author")}@example.test`,
+        },
+      });
+      userIds.push(user.id);
+      authorLinks.push({ userId: user.id, sort: spec.sort });
+    }
     await db.postVersion.update({
       where: { id: post.versionId },
       data: {
@@ -746,23 +781,51 @@ describe("template canvas post terms context", () => {
         categories: {
           create: [{ categoryId: category.id, sort: 0 }],
         },
+        ...(authorLinks.length > 0
+          ? { authors: { create: authorLinks } }
+          : {}),
       },
     });
     return { post, tag, category };
   }
 
-  it("carries the sample post's tags and categories and follows the sample picker", async () => {
-    const newer = await createPostWithTerms({
+  it("carries the sample post's tags, categories and authors and follows the sample picker", async () => {
+    const newer = await createPostWithContext({
       title: "Newer terms sample",
       firstPublishedAt: new Date("2025-06-01T00:00:00Z"),
       tagTitle: "Newer canvas tag",
       categoryTitle: "Newer canvas category",
+      authors: [
+        {
+          firstName: "Grace",
+          lastName: "Newer",
+          bio: "Newer second author",
+          imageUrl: "/media/newer-grace.jpg",
+          sort: 1,
+        },
+        {
+          firstName: "Ada",
+          lastName: "Newer",
+          bio: "Newer first author",
+          imageUrl: "/media/newer-ada.jpg",
+          sort: 0,
+        },
+      ],
     });
-    const older = await createPostWithTerms({
+    const older = await createPostWithContext({
       title: "Older terms sample",
       firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
       tagTitle: "Older canvas tag",
       categoryTitle: "Older canvas category",
+      authors: [
+        {
+          firstName: "Ada",
+          lastName: "Older",
+          bio: "Older author bio",
+          imageUrl: "/media/older-ada.jpg",
+          sort: 0,
+        },
+      ],
     });
     const template = await createTemplate(TemplatePageType.POST_DETAIL);
 
@@ -777,6 +840,20 @@ describe("template canvas post terms context", () => {
       categories: [
         { title: newer.category.title, slug: newer.category.slug },
       ],
+      authors: [
+        {
+          firstName: "Ada",
+          lastName: "Newer",
+          bio: "Newer first author",
+          imageUrl: "/media/newer-ada.jpg",
+        },
+        {
+          firstName: "Grace",
+          lastName: "Newer",
+          bio: "Newer second author",
+          imageUrl: "/media/newer-grace.jpg",
+        },
+      ],
     });
 
     const pickedElement = (await TemplateEditorPage({
@@ -789,6 +866,14 @@ describe("template canvas post terms context", () => {
       tags: [{ title: older.tag.title, slug: older.tag.slug }],
       categories: [
         { title: older.category.title, slug: older.category.slug },
+      ],
+      authors: [
+        {
+          firstName: "Ada",
+          lastName: "Older",
+          bio: "Older author bio",
+          imageUrl: "/media/older-ada.jpg",
+        },
       ],
     });
   });

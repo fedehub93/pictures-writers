@@ -24,6 +24,7 @@ const created = {
   media: [] as string[],
   forms: [] as string[],
   adCampaigns: [] as string[],
+  users: [] as string[],
 };
 
 function unique(prefix: string) {
@@ -162,6 +163,7 @@ beforeEach(() => {
   created.media.length = 0;
   created.forms.length = 0;
   created.adCampaigns.length = 0;
+  created.users.length = 0;
 });
 
 afterEach(async () => {
@@ -195,6 +197,9 @@ afterEach(async () => {
       where: { id: { in: created.adCampaigns } },
     });
   }
+  if (created.users.length > 0) {
+    await db.user.deleteMany({ where: { id: { in: created.users } } });
+  }
 });
 
 describe("loadTemplateSample", () => {
@@ -225,7 +230,7 @@ describe("loadTemplateSample", () => {
     expect(sample.body).toBeTruthy();
     expect(JSON.stringify(sample.body)).toContain("Newer body marker");
     expect(sample.postCategories).toEqual([]);
-    expect(sample.post).toEqual({ tags: [], categories: [] });
+    expect(sample.post).toEqual({ tags: [], categories: [], authors: [] });
 
     const picked = await loadTemplateSample("POST_DETAIL", older.id);
     expect(picked.selected).toEqual({ id: older.id, title: "Older post" });
@@ -269,7 +274,73 @@ describe("loadTemplateSample", () => {
     expect(sample.post).toEqual({
       tags: [{ title: tag.title, slug: tag.slug }],
       categories: [{ title: category.title, slug: category.slug }],
+      authors: [],
     });
+  });
+
+  it("carries the sample post's authors in editorial order with their profile fields", async () => {
+    const firstUser = await db.user.create({
+      data: {
+        firstName: "Ada",
+        lastName: "Lovelace",
+        bio: "First editorial author",
+        imageUrl: "/media/ada.jpg",
+        email: `${unique("author")}@example.test`,
+      },
+    });
+    const secondUser = await db.user.create({
+      data: {
+        firstName: "Grace",
+        lastName: "Hopper",
+        bio: "Second editorial author",
+        imageUrl: "/media/grace.jpg",
+        email: `${unique("author")}@example.test`,
+      },
+    });
+    created.users.push(firstUser.id, secondUser.id);
+    const root = await db.postRoot.create({
+      data: {
+        slug: unique("post"),
+        firstPublishedAt: new Date("2025-01-01T00:00:00Z"),
+      },
+    });
+    created.postRoots.push(root.id);
+    const version = await db.postVersion.create({
+      data: {
+        rootId: root.id,
+        version: 1,
+        title: "Authored sample post",
+        status: ContentStatus.PUBLISHED,
+        publishedAt: new Date("2025-01-01T00:00:00Z"),
+        authors: {
+          create: [
+            { userId: secondUser.id, sort: 1 },
+            { userId: firstUser.id, sort: 0 },
+          ],
+        },
+      },
+    });
+    await db.postRoot.update({
+      where: { id: root.id },
+      data: { currentVersionId: version.id, liveVersionId: version.id },
+    });
+
+    const sample = await loadTemplateSample("POST_DETAIL");
+
+    expect(sample.post?.authors).toEqual([
+      {
+        firstName: "Ada",
+        lastName: "Lovelace",
+        bio: "First editorial author",
+        imageUrl: "/media/ada.jpg",
+      },
+      {
+        firstName: "Grace",
+        lastName: "Hopper",
+        bio: "Second editorial author",
+        imageUrl: "/media/grace.jpg",
+      },
+    ]);
   });
 
   it("falls back to the default sample when the URL pick is unknown or unpublished", async () => {

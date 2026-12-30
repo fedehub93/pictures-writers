@@ -168,6 +168,10 @@ _Avoid_: product button, checkout button, CTA block when the generic Action butt
 The template-only Puck block offered in post detail templates (and the POST_DETAIL template palette only) that renders the viewed post's own tags or categories as the legacy label row and linked Badge list at `/blog/<slug>`, reading the post context from Puck metadata on both the public page and the Canvas sample. An empty taxonomy renders nothing publicly and keeps a selectable marker in the Canvas.
 _Avoid_: tag widget, tags block, related terms, category list.
 
+**Author box**:
+The template-only Puck block offered in post detail templates (and the POST_DETAIL template palette only) that renders every author of the viewed post in editorial author order with the legacy automatic singular/plural heading (or a plain-text override), circular avatar frame, name and biography, reading the post context from Puck metadata on both the public page and the Canvas sample. Avatars and biographies are toggled, the avatar sits left by default or on top, and a post with no authors renders nothing publicly while keeping a selectable marker in the Canvas.
+_Avoid_: author card, author widget, byline block, author bio block.
+
 **Product action catalog**:
 The code-registered list of actions the Action button block exposes. Each entry declares its label, default label, behaviour and applicability to a product's type and acquisition mode; v1 registers `product.checkout`, `product.download` and `product.submission`. Adding a future action is a catalog entry, not a new block.
 _Avoid_: action list, button type.
